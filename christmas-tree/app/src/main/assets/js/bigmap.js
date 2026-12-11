@@ -19,7 +19,7 @@ T2.STAMPS.push(['wd_flower','🌼','꽃 들판','서쪽 꽃 들판에서 꽃 따
 var TURB=[], FLAM=[], STEAM=[], BEAM=null;
 G3.register('bigmap',{ build:function(G){
   var root=new T.Group(); root.name='bigmap'; G.scene.add(root); this._r=root;
-  var tw=G.state().TOWN; tw.minX=XW; tw.maxX=XE;
+  var tw=G.state().TOWN; tw.minX=XW; tw.maxX=Math.max(XE,tw.maxX);
   /* 지역(z>338)은 옆이 허공 → 벽 */ COL.water(function(x,z){ return !window.NORTH_W&&z>Z1&&Math.abs(x)>69.5; });
   /* ── 땅 ── */
   function ground(x0,x1,z0,z1,col,y){ var m=new T.Mesh(new T.PlaneGeometry(x1-x0,z1-z0,Math.ceil((x1-x0)/6),Math.ceil((z1-z0)/6)),G.mat(col,{roughness:1})); m.rotation.x=-PI/2; m.position.set((x0+x1)/2,y||.02,(z0+z1)/2); if(x0>0){ m.material.polygonOffset=true; m.material.polygonOffsetFactor=-12; m.material.polygonOffsetUnits=-12; } root.add(m); return m; }

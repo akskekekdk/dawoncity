@@ -89,6 +89,7 @@ var BL=[
  {id:'dongtan_nojak',  name:'노작 홍사용 문학관',         x:53.6,z:168.7,hw:3.3,hd:2.0,h:3.2,wall:0xf0e4cc,roof:0x4a4a54,trim:0x6a4a30,st:'hanok',s1:'노작 홍사용 문학관',s2:'NOJAK HONG SA-YONG LITERARY MUSEUM',bg:'#3a2a1a',fg:'#f6e6c0',f2:'#d8b878'},
  {id:'dongtan_kids',   name:'어린이 도서관 · 놀이관',    x:64.0,z:168.4,hw:2.1,hd:1.8,h:3.2,wall:0xfff0f4,roof:0xe86a9a,trim:0xc04a7a,st:'gable',s1:'어린이 도서관·놀이관',s2:'KIDS LIBRARY & PLAYROOM',bg:'#c0407a',fg:'#fff',f2:'#ffe0f0'}
 ];
+if(window.LAYOUT) LAYOUT.remap(BL,{tag:'dongtan'});
 BL.forEach(function(b){ window.WORLD_RESERVE.push([b.x,b.z,Math.max(b.hw,b.hd)+2]); });
 window.WORLD_RESERVE.push([52,128,40]);
 

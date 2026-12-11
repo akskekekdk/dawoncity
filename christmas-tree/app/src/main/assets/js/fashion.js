@@ -219,7 +219,7 @@ BL.K.closet=function(){ return function(){ openCloset(); }; };
 
 /* ───────────── 패션 스트리트 배치 ───────────── */
 var CX=-100, CZ=22, DEST=null, PLACED={};
-function busy(x,z,r){ var R=window.WORLD_RESERVE||[]; for(var i=0;i<R.length;i++){ var q=R[i]; if(Math.hypot(x-q[0],z-q[1])<r+q[2]) return true; } var S=(window.RIDE&&RIDE.stops)||[]; for(i=0;i<S.length;i++) if(Math.hypot(x-S[i].x,z-S[i].z)<r+1.5) return true; var Bl=window.BLD_REG||[]; for(i=0;i<Bl.length;i++){ var b=Bl[i]; if(Math.abs(x-b.x)<r+b.hw+2.5&&Math.abs(z-b.z)<r+b.hd+2.5) return true; } return false; }
+function busy(x,z,r){ if(window.LAYOUT&&LAYOUT.near(x,z,Math.max(0,r-1.2),Math.max(0,r-1.4))) return true; var R=window.WORLD_RESERVE||[]; for(var i=0;i<R.length;i++){ var q=R[i]; if(Math.hypot(x-q[0],z-q[1])<r+q[2]) return true; } var S=(window.RIDE&&RIDE.stops)||[]; for(i=0;i<S.length;i++) if(Math.hypot(x-S[i].x,z-S[i].z)<r+1.5) return true; var Bl=window.BLD_REG||[]; for(i=0;i<Bl.length;i++){ var b=Bl[i]; if(Math.abs(x-b.x)<r+b.hw+2.5&&Math.abs(z-b.z)<r+b.hd+2.5) return true; } return false; }
 function clear(x,z,r){ if(busy(x,z,r)) return false; var g0v=window.GH?GH(x,z):0, n=10; for(var i=0;i<n;i++){ var a=i/n*PI*2, px=x+Math.cos(a)*r, pz=z+Math.sin(a)*r; if(COL.inWater(px,pz)) return false; var q=COL.resolve(px,pz,.3); if(Math.abs(q[0]-px)+Math.abs(q[1]-pz)>.05) return false; if(window.GH&&Math.abs(GH(px,pz)-g0v)>.35) return false; } if(COL.inWater(x,z)) return false; var q2=COL.resolve(x,z,.3); return Math.abs(q2[0]-x)+Math.abs(q2[1]-z)<=.05; }
 function findSpot(ix,iz,r){ for(var rho=0;rho<=40;rho+=1.5){ var n=rho?Math.ceil(rho*PI*2/2.2):1; for(var k=0;k<n;k++){ var a=k/n*PI*2+hash(Math.round(ix*7+iz*13)+k)*.5, x=ix+Math.cos(a)*rho, z=iz+Math.sin(a)*rho; if(z<6||Math.abs(x)>270||(window.KNOWN_WATER&&KNOWN_WATER(x,z,10))) continue; if(clear(x,z,r)) return [x,z]; } } return null; }
 function mannequin(g,X,x,z,c){ X.cy(g,.12,.16,.5,c,x,.95,z,0,10); X.sp(g,.1,0xe8dcc8,x,1.32,z); X.cy(g,.03,.03,.7,0x3a3a42,x,.35,z,0,6); X.bx(g,.34,.04,.34,0x3a3a42,x,.02,z); }
@@ -232,8 +232,9 @@ function deco(b){ return function(g,X){ X.board(g,3.1,.78,[[b.en.length>16?b.ko:
   mannequin(g,X,-1.6,1.1,cols[0]); mannequin(g,X,1.7,1.0,cols[cols.length-1]); }; }
 function build(G){ var root=new T.Group(); root.name='fashion'; G.scene.add(root); this._r=root; dressAll();
   var COLS=6, PX=10.8, PZ=11.8, n=STORES.length, ROWS=Math.ceil(n/COLS), r=3.9, nb=0, minZ=1e9, sx=0;
-  STORES.forEach(function(b,i){ var col=i%COLS, row=Math.floor(i/COLS), ix=-250+hash(i*7+3)*500, iz=150+hash(i*11+5)*820, p=findSpot(ix,iz,r); if(!p) return;
-    var hwv=2.3+hash(i*3+1)*.4, hdv=2.0+hash(i*5+2)*.3, fl=(b.cat.indexOf('럭셔리')>=0||i%5===0)?1:0, ac=parseInt(b.acc.slice(1),16);
+  STORES.forEach(function(b,i){ var col=i%COLS, row=Math.floor(i/COLS), ix=-250+hash(i*7+3)*500, iz=150+hash(i*11+5)*820, p=findSpot(ix,iz,r);
+    var hwv=2.3+hash(i*3+1)*.4, hdv=2.0+hash(i*5+2)*.3, fid='fa_'+b.id; if(!p&&window.LAYOUT) p=LAYOUT.annexSpot(hwv,hdv,'fa',fid); if(!p) return;
+    var fl=(b.cat.indexOf('럭셔리')>=0||i%5===0)?1:0, ac=parseInt(b.acc.slice(1),16);
     var d={id:'fa_'+b.id,name:b.ko,e:b.e,x:p[0],z:p[1],at:p,hw:hwv,hd:hdv,style:'modern',wall:b.wall,roof:b.roof,theme:'shop',floors:fl,sub:b.en+' · '+b.cat,opt:{awn:ac,neon:ac,lamp:i%3===0?1:0},
       sign:[b.e+' '+b.en,b.ko+' · '+b.cat,b.bg],story:[b.ko+' ('+b.en+')','패션 스트리트의 '+b.cat+' 매장이에요. 입어보고 마음에 드는 옷을 사 보세요.'],
       who:[['점원 '+['하나','서진','도윤','수아','민호','지우'][i%6],'매장 직원','clerk',['어서 오세요~','입어 보셔도 돼요!','신상 들어왔어요']]],

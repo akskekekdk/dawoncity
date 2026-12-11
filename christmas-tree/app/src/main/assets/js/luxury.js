@@ -4,7 +4,7 @@
 'use strict';
 if(!window.G3||!window.T2||!window.T2.bld||!window.T2.bld.edit) return;
 var T2=window.T2, PI=Math.PI, COL=T2.COL, BL=T2.bld, ED=BL.edit;
-function busy(x,z,r){ var R=window.WORLD_RESERVE||[], i; for(i=0;i<R.length;i++){ var q=R[i]; if(Math.hypot(x-q[0],z-q[1])<r+q[2]) return true; } var S=(window.RIDE&&RIDE.stops)||[]; for(i=0;i<S.length;i++) if(Math.hypot(x-S[i].x,z-S[i].z)<r+1.5) return true; var B=window.BLD_REG||[]; for(i=0;i<B.length;i++){ var b=B[i]; if(Math.abs(x-b.x)<r+b.hw+2.5&&Math.abs(z-b.z)<r+b.hd+2.5) return true; } return false; }
+function busy(x,z,r){ if(window.LAYOUT&&LAYOUT.near(x,z,Math.max(0,r-2.6),Math.max(0,r-2.6))) return true; var R=window.WORLD_RESERVE||[], i; for(i=0;i<R.length;i++){ var q=R[i]; if(Math.hypot(x-q[0],z-q[1])<r+q[2]) return true; } var S=(window.RIDE&&RIDE.stops)||[]; for(i=0;i<S.length;i++) if(Math.hypot(x-S[i].x,z-S[i].z)<r+1.5) return true; var B=window.BLD_REG||[]; for(i=0;i<B.length;i++){ var b=B[i]; if(Math.abs(x-b.x)<r+b.hw+2.5&&Math.abs(z-b.z)<r+b.hd+2.5) return true; } return false; }
 function clear(x,z,r){ if(busy(x,z,r)) return false; var g0=window.GH?GH(x,z):0, n=12; for(var i=0;i<n;i++){ var a=i/n*PI*2, px=x+Math.cos(a)*r, pz=z+Math.sin(a)*r; if(COL.inWater(px,pz)) return false; var q=COL.resolve(px,pz,.3); if(Math.abs(q[0]-px)+Math.abs(q[1]-pz)>.05) return false; if(window.GH&&Math.abs(GH(px,pz)-g0)>.35) return false; } if(COL.inWater(x,z)) return false; var q2=COL.resolve(x,z,.3); return Math.abs(q2[0]-x)+Math.abs(q2[1]-z)<=.05; }
 // [이름, 이모지, 종류(L=명품/J=보석), 구역 x, z, 소개, 추가 체험]
 var SHOPS=[
@@ -47,6 +47,7 @@ G3.register('luxury',{ build:function(G){
   SHOPS.forEach(function(s,k){
     var lux=s[2]==='L', hw=lux?3.0:2.5, hd=lux?2.6:2.2, r=Math.max(hw,hd)+2.6, spot=null;
     for(var rad=0; rad<=110&&!spot; rad+=5){ for(var a=0;a<12&&!spot;a++){ var an=a/12*PI*2+k, x=s[3]+Math.cos(an)*rad, z=s[4]+Math.sin(an)*rad; if(x<-295||x>295||z<4||(window.KNOWN_WATER&&KNOWN_WATER(x,z,10))) continue; if(clear(x,z,r)&&pos.every(function(p){ return Math.hypot(x-p[0],z-p[1])>14; })) spot=[x,z]; } if(rad===0&&!spot) continue; }
+    if(!spot&&window.LAYOUT) spot=LAYOUT.annexSpot(hw,hd,'lux','lux_'+(k+1));
     if(!spot){ console.warn('[luxury] no spot for '+s[0]); return; }
     var BC=BRANDC[s[0]]||[lux?0xf4efe6:0xfbe9ee,lux?0x2e2e36:0xc89a3a]; var d={id:'lux_'+(k+1),name:s[0],e:s[1],x:spot[0],z:spot[1],hw:hw,hd:hd,style:lux?'modern':(k%2?'cottage':'modern'),wall:BC[0],roof:BC[1],theme:'shop',floors:lux?1:0,opt:{awn:lux?0x2a2a32:0xc8a040,lamp:1,garden:0},sub:lux?'명품 부티크':'보석 · 주얼리',
       story:[s[0],s[5]+'이에요. 반짝이는 쇼케이스를 구경하고 체험해 보세요.'],st:ED.stFor('shop',[s[6]]),deco:deco(s[0],!lux),sign:[s[1]+' '+s[0],'',lux?'#2a2a32':'#8a3a6a'],at:[spot[0],spot[1]]};

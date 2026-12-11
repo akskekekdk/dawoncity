@@ -79,6 +79,7 @@ var POCHA=[
  ['낭만 해물삼합','낭만 형님','낭만 삼합 小'],['바다향 딱새우','딱새 할매','딱새우 회'],['삼합 장군','장군 아재','삼합 특大'],['막걸리 갓포차','막걸리 누나','갓김치 막걸리'],['동백 포차','동백 아줌마','전복 삼합']];
 var PX=[30,42], PZ=[229,234,239,244,249], POCHA_POS=[];
 for(var pi=0;pi<10;pi++){ var side=pi<5?0:1, zz=PZ[pi%5]; POCHA_POS.push({id:'yeosu_pocha'+(pi+1),i:pi,cx:PX[side],cz:zz,face:side===0?1:-1}); }
+if(window.LAYOUT){ LAYOUT.remap(BL,{tag:'yeosu',kx:'cx',kz:'cz'}); LAYOUT.remap(POCHA_POS,{tag:'yeosu_pocha',kx:'cx',kz:'cz',hw:1.7,hd:1.7}); }   // 배치 규칙
 
 /* ── 이순신포차거리 호객 상인: events.js 가 이 목록으로 상인 NPC 를 만들어 플레이어에게 다가와 호객한다 ── */
 function vLines(i,nm){ var st=nm[0], ow=nm[1], mn=nm[2];

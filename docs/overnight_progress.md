@@ -199,3 +199,18 @@
 - skyfx.js(weather.js 뒤): ① 흐르는 구름 그림자 — engine.js `curveMat` 셰이더에 월드 XZ 기반 텍스처 샘플 1회(64x64 타일 노이즈 1장, 추가 드로우콜 0). 맑음 0.85/구름 많음 1/비·눈·안개 0.1, 밤엔 0, 실내(곡률≈0)에선 꺼짐. 끄기 `GFX.cloudShadow=false`(세기 0이면 셰이더가 샘플을 건너뜀). ② 일출/일몰 햇빛 번짐 — DOM 그라디언트 div 1개(WebGL 비용 0), 실내에서 숨김. 끄기 `GFX.sunGlow=false`.
 - engine.js: curveMat 확장(uCS/tCS 유니폼, vCsW varying), `G3.cloudShadow`·`G3.lights` 노출. index.html: `nightAmt()`가 `T2.fakeHour`를 따르게(테스트용), script 2줄 추가.
 - 검증(Playwright swiftshader): 콘솔 오류 0, GHNaN 0(5355점), 실내 진입/복귀 시 번짐 숨김·복원 오류 0, 차량 이상치 기준선과 같은 수준(기준 23/13800, 변경 31/14904 — 교통 코드 무변경, 무작위 경로 편차로 판단).
+
+## 건물 배치 규칙(중심 반경 25m 안에 다른 건물 발자국 금지) · 동쪽 신시가지 · 입구 진입로
+- 규칙: 건물 A 중심에서 건물 B 발자국(hw×hd)까지 ≥25 이고 반대도 ≥25. 판정은 `js/layout.js` 의 `LAYOUT.near/violator`(BLD_REG + 예약 목록, 64m 해시).
+- 새 모듈: `js/layout.js`(규칙·신시가지 필지·A* 진입로 계획·`relocate`) — bld_kit 앞에서 로드. `js/layout_roads.js`(fillmap 뒤·traffic 앞) — 입구에 길이 없는 건물에 진입로를 계획하고, 모든 진입로의 메시(아스팔트·인도·중앙선)·`ROADS2` 등록·`ROAD_LIFT` 보정.
+- 월드 확장: 동쪽 x=300~957 신시가지(TOWN.maxX 957). 남북 대로 10줄(x=360+60k, 4차선)·동서 대로(z=45+120m)를 citynet LINES 에 추가, 필지는 30m 격자(대로에서 15m), 물길 띠 6곳은 필지·도로 제외. 땅·물띠 메시, 나무 InstancedMesh. terrain.js/northland.js 의 바깥 바다 벽·bigmap.js 의 TOWN.maxX 를 신시가지까지 허용.
+- 배치: fillmap(fm 534채) — 기존 땅에서 규칙·도로 접근(A*)이 되는 자리를 먼저 쓰고(113채) 나머지는 신시가지 필지(421채). fashion(36)·luxury(17) 은 busy() 에 규칙 추가 + 신시가지 필지로 넘침. bld_kit `proc` 이 `at`/`free` 좌표 건물(bld_data·regions2 등)을 규칙에 맞는 가까운 빈 땅으로 옮김. 마을 집(scat) 간격 22→27.5. underground 입구에도 규칙.
+- 진입로: 건물 입구(문 앞)에서 가장 가까운 도로까지 A*(반경 1.5→1.0→0.6 순으로 완화) → 점을 부드럽게 한 뒤 물·고체에 닿으면 직선 경로로 대체. 차는 문 앞 4.5m 앞에서 되돌아 나옴(ROADS2 에는 그 구간만 제외).
+- 알려진 한계: 손으로 배치한 복합 지구(야시장 노점 20·여수 포차 10·성대/동탄역·CJ·DSR 탑 4·district_x 캠퍼스·마을 중심 상가·수원 성곽 문루·서울 랜드마크 등) 약 230채는 모듈 내부 좌표라 규칙을 아직 어김.
+
+### 건물 배치 규칙(반경 25) — 모듈 이전 단계 기록
+- 하천 회귀 수정: layout.js 의 RIVER_ZONE 검사 + 'rz' 태그 예약(citynet bigReserved 는 무시). `__river` 복구(다리 3개).
+- layout.js(핵심 API)·layout_world.js(신시가지 지면·물)·layout_roads.js(진입로 메시) 로 분리. `LAYOUT.remap(list,{kx,kz,hw,hd,tag})` 추가.
+- district_x(20), dongtan(10), yeosu(건물 9 + 포차 10) 표 전체를 신시가지로 이전. 위반 건물 236 → 185, 위반 쌍 1,660 → 1,340.
+- 검증: 콘솔 오류 0, GHNaN 0, 하천 OK, 다리 3개 통행, 수영 이상 없음, vehBad 10~14(기준 25), 이전된 건물 쌍 위반 0.
+- 남은 위반(185): buildings 핵심 85, landmarks 48, bld_data(exists) 31, 동굴 9, seoul_rooms 7, dsr 4, ktx 1. 좌표가 코드에 박힌 모듈이라 개별 재작성 필요.

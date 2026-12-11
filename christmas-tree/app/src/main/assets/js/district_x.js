@@ -44,6 +44,7 @@ var BL=[
  // ── 남쪽 관문 ──
  {id:'dx_southgate',name:'남쪽 관문 안내소',sub:'SOUTH GATE INFO · 마을 지도 · 길 안내',x:10,z:-7.5,hw:2.6,hd:1.8,h:2.4,wall:0xf0e0c0,roof:0x5a8aa8,trim:0x3a5a78,rt:'gable',ex:'arch,flag',sg:['#2f5068','#fff']}
 ];
+if(window.LAYOUT) LAYOUT.remap(BL,{tag:'district_x'});   // 배치 규칙: 통째로 신시가지 구역으로
 BL.forEach(function(b){ window.WORLD_RESERVE.push([b.x,b.z,Math.max(b.hw,b.hd)+4.5]); b.dz=b.z-b.hd-0.7; });
 
 /* ═══════════ 병합 지오메트리 도우미 ═══════════ */

@@ -48,26 +48,30 @@ G3.register('fillmap',{ build:function(G){
     if(lm[0]!=='wheel') try{ CG.bake(g); }catch(e){}
     (function(lm,cx,cz){ var sid='lm_'+lm[0]; T2.STAMPS.push([sid,lm[2],lm[1].split(' · ')[1]||lm[1],'세계 명소 구경']); spot('fm_'+lm[0]+'_v',cx,cz-lm[3]+1.6,2.6,lm[2]+' '+(lm[1].split(' · ')[1]||lm[1])+' 구경하기',function(){ CG.watch({title:lm[1],emoji:lm[2],dur:8500,frames:lm[5]},function(){ T2.stamp(sid); CG.reward({bells:160,buff:['luck',15]}); toast('🍀 행운 15분 · 🔔 +160'); }); });
       spot('fm_'+lm[0]+'_q',cx+3,cz-lm[3]+1.6,2.2,'❓ '+lm[2]+' 퀴즈',function(){ CG.quiz({title:lm[1].split(' · ')[0]+' 퀴즈',emoji:lm[2],qs:QZ.world,n:3},function(ok,n){ CG.reward({bells:ok*130}); CG.res('퀴즈 결과',['정답 '+ok+' / '+n,'🔔 +'+ok*130]); }); }); })(lm,c[0],c[1]); }
-  /* 2) 건물 */ var nb=0, ci=0, maxB=110, bl=[];
-  for(var j=0;j<cand.length&&nb<maxB;j++){ var c2=cand[(j*13)%cand.length]; if(c2[0]<T3.minX+7||c2[0]>T3.maxX-7||c2[1]<4||c2[1]>1034) continue; var hwv=2.1+hash(j*3+9)*.9, hdv=1.9+hash(j*5+4)*.8, r2=Math.max(hwv,hdv)+2.2; if(!bl.every(function(p){ return Math.hypot(c2[0]-p[0],c2[1]-p[1])>12.5; })) continue; if(!clear(c2[0],c2[1],r2)) continue;
-    var ct=CAT[ci%CAT.length].slice(); ci++; var k=nb; ct[0]=BLDVAR.name(ct[0],k);
-    var d={id:'fm_'+(nb+1),name:ct[0],e:ct[1],x:c2[0],z:c2[1],hw:hwv,hd:hdv,style:STY[Math.floor(hash(k*11+1)*STY.length)],wall:WALL[Math.floor(hash(k*13+2)*WALL.length)],roof:ROOF[Math.floor(hash(k*17+3)*ROOF.length)],theme:ct[2],floors:hash(k*19+5)>.7?1:0,opt:{},sub:'마을 상점',story:[ct[0],'이 동네 사람들이 자주 찾는 곳이에요. 안에서 체험해 보세요.'],st:ED.stFor(ct[2],ct[3]),sign:[ct[1]+' '+ct[0],'',SB[Math.floor(hash(k*23+7)*SB.length)]]};
+  /* 2) 건물 — 배치 규칙(LAYOUT): 모든 건물은 중심 반경 25m 안에 다른 건물의 발자국이 없어야 한다.
+   *    먼저 기존 땅에서 규칙·도로 접근(입구→도로 작은 길)이 되는 자리를 고르고, 넘치는 건물은 동쪽 신시가지(LAYOUT.annexSpot) 필지에 세운다. */
+  var FM_TARGET=534, nb=0, ci=0, nOld=0, nAnnex=0, nSpurFail=0, bl=[];
+  function mkFm(x,z,hwv,hdv,k){
+    var ct=CAT[ci%CAT.length].slice(); ci++; ct[0]=BLDVAR.name(ct[0],k);
+    var d={id:'fm_'+(nb+1),name:ct[0],e:ct[1],x:x,z:z,hw:hwv,hd:hdv,style:STY[Math.floor(hash(k*11+1)*STY.length)],wall:WALL[Math.floor(hash(k*13+2)*WALL.length)],roof:ROOF[Math.floor(hash(k*17+3)*ROOF.length)],theme:ct[2],floors:hash(k*19+5)>.7?1:0,opt:{},sub:'마을 상점',story:[ct[0],'이 동네 사람들이 자주 찾는 곳이에요. 안에서 체험해 보세요.'],st:ED.stFor(ct[2],ct[3]),sign:[ct[1]+' '+ct[0],'',SB[Math.floor(hash(k*23+7)*SB.length)]]};
     if(d.style==='cube'){ d.hw=2.4; d.hd=2.4; } if(hash(k*29+1)>.6) d.opt.awn=[0xe8453f,0x2a6ac8,0x2a8a4a,0xe8a030][k%4]; if(hash(k*31+2)>.7) d.opt.lamp=1; if(hash(k*37+3)>.75) d.opt.garden=1; if(hash(k*41+4)>.8) d.opt.chim=1;
-    d.at=[c2[0],c2[1]]; BL.add(d); try{ T2.reserve(c2[0],c2[1],r2); }catch(e){} bl.push([c2[0],c2[1]]); nb++; }
+    d.at=[x,z]; BL.add(d); nb++; return d; }
+  function sizeOf(k){ var hwv=2.1+hash(k*3+9)*.9, hdv=1.9+hash(k*5+4)*.8; return [hwv,hdv]; }
+  var LY=window.LAYOUT, XOLD=T3.maxX>300?292:T3.maxX-7;
+  for(var j=0;j<cand.length&&nb<FM_TARGET&&LY;j++){ var c2=cand[(j*13)%cand.length]; if(c2[0]<T3.minX+7||c2[0]>XOLD||c2[1]<4||c2[1]>1034) continue; var sz=sizeOf(nb), hwv=sz[0], hdv=sz[1], r2=Math.max(hwv,hdv)+2.2;
+    if(LY.near(c2[0],c2[1],hwv,hdv)) continue; if(!clear(c2[0],c2[1],r2)) continue;
+    var door={x:c2[0],z:c2[1]-hdv-.75,fx:0,fz:-1}, path=LY.planSpur(door,{rect:{x:c2[0],z:c2[1],hw:hwv+1.2,hd:hdv+1.2}}); if(!path){ nSpurFail++; continue; }
+    var dd=mkFm(c2[0],c2[1],hwv,hdv,nb); try{ T2.reserve(c2[0],c2[1],r2); }catch(e){} LY.commitSpur(dd.id,path); nOld++; }
+  for(var an=0;an<4000&&nb<FM_TARGET&&LY;an++){ var sz2=sizeOf(nb), spot2=LY.annexSpot(sz2[0],sz2[1],'fm','fm_'+(nb+1)); if(!spot2) break;
+    var dd2=mkFm(spot2[0],spot2[1],sz2[0],sz2[1],nb); try{ T2.reserve(spot2[0],spot2[1],Math.max(sz2[0],sz2[1])+2.2); }catch(e){}
+    var path2=LY.planSpur({x:spot2[0],z:spot2[1]-sz2[1]-.75,fx:0,fz:-1},{rect:{x:spot2[0],z:spot2[1],hw:sz2[0]+1.2,hd:sz2[1]+1.2}}); if(path2) LY.commitSpur(dd2.id,path2); else nSpurFail++; nAnnex++; }
+  window.__fmPlace={old:nOld,annex:nAnnex,spurFail:nSpurFail,target:FM_TARGET,built:nb};
   /* 2b) 큰 풀밭 메우기: 가장 넓게 비어 있는 곳부터 차례로 건물을 세워, 초록 빈터가 한곳에 크게 남지 않게 고르게 분산 */
-  (function(){ var ST=4, X0=Math.ceil((T3.minX+8)/ST)*ST, X1=T3.maxX-8, Z0=6, Z1=T3.maxZ-8, nx=Math.floor((X1-X0)/ST)+1, nz=Math.floor((Z1-Z0)/ST)+1, clr=new Float32Array(nx*nz), obs=[];
+  (function(){ var ST=4, X0=Math.ceil((T3.minX+8)/ST)*ST, X1=Math.min(T3.maxX-8,292), Z0=6, Z1=T3.maxZ-8, nx=Math.floor((X1-X0)/ST)+1, nz=Math.floor((Z1-Z0)/ST)+1, clr=new Float32Array(nx*nz), obs=[];
     allReserved().forEach(function(q){ obs.push([q[0],q[1],q[2]]); }); (window.BLD_REG||[]).forEach(function(b){ obs.push([b.x,b.z,Math.max(b.hw,b.hd)+2.5]); }); ((window.RIDE&&RIDE.stops)||[]).forEach(function(q){ obs.push([q.x,q.z,1.5]); });
     var mx=0; for(var iz=0;iz<nz;iz++) for(var ix=0;ix<nx;ix++){ var x=X0+ix*ST, z=Z0+iz*ST, m=1e9; for(var o=0;o<obs.length;o++){ var q=obs[o], dx=x-q[0], dz=z-q[1]; if(Math.abs(dx)>60||Math.abs(dz)>60) continue; var d=Math.sqrt(dx*dx+dz*dz)-q[2]; if(d<m) m=d; } clr[iz*nx+ix]=(COL.inWater(x,z)||COL.inWater(x+4,z)||COL.inWater(x-4,z)||COL.inWater(x,z+4)||COL.inWater(x,z-4))?-1:Math.min(m,60); }
     for(var iz0=0;iz0<nz;iz0++) if(Z0+iz0*ST<130) for(var ix0=0;ix0<nx;ix0++) clr[iz0*nx+ix0]=-1;   // 남쪽 밀집 지대(z<130)는 더 채우지 않고 다른 곳으로 분산
-    var TH=4.6, extra=0, guard=0;   // 가장 비어 있는 곳부터 채우므로 북쪽 넓은 빈터가 먼저 채워져 맵 전체가 고르게 분산됨
-    while(extra<1800&&guard++<30000){ var bi=-1, bv=TH; for(var i3=0;i3<clr.length;i3++){ if(clr[i3]>bv){ bv=clr[i3]; bi=i3; } } if(bi<0) break;
-      var px=X0+(bi%nx)*ST, pz=Z0+Math.floor(bi/nx)*ST, k2=nb, hwv2=2.1+hash(k2*3+9)*.9, hdv2=1.9+hash(k2*5+4)*.8, r3=Math.max(hwv2,hdv2)+2.2;
-      if(!clear(px,pz,r3)){ clr[bi]=-1; continue; }
-      var ct2=CAT[ci%CAT.length].slice(); ci++; ct2[0]=BLDVAR.name(ct2[0],nb);
-      var d2={id:'fm_'+(nb+1),name:ct2[0],e:ct2[1],x:px,z:pz,hw:hwv2,hd:hdv2,style:STY[Math.floor(hash(k2*11+1)*STY.length)],wall:WALL[Math.floor(hash(k2*13+2)*WALL.length)],roof:ROOF[Math.floor(hash(k2*17+3)*ROOF.length)],theme:ct2[2],floors:hash(k2*19+5)>.7?1:0,opt:{},sub:'마을 상점',story:[ct2[0],'이 동네 사람들이 자주 찾는 곳이에요. 안에서 체험해 보세요.'],st:ED.stFor(ct2[2],ct2[3]),sign:[ct2[1]+' '+ct2[0],'',SB[Math.floor(hash(k2*23+7)*SB.length)]]};
-      if(d2.style==='cube'){ d2.hw=2.4; d2.hd=2.4; } if(hash(k2*29+1)>.6) d2.opt.awn=[0xe8453f,0x2a6ac8,0x2a8a4a,0xe8a030][k2%4]; if(hash(k2*37+3)>.5) d2.opt.garden=1; if(hash(k2*31+2)>.6) d2.opt.lamp=1;
-      d2.at=[px,pz]; BL.add(d2); try{ T2.reserve(px,pz,r3); }catch(e){} nb++; extra++;
-      for(var jz=Math.max(0,Math.floor((pz-r3-60-Z0)/ST));jz<=Math.min(nz-1,Math.ceil((pz+r3+60-Z0)/ST));jz++) for(var jx=Math.max(0,Math.floor((px-r3-60-X0)/ST));jx<=Math.min(nx-1,Math.ceil((px+r3+60-X0)/ST));jx++){ var dd=Math.hypot(X0+jx*ST-px,Z0+jz*ST-pz)-r3; if(dd<clr[jz*nx+jx]) clr[jz*nx+jx]=dd; } }
+    var extra=0;
     window.__fill2=extra;
     /* 2c) 남은 빈터에는 숲·바위 무리를 심어 지형 밀도도 비슷하게 맞춘다 (나무 둥치는 충돌) */
     var tg=0, groves=0; var gg=grp(root); gg.name='fm_groves';

@@ -712,11 +712,12 @@ G3.register('buildings', {
       // 🏘️ 집들을 남쪽 마을에 몰아 두지 않고 육지 곳곳에 흩뿌린다 (물·알려진 호수/바다·다른 집과 일정 거리 확보)
       var SC_USED=[], SC_N=0;
       function scat(x,z){ if(!window.COL||!COL.inWater) return null; var EX=[[70,400,60],[178,90,45],[-166,112,26],[262,262,40],[16,500,20],[-46,556,20],[-46,531,24],[0,5,22],[30,150,14],[16,176,12]];
-        for(var tr=0;tr<400;tr++){ var k=SC_N*57+tr*13+1, rx=Math.abs(Math.sin(k*12.9898+78.233)*43758.5453)%1, rz=Math.abs(Math.sin(k*39.346+11.135)*24634.6345)%1;
+        for(var tr=0;tr<1600;tr++){ var k=SC_N*57+tr*13+1, rx=Math.abs(Math.sin(k*12.9898+78.233)*43758.5453)%1, rz=Math.abs(Math.sin(k*39.346+11.135)*24634.6345)%1;
           var nx=rx<0.45?-262+rx/0.45*250:(rx<0.8?-6+(rx-0.45)/0.35*40:-262+((rx-0.8)/0.2)*400), nz=rx<0.8?(140+rz*300):(480+rz*110); if(rx>=0.8){ nx=-250+rz*480; nz=480+((rx-0.8)/0.2)*115; }
           if((window.KNOWN_WATER&&KNOWN_WATER(nx,nz,8))||COL.inWater(nx,nz)||COL.inWater(nx+4,nz)||COL.inWater(nx-4,nz)||COL.inWater(nx,nz+4)||COL.inWater(nx,nz-4)) continue;
           var bad=false; for(var e=0;e<EX.length;e++) if(Math.hypot(nx-EX[e][0],nz-EX[e][1])<EX[e][2]) bad=true; if(bad) continue;
-          for(var u=0;u<SC_USED.length;u++) if(Math.hypot(nx-SC_USED[u][0],nz-SC_USED[u][1])<22) bad=true; if(bad) continue;
+          for(var u=0;u<SC_USED.length;u++) if(Math.hypot(nx-SC_USED[u][0],nz-SC_USED[u][1])<27.5) bad=true; if(bad) continue;
+          for(var ru=0;ru<REG.length;ru++){ var re=REG[ru]; if(re.hw==null) continue; var rdx=Math.max(0,Math.abs(nx-re.x)-re.hw), rdz=Math.max(0,Math.abs(nz-re.z)-re.hd), qdx=Math.max(0,Math.abs(nx-re.x)-1.4), qdz=Math.max(0,Math.abs(nz-re.z)-1.4); if(Math.hypot(rdx,rdz)<26.5||Math.hypot(qdx,qdz)<26.5) bad=true; } if(bad) continue;   // 배치 규칙: 중심 반경 25m 안에 다른 건물 발자국 금지(LAYOUT)
           SC_USED.push([nx,nz]); SC_N++; return [nx,nz]; }
         return null; }
       function cottage(x,z,seed,to){

@@ -26,8 +26,8 @@ window.UG_ENTRANCES=DEF;
 
 function free(x,z,r){ var q=COL.resolve(x,z,r); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.05) return false; if(COL.inWater(x,z)) return false;
   var h=GHf(x,z); for(var a=0;a<8;a++){ var px=x+Math.cos(a*PI/4)*r, pz=z+Math.sin(a*PI/4)*r; if(COL.inWater(px,pz)) return false; if(Math.abs(GHf(px,pz)-h)>0.9) return false; }
-  var T0=G3.state().TOWN; if(x<T0.minX+6||x>T0.maxX-6||z<T0.minZ+6||z>T0.maxZ-6) return false; return true; }
-function findSpot(ax,az){ for(var rad=0;rad<=40;rad+=2.5) for(var k=0;k<(rad?16:1);k++){ var an=k/16*PI*2+rad*0.3, x=ax+Math.cos(an)*rad, z=az+Math.sin(an)*rad; if(free(x,z,4.2)) return [x,z]; } return null; }
+  var T0=G3.state().TOWN; if(x<T0.minX+6||x>T0.maxX-6||z<T0.minZ+6||z>T0.maxZ-6) return false; if(window.LAYOUT&&LAYOUT.near(x,z+1,2.4,1.6)) return false; return true; }
+function findSpot(ax,az){ for(var rad=0;rad<=110;rad+=2.5) for(var k=0;k<(rad?16:1);k++){ var an=k/16*PI*2+rad*0.3, x=ax+Math.cos(an)*rad, z=az+Math.sin(an)*rad; if(free(x,z,4.2)) return [x,z]; } return null; }
 function findCoast(){ // 바다(물) 가장자리 중 땅이 넓은 곳
   var best=null; for(var z=6;z<=120&&!best;z+=6) for(var x=10;x<=66;x+=1){ if(!COL.inWater(x+2.5,z)&&!COL.inWater(x+4,z)) continue; if(COL.inWater(x,z)) break; if(free(x-3,z,4.2)){ best=[x-3,z]; break; } }
   return best; }
@@ -182,7 +182,7 @@ var placed=[];
 G3.register('underground',{
   build:function(G3b){ registerRooms(); var X=K();
     DEF.forEach(function(d){
-      var p=d.anchor?findSpot(d.anchor[0],d.anchor[1]):findCoast(); if(!p&&d.anchor) p=findSpot(d.anchor[0]+14,d.anchor[1]+10); if(!p) return;
+      var p=d.anchor?findSpot(d.anchor[0],d.anchor[1]):findCoast(); if(!p&&d.anchor) p=findSpot(d.anchor[0]+14,d.anchor[1]+10); if(!p&&d.anchor&&window.LAYOUT){ var ap=LAYOUT.annexSpot(2.4,1.6,'ug',d.id); if(ap) p=[ap[0],ap[1]-1]; } if(!p) return;
       var g=ext(d,p[0],p[1]); G3b.scene.add(g); placed.push({g:g,d:d,x:p[0],z:p[1]});
       var hw=2.4, hd=1.6; COL.box(p[0],p[1]+1.0,hw,hd); var dz=p[1]-1.0; COL.door({id:d.id,room:d.id,x:p[0],z:dz,r:0.6});
       window.WORLD_RESERVE.push([p[0],p[1],7]); window.BLD_REG.push({id:d.id,name:d.name,x:p[0],z:p[1]+1,hw:hw,hd:hd,door:{x:p[0],z:dz},theme:'landmark'});

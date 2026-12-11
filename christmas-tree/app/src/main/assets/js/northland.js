@@ -44,7 +44,7 @@ G3.register('northland',{ build:function(G){
   /* 동쪽 바다 + 바깥 바다 */ plane(SEA_E[2],SEA_E[3],SEA_E[0],SEA_E[1],0x4a8ac8,.07,.2,8);
   COL.water(function(x,z){ return x>SEA_E[2]&&x<SEA_E[3]&&z>SEA_E[0]&&z<SEA_E[1]; });
   plane(-NW-90,-NW,Z0,Z1,0x4a8ac8,.04,.2,12); plane(NW,NW+90,Z0,Z1,0x4a8ac8,.04,.2,12); plane(-NW-90,NW+90,Z1,Z1+90,0x4a8ac8,.04,.2,12);
-  /* 바깥 바다·북쪽 끝은 벽 */ COL.water(function(x,z){ return z>Z0&&(Math.abs(x)>NW||z>Z1-2); });
+  /* 바깥 바다·북쪽 끝은 벽 */ COL.water(function(x,z){ return z>Z0&&((x<-NW||(x>NW&&!(window.LAYOUT&&x<window.LAYOUT.annex.xMax+14)))||z>Z1-2); });
   /* 다리 — 강마다 양쪽 x=±150 */ var BR=grp(root);
   RIVERS.forEach(function(r){ var len=r[1]-r[0]+6, cz=(r[0]+r[1])/2; [-150,150].forEach(function(cx){ bx(BR,0xb8946a,cx,.25,cz,6,.4,len); bx(BR,0x8a6a44,cx-2.9,.7,cz,.18,.9,len); bx(BR,0x8a6a44,cx+2.9,.7,cz,.18,.9,len); COL.bridge(cx,cz,3,len/2); }); });
   try{ CG.bake(BR); }catch(e){}

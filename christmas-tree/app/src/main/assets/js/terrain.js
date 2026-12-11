@@ -1019,7 +1019,7 @@
 
       // ── 물 충돌 (해안에서 약간 안쪽에서 막는다) ──
       if(COLL){
-        COLL.water(function(x,z){ return x > xs(z) - 0.2 && !(window.NORTH_W && z>338 && x>69.5); });
+        COLL.water(function(x,z){ return x > xs(z) - 0.2 && !(window.NORTH_W && z>338 && x>69.5) && !(window.LAYOUT && x>window.LAYOUT.annex.x0); });
         COLL.water(function(x,z){
           if(x < -17 || x > 9 || z < 44 || z > 73) return false;
           var dx = x-IS.x, dz = z-IS.z; if(dx*dx+dz*dz < 9.0) return false;   // 섬은 걸을 수 있다

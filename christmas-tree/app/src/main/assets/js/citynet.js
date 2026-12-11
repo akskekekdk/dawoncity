@@ -32,13 +32,15 @@ function polyOf(pts){ var out=[], i; for(i=0;i<pts.length-1;i++){ var A=pts[i], 
   // 중앙부 촘촘한 격자(아파트 단지 블록): 가는 골목 + 중간 도로
   (function(){ var xs=-140, j2=0, sd2=200; while(xs<=140){ sd2++; if(Math.abs(xs)>22){ var p5=[]; for(var a5=Z0;a5<=Z1;a5+=20) p5.push([xs+wiggle(a5,sd2,5),a5]); LINES.push({k:(j2%3===0)?KIND.L4:KIND.L2,P0:polyOf(p5),art:j2%3===0}); } xs+=34+rh(sd2)*10; j2++; }
     var zz=60; j2=0; while(zz<1040){ sd2++; var p6=[]; for(var a6=-150;a6<=150;a6+=20) p6.push([a6,zz+wiggle(a6,sd2,4)]); LINES.push({k:(j2%3===1)?KIND.L4:KIND.L2,P0:polyOf(p6),art:j2%3===1}); zz+=34+rh(sd2+70)*10; j2++; } })();
+  // 동쪽 신시가지(LAYOUT.annex) 대로망: 30m 필지 격자 옆을 지나는 남북·동서 4차선
+  if(window.LAYOUT&&LAYOUT.roadLines) LAYOUT.roadLines().forEach(function(l){ LINES.push({k:KIND[l.kind]||KIND.L4,P0:polyOf(l.pts),art:!!l.art}); });
   // 순환로(링) — 호수·광장 둘레처럼
   for(i=0;i<5;i++){ var cx=-200+rh(i*7+2)*400, cz=60+rh(i*7+5)*940, R=45+rh(i*7+8)*60, ptsr=[], m=Math.round(R*2*Math.PI/18);
     for(var w=0;w<=m;w++){ var an=w/m*Math.PI*2, rr=R*(1+0.12*Math.sin(an*3+i)); ptsr.push([cx+Math.cos(an)*rr,cz+Math.sin(an)*rr]); }
     LINES.push({k:(i%3===0)?KIND.L4:KIND.L2,P0:polyOf(ptsr)}); }
 })();
 
-function bigReserved(x,z,r){ var R=window.__reserve0||[]; for(var i=0;i<R.length;i++){ var q=R[i]; if(q[2]>=4 && Math.hypot(x-q[0],z-q[1])<r+q[2]) return true; } return false; }
+function bigReserved(x,z,r){ var R=window.__reserve0||[]; for(var i=0;i<R.length;i++){ var q=R[i]; if(q[3]==='rz') continue; if(q[2]>=4 && Math.hypot(x-q[0],z-q[1])<r+q[2]) return true; } return false; }
 function solid(x,z,r){ var q=COL.resolve(x,z,r); return Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.05; }
 function freeAt(x,z,hw,tx,tz){
   if(COL.inWater(x,z)||solid(x,z,hw+0.3)||bigReserved(x,z,hw*0.6)) return false;
@@ -332,7 +334,7 @@ G3.register('citynet',{ build:function(G){
   try{ var LH={}, LC=8, g0=window.GH, LIFT=0.17;
     plans.forEach(function(pl){ var hw=half(pl.L.k)+SW; pl.P.forEach(function(p){ var key=Math.floor(p[0]/LC)+','+Math.floor(p[1]/LC); (LH[key]||(LH[key]=[])).push([p[0],p[1],hw]); }); });
     window.ROAD_LIFT=function(x,z){ var cx=Math.floor(x/LC), cz=Math.floor(z/LC), best=0; for(var a=-2;a<=2;a++) for(var b=-2;b<=2;b++){ var l=LH[(cx+a)+','+(cz+b)]; if(!l) continue; for(var i=0;i<l.length;i++){ var q=l[i], d=Math.hypot(x-q[0],z-q[1]), t=(q[2]+0.5-d)/0.9; if(t>best) best=t; if(best>=1) return LIFT; } } return best>0?LIFT*best*best*(3-2*best):0; };
-    if(g0&&!g0.__rl){ var g1=function(x,z){ return g0(x,z)+window.ROAD_LIFT(x,z); }; g1.__rl=1; window.GH=g1; }
+    if(g0&&!g0.__rl){ window.GH_NOLIFT=g0; var g1=function(x,z){ return g0(x,z)+window.ROAD_LIFT(x,z); }; g1.__rl=1; window.GH=g1; }
   }catch(e){ console.warn('[citynet] lift',e); }
   window.__citynet={pieces:plans.length,len:Math.round(len),reserve:nRes};
 }, update:function(dt,G){ if(this._g) this._g.visible=G.state().MODE==='hub'; if(this._riverTex) this._riverTex.offset.y-=dt*0.12; } });
