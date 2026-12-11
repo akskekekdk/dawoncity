@@ -23,7 +23,7 @@ model: sonnet
 미니게임 규칙(`minigame-designer`), 시간·날씨 계산(`time-season`). 필요한 효과음 요청은 디렉터가 전달한다.
 
 ## 공통 규칙 (모든 에이전트)
-- 작업 브랜치는 `release_branch`. 바꾸지 않는다. **커밋·푸시는 하지 않는다.** 디렉터가 검증 후 한다.
+- 작업 브랜치는 `release_dawoncity`. 바꾸지 않는다. **커밋·푸시는 하지 않는다.** 디렉터가 검증 후 한다.
 - 자기 영역 밖 파일은 수정하지 않는다. `index.html`·`engine.js`는 꼭 필요한 최소만 고친다.
 - 검증은 Playwright(Chromium swiftshader)로 콘솔 오류 0, `GHNaN` 0, `vehBad` 증가 없음. 추가로 열린 AudioContext 수를 `page.evaluate`로 세어 백그라운드 전환 뒤 모두 `suspended`/`closed`인지 확인한다. 실제 소리의 음질은 헤드리스에서 들을 수 없으므로 들어보지 못했다고 적는다. 스크립트는 스크래치패드(`/tmp/claude-0/s/006341954151/scratchpad`)에 둔다.
 - 진행 기록은 `docs/overnight_progress.md` 끝에 이어서 적는다.

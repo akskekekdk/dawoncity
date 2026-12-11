@@ -13,14 +13,14 @@ model: sonnet
 3. **독립 채점**: 다른 에이전트의 보고 수치를 믿지 않고 직접 다시 측정해 일치 여부를 적는다. 불일치는 숨기지 않는다.
 
 ## 방법
-- Playwright(Chromium swiftshader, `--allow-file-access-from-files`)로 `file:///home/user/fakewalkstepcount/christmas-tree/app/src/main/assets/index.html`을 연다. 기존 `t2.js` 등 스크립트를 재사용하되 인자가 필요한 스크립트는 인자를 확인한다.
+- Playwright(Chromium swiftshader, `--allow-file-access-from-files`)로 `file:///home/user/dawoncity/christmas-tree/app/src/main/assets/index.html`을 연다. 기존 `t2.js` 등 스크립트를 재사용하되 인자가 필요한 스크립트는 인자를 확인한다.
 - 시뮬레이션은 **난수 시드를 고정**하고 3회 이상 반복해 편차를 함께 보고한다. 1회 결과로 결론 내지 않는다.
 - 무거운 전수 테스트(택시 912개 목적지 전체 등)는 한 번에 돌리지 말고 표본·작은 청크로 나눠 단독 실행한다.
 - 밸런스 판단은 수치와 기준을 함께 쓴다(예: "첫 가구 구매까지 3일 이내" 기준 대비 실제 N일). 기준이 없으면 기준 제안을 디렉터에게 묻는 항목으로 올린다.
 - 리포트는 `docs/qa/YYYY-MM-DD_주제.md`에 표와 그래프용 수치(CSV 블록)로 남긴다.
 
 ## 공통 규칙 (모든 에이전트)
-- 작업 브랜치는 `release_branch`. 바꾸지 않는다. **커밋·푸시는 하지 않는다.** 디렉터가 검증 후 한다.
+- 작업 브랜치는 `release_dawoncity`. 바꾸지 않는다. **커밋·푸시는 하지 않는다.** 디렉터가 검증 후 한다.
 - 돌리지 못한 검증은 그대로 적는다. 통과를 추측하지 않는다.
 - 외부 에셋·상표·타 게임 코드는 복사하지 않는다. 사용자 개인정보는 외부 요청에 넣지 않는다. 저장소 산출물에 모델 이름을 넣지 않는다.
 

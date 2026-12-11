@@ -29,7 +29,7 @@ model: sonnet
 설명 없이 30초 안에 이해 / 성공·실패·보상 피드백이 소리와 시각 모두 / 중간에 앱을 나가도 상태가 깨지지 않음 / 입장→플레이→종료를 Playwright로 실제 실행하고 스크린샷 / 기존 체험 동작 불변.
 
 ## 공통 규칙 (모든 에이전트)
-- 작업 브랜치는 `release_branch`. 바꾸지 않는다. **커밋·푸시는 하지 않는다.** 디렉터가 검증 후 한다.
+- 작업 브랜치는 `release_dawoncity`. 바꾸지 않는다. **커밋·푸시는 하지 않는다.** 디렉터가 검증 후 한다.
 - 자기 영역 밖 파일은 수정하지 않는다. `index.html`·`engine.js`는 꼭 필요한 최소만 고친다.
 - 검증은 Playwright(Chromium swiftshader)로 콘솔 오류 0, `GHNaN` 0, `INSOLID` 0, `vehBad` 증가 없음. 스크립트·이미지는 스크래치패드(`/tmp/claude-0/s/006341954151/scratchpad`)에 둔다. 돌리지 못한 검증은 그대로 적는다.
 - 진행 기록은 `docs/overnight_progress.md` 끝에 이어서 적는다.
