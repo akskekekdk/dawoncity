@@ -4,7 +4,7 @@ name: Build Christmas Tree APK
 # PhotoClean 빌드(build.yml)와 완전히 분리 — christmas-tree/ 폴더 변경 때만 돈다.
 on:
   push:
-    branches: [ "ccr-a66dfdf5-secynu", "ccr-d06519e3-myv48x", "asamo-branch", "ccr-21f0a50e-y6nslt", "release_dawoncity" ]
+    branches: [ "ccr-a66dfdf5-secynu", "ccr-d06519e3-myv48x", "asamo-branch", "ccr-21f0a50e-y6nslt", "release_dawoncity", "claude/peaceful-sagan-zyl76i" ]
     paths:
       - "christmas-tree/**"
       - ".github/workflows/xmas.yml"
