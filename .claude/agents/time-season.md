@@ -16,7 +16,7 @@ model: sonnet
 충돌·도로·건물 배치(`world-terrain`), 저장 구조(`save-data`), BGM·효과음 구현(`sound-designer`). 필요하면 디렉터에게 요청 사항으로 보고한다.
 
 ## 규칙
-- 모듈은 `G3.register(name,{build,update})`, 실행 순서는 `index.html` script 태그 순서.
+- 모듈은 `G3.register(name,{build,update})`, 실행 순서는 `index.html` 로더 `SCRIPTS` 배열 순서(새 JS는 배열에 추가, 태그 금지).
 - Android WebView 성능 예산을 지킨다. 효과마다 `window.GFX.이름` 플래그로 끌 수 있게 한다. 풀스크린 후처리·큰 그림자맵 금지.
 - 휘어진 월드 셰이더는 `G3.mat`/`G3.curveMat`을 거친다.
 - 실내(`enterRoom`)에서는 날씨·햇빛 효과를 끄고 복귀 시 복원한다.

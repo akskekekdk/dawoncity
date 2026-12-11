@@ -243,3 +243,21 @@
 - 공용 ACT: 탑승 훅(index.html 최소 수정), HUD·경고·▲▼ 버튼, 파티클 풀, WebAudio 합성음, 결과 화면, act_v1 저장(schemaVersion 1), 하루 3판 이후 보상 30%.
 - 체험 12종(열기구 개선 포함): docs/experiences_catalog.md.
 - 검증: 비행 건물 돌진 inside 0, 수상 육지 돌진 notInWater 0, 고정 코스 샘플 bad 0, 콘솔 오류 0, GHNaN 0, vehBad 25/12705.
+
+## 로딩 화면 + 순차 로더 (index.html)
+- 문서 맨 앞에 정적 오버레이 `#ld`("다윤마을 로딩중" + NN% + 진행 막대, 어두운 숲 톤). 구글 폰트 link는 비차단(media=print→all)으로 바꿔 오프라인에서도 첫 페인트를 막지 않음.
+- 103개 `<script src>` 태그를 끝쪽 인라인 로더의 `SCRIPTS` 배열([경로,대략KB])로 이동, 순서 보존·순차 로드(async=false, onload/onerror 모두 다음 진행, 실패는 console.warn). 퍼센트는 KB 가중 0~95%, imagesReady+initWorld 후 100%, 이후 오버레이 페이드아웃. 새 JS는 배열에 추가(CLAUDE.md·에이전트 정의 반영).
+- 게임 루프: 3D 첫 빌드(buildOnce) 이후 모든 스크립트가 끝날 때까지 프레임을 그리지 않음(기존엔 동기 파싱이라 사실상 그랬음. 이걸 빼면 헤드리스 86s로 폭증, 빌드를 끝까지 미루면 cozy_a/northland build 경고 발생).
+- 승인 게이트: unlocked 없음 → 게이트가 보이고 오버레이는 숨김(display:none). 로딩은 뒤에서 계속.
+- 검증: 헤드리스 로드 완료까지 base 41~43s vs 신규 37s. 퍼센트 단조 증가 0→100. 콘솔 오류 0, GHNaN 0, vehBad 9/16320. 전역 목록 base 대비 누락 0. 못 한 것: Android 실기기/WebView 페인트 타이밍.
+
+## 택시 목적지: 장소 / 액티비티 탭 분리 (minigame-designer)
+- js/taxi.js 만 수정. 시트 제목 아래 탭 "📍 장소"(기존 가나다순, 912곳) / "🎡 액티비티"(하늘·물·궤도·코스·기타 그룹, 31곳). 검색·초성(그룹) 칩은 현재 탭 안에서만 동작.
+- 분류 기준은 window.TAXI_ACT 한 곳: ACT.define 의 kind(air/sea/track)로 act_*.js 탑승장(T2.spot id ax_<id>_N)을 런타임에 읽어 자동 포함(좌표 하드코딩 없음), 기존 체험은 T2.spot id 표(legacy), 건물은 bld(액티비티로 이동 3)/absorb(탑승장과 겹쳐 장소에서만 제거 3).
+- 목적지는 기존 snap 규칙(COL.inWater/COL.resolve, 반경 14 이내 빈 땅)을 재사용. ACT 미준비 시 탭 하단에 '준비 중' 안내, 탭을 다시 누르면 목록 갱신. 도착 토스트 "여기서 타요 → 이름".
+
+### 우리집 후속 — 제품 조사 재시도 + 위치 고정
+- 제품 조사: 이번에도 WebSearch/WebFetch 도구가 세션에 없었고 curl 이 프록시 403 으로 막힘(ikea.com, hanssem.com, samsung.com, lge.co.kr, muji.com, iloom.com, dyson.co.kr, philips.co.kr, livart.co.kr). 우회하지 않았다. `docs/art/home_products.md` 에 차단 사실과 '전 항목 미검증'을 명시했고, homefurn.js 카탈로그 치수·색은 근거 없이 바꾸지 않았다.
+- 위치 고정: `window.HOME_POS={x:-16,z:35}` 를 layout.js 로드 시점에 정의(미리 정의돼 있으면 그 값). 같은 곳에서 `LAYOUT.pend` 에 발자국(hw 6.2×hd 4.5)을 선등록하고 `WORLD_RESERVE` 에 반경 13 을 넣어 숲·장식이 피하게 했다. home.js 의 자동 탐색(okSpot/pickSpot 나선 검색)은 제거해 고정 좌표만 쓴다.
+- (0,40) 을 쓰지 못한 이유: 마을 중심은 terrain.js 에 하드코딩된 개울(x −8..32, z 22..52)과 호수(x −17..9, z 44..73)가 지나 COL.inWater 가 발자국 안에서 참. 물·도로·경사 없는 가장 가까운 자리가 (−16,35)(중심에서 15.8).
+- 밀려난 건물: buildings.js XO_TAB 의 `gazebo`, `cabin1` 이전 플래그 0→1(신시가지 로트로 이전, 좌표 표의 값은 그대로). 이로써 25 간격 위반 0 유지.

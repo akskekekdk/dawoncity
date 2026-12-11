@@ -3,7 +3,8 @@
 ## 프로젝트
 - `christmas-tree/` : Three.js r128 기반 3D 마을 게임. Android WebView에서 `file://` 로 로드.
 - 게임 자산 위치: `christmas-tree/app/src/main/assets/` (`index.html`, `js/*.js`).
-- 모듈은 `G3.register(name,{build,update})` 로 등록하고, 실행 순서는 `index.html`의 script 태그 순서.
+- 모듈은 `G3.register(name,{build,update})` 로 등록하고, 실행 순서는 `index.html` 끝쪽 인라인 로더의 `SCRIPTS` 배열 순서(순차 로드).
+- 새 JS 파일은 `index.html`의 `SCRIPTS` 배열(`["js/x.js",대략KB]` 또는 경로 문자열)에 순서대로 추가한다. `<script src>` 태그를 추가하지 않는다(로딩 화면/퍼센트가 배열 기준).
 - 월드: x∈[-300,300], z 0~약 1054. 화면이 좌우 반전되어 있음(+x가 화면 왼쪽).
 - 남쪽 땅(z≈2–904)과 북쪽 땅(z≈899–1052)은 물로 끊겨 있고, 수영으로만 건널 수 있음.
 

@@ -1,5 +1,5 @@
 /* home.js — 🏠 '우리집'  (맵 중앙 근처에 서는 입장 가능한 집 1채)
- *  · 위치는 단일 상수 window.HOME_POS={x,z} (미리 정의돼 있으면 그 값을 쓰고, 없으면 건물 배치 규칙(LAYOUT.near)을 지키는 마을 중심에서 가장 가까운 자리를 고른다)
+ *  · 위치는 고정 상수 window.HOME_POS={x:-16,z:35} (layout.js 가 정의·예약. 마을 중심 (0,40)은 terrain.js 의 개울·호수 위라 가장 가까운 물 없는 자리로 확정)
  *  · 외관: 화면 왼쪽 날개 = 다윤방(따뜻한 파스텔), 오른쪽 날개 = 상원방(차분한 블루·그레이), 가운데 현관에 '우리집' 간판. BLD_REG 등록 → 입구 진입로는 layout_roads 가 만든다.
  *  · 실내: 현관(home) → 다윤방(home_dy)·상원방(home_sw). 이 게임은 +x 가 화면 왼쪽이라 다윤방 문은 x>0 쪽에 있다.
  *  · 가구·가전 카탈로그/배치 UI 는 homefurn.js·homeui.js. 다윤방에는 '나무집'(강아지 집)과 강아지가 있다.
@@ -13,20 +13,9 @@ var HW=6.2, HD=4.5, BODY_HD=3.5;        // 등록 발자국(현관 포함) / 몸
 var HOME={x:0,z:0,y:0,ready:false}; window.HOME=HOME;
 var ext={g:null,glass:null,sign:null,lamp:null};
 
-/* ───────── 위치 고르기 ───────── */
-function okSpot(x,z){ var i, j, p;
-  if(x<-285||x>285||z<30||z>440) return false;
-  if(window.LAYOUT&&LAYOUT.near(x,z,HW,HD,'home')) return false;
-  var gh=window.GH?GH:function(){ return 0; }, g0=gh(x,z);
-  for(i=-1;i<=1;i+=2) for(j=-1;j<=1;j+=2){ p=[x+i*(HW+2),z+j*(HD+2)]; if(COL.inWater(p[0],p[1])) return false; if(Math.abs(gh(p[0],p[1])-g0)>0.7) return false; }
-  for(i=-HW-2;i<=HW+2;i+=2) for(j=-HD-3;j<=HD+2;j+=2){ if(COL.inWater(x+i,z+j)) return false; var q=COL.resolve(x+i,z+j,0.45); if(Math.abs(q[0]-x-i)+Math.abs(q[1]-z-j)>0.05) return false; }
-  var rd=window.ROADS2||window.ROADS||[]; for(i=0;i<rd.length;i++){ var pts=rd[i].pts||[]; for(j=0;j<pts.length;j++){ if(Math.abs(pts[j][0]-x)<HW+3&&Math.abs(pts[j][1]-z)<HD+4) return false; } }
-  return true; }
-function pickSpot(){ if(window.HOME_POS&&isFinite(HOME_POS.x)&&isFinite(HOME_POS.z)) return {x:HOME_POS.x,z:HOME_POS.z,src:'preset'};
-  var cx=0, cz=40, rad, a;
-  for(rad=0;rad<=420;rad+=4){ var n=Math.max(1,Math.round(rad/4)*2); for(var k=0;k<n;k++){ a=k/n*PI*2; var x=Math.round(Math.cos(a)*rad), z=Math.round(cz+Math.sin(a)*rad); if(okSpot(x,z)) return {x:x,z:z,src:'search r='+rad}; } }
-  try{ if(window.LAYOUT&&LAYOUT.annexSpot){ var s=LAYOUT.annexSpot(HW,HD,'home','home'); if(s) return {x:s[0],z:s[1],src:'annex'}; } }catch(e){}
-  return {x:0,z:60,src:'fallback'}; }
+/* ───────── 위치: 고정 좌표(자동 탐색 없음) ─────────
+ *  window.HOME_POS 는 layout.js 가 로드 시점에 정의하고 건물 배치 전에 발자국·25 반경을 예약한다. 여기서는 그 값을 그대로 쓴다. */
+function pickSpot(){ var P=window.HOME_POS; if(!P||!isFinite(P.x)||!isFinite(P.z)) P=window.HOME_POS={x:-16,z:35}; return {x:P.x,z:P.z,src:'fixed'}; }
 
 /* ───────── 간판 ───────── */
 function signTex(w,h,draw){ var cv=document.createElement('canvas'); cv.width=w; cv.height=h; draw(cv.getContext('2d'),w,h); var t=new T.CanvasTexture(cv); if(T.sRGBEncoding) t.encoding=T.sRGBEncoding; t.anisotropy=4; return t; }

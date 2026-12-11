@@ -3,7 +3,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>다윤의 숲</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+  /* 로딩 화면: 첫 페인트부터 보이는 정적 오버레이. 로더(아래 SCRIPTS)가 퍼센트를 올린다. */
+  #ld{position:fixed; inset:0; z-index:2147483000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+    background:radial-gradient(120% 90% at 50% 30%,#12301f,#050d08); color:#f4ffe8; font-family:system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; transition:opacity .35s}
+  #ld.out{opacity:0; pointer-events:none}
+  #ld .t{font-size:26px; font-weight:800; letter-spacing:1px; text-shadow:0 2px 10px #000}
+  #ld .p{font-size:40px; font-weight:800; color:#ffd36a; font-variant-numeric:tabular-nums; text-shadow:0 2px 10px #000}
+  #ld .bar{width:min(260px,70vw); height:8px; border-radius:6px; background:rgba(255,255,255,.15); overflow:hidden}
+  #ld .bar i{display:block; height:100%; width:0; background:linear-gradient(90deg,#54d983,#ffd36a)}
+</style>
+<div id="ld"><div class="t">다윤마을 로딩중</div><div class="p" id="ldP">0%</div><div class="bar"><i id="ldB"></i></div></div>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" media="print" onload="this.media='all'"><!-- 비차단 로드: 오프라인/느린 망에서 첫 화면(로딩)을 막지 않는다 -->
 <style>
   /* Fullscreen night-sky canvas: letters assemble into a slowly rotating tree + 2 face baubles, with falling gifts and a santa hat. Committed dark world. */
   :root{
@@ -922,7 +933,7 @@ function drawXmasScene(ts,dt){
   updateHud(elapsed);
 }
 let lastFrame=0;
-function loop(ts){ requestAnimationFrame(loop); if(!window.COL||!window.G3||ts-lastFrame<30) return; lastFrame=ts; render(ts); }
+function loop(ts){ requestAnimationFrame(loop); if(!window.COL||!window.G3||ts-lastFrame<30) return; if(!window.__scriptsDone&&window.engine3d&&engine3d._info&&engine3d._info().built) return; /* 로딩 중엔 3D 첫 빌드 이후 프레임을 그리지 않는다(오버레이 뒤) */ lastFrame=ts; render(ts); }
 
 // ---------- audio: Jingle Bells ----------
 function noteHz(n){
@@ -2549,7 +2560,7 @@ if(!unlocked && APPROVED_DEVICES.indexOf(DEVID)>=0){
   const g=document.getElementById('gate'); if(!g) return;
   const dv=document.getElementById('gDevId'); if(dv) dv.textContent=DEVID;
   if(unlocked){ g.hidden=true; return; }
-  g.hidden=false;
+  g.hidden=false; { const l=document.getElementById('ld'); if(l) l.style.display='none'; }
   const cp=document.getElementById('gCopy');
   if(cp) cp.onclick=()=>{ try{ navigator.clipboard.writeText(DEVID);}catch(e){} };
 })();
@@ -2560,107 +2571,141 @@ function loadImg(src,key){ const im=new Image(); im.onload=()=>{imgs[key]=im; im
 resize(); requestAnimationFrame(loop);
 loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 </script>
-<!-- Phase ① : Three.js(WebGL) 3D 엔진 (로컬 UMD, file:// 호환) -->
-<script src="vendor/three.min.js"></script>
-<script src="js/collide.js"></script>
-<script src="js/layout.js"></script>
-<script src="js/bldvar.js"></script>
-<script src="js/engine.js"></script>
-<script src="js/terrain.js"></script>
-<script src="js/worldext.js"></script>
-<script src="js/realhead.js"></script>
-<script src="js/characters.js"></script>
-<script src="js/buildings.js"></script>
-<script src="js/rooms.js"></script>
-<script src="js/wings.js"></script>
-<script src="js/life.js"></script>
-<script src="js/interiors_a.js"></script>
-<script src="js/interiors_b.js"></script>
-<script src="js/landmarks.js"></script>
-<script src="js/interiors_c.js"></script>
-<script src="js/interiors_d.js"></script>
-<script src="js/interiors_e.js"></script>
-<script src="js/interiors_f.js"></script>
-<script src="js/interiors_g.js"></script>
-<script src="js/interiors_h.js"></script>
-<script src="js/stories_a.js"></script>
-<script src="js/stories_b.js"></script>
-<script src="js/car.js"></script>
-<script src="js/roads.js"></script>
-<script src="js/balloon.js"></script>
-<script src="js/events.js"></script>
-<script src="js/interiors_x.js"></script>
-<script src="js/yeosu.js"></script>
-<script src="js/dongtan.js"></script>
-<script src="js/district_x.js"></script>
-<script src="js/dsr.js"></script>
-<script src="js/ktx.js"></script>
-<script src="js/detail.js"></script>
-<script src="js/activities.js"></script>
-<script src="js/town2.js"></script>
-<script src="js/skygrade.js"></script>
-<script src="js/weather.js"></script>
-<script src="js/skyfx.js"></script>
-<script src="js/transit.js"></script>
-<script src="js/events2.js"></script>
-<script src="js/fun.js"></script>
-<script src="js/bgm.js"></script>
-<script src="js/acnh.js"></script>
-<script src="js/villagers.js"></script>
-<script src="js/cozy_a.js"></script>
-<script src="js/regions.js"></script>
-<script src="js/cozy_b.js"></script>
-<script src="js/cozy_c.js"></script>
-<script src="js/cities_lib.js"></script>
-<script src="js/cities.js"></script>
-<script src="js/seoul_rooms.js"></script>
-<script src="js/minigames.js"></script>
-<script src="js/layout_world.js"></script>
-<script src="js/bld_kit.js"></script>
-<script src="js/bld_data.js"></script>
-<script src="js/regions2.js"></script>
-<script src="js/bigmap.js"></script>
-<script src="js/bld_edit.js"></script>
-<script src="js/freeplay.js"></script>
-<script src="js/moto.js"></script>
-<script src="js/fashion.js"></script>
-<script src="js/northland.js"></script>
-<script src="js/terrain_more.js"></script>
-<script src="js/luxury.js"></script>
-<script src="js/luxury_ext.js"></script>
-<script src="js/lmkit.js"></script>
-<script src="js/lm_r1.js"></script>
-<script src="js/lm_r2.js"></script>
-<script src="js/lm_r3.js"></script>
-<script src="js/lm_r4.js"></script>
-<script src="js/lm_r5.js"></script>
-<script src="js/waterround.js"></script>
-<script src="js/homefurn.js"></script>
-<script src="js/homeui.js"></script>
-<script src="js/home.js"></script>
-<script src="js/citynet.js"></script>
-<script src="js/fillmap.js"></script>
-<script src="js/layout_roads.js"></script>
-<script src="js/paint.js"></script>
-<script src="js/traffic.js"></script>
-<script src="js/experiences.js"></script>
-<script src="js/experiences2.js"></script>
-<script src="js/experiences3.js"></script>
-<script src="js/experiences4.js"></script>
-<script src="js/experiences5.js"></script>
-<script src="js/ikea.js"></script>
-<script src="js/experiences6.js"></script>
-<script src="js/underground.js"></script>
-<script src="js/worldfix.js"></script>
-<script src="js/terrain_acts.js"></script>
-<script src="js/drivefx.js"></script>
-<script src="js/roadpolish.js"></script>
-<script src="js/taxi.js"></script>
-<script src="js/carhit.js"></script>
-<script src="js/swim.js"></script>
-<script src="js/bus.js"></script>
-<script src="js/act_col.js"></script>
-<script src="js/act_core.js"></script>
-<script src="js/act_air.js"></script>
-<script src="js/act_sea.js"></script>
-<script src="js/act_track.js"></script>
+<script>
+/* 순차 로더. 새 JS 파일은 <script> 태그가 아니라 이 SCRIPTS 배열에 순서대로 추가한다([경로,대략KB] 또는 경로 문자열). */
+(function(){
+var SCRIPTS=[
+  ["vendor/three.min.js",589],
+  ["js/collide.js",6],
+  ["js/layout.js",14],
+  ["js/bldvar.js",8],
+  ["js/engine.js",12],
+  ["js/terrain.js",73],
+  ["js/worldext.js",10],
+  ["js/realhead.js",12],
+  ["js/characters.js",16],
+  ["js/buildings.js",114],
+  ["js/rooms.js",10],
+  ["js/wings.js",9],
+  ["js/life.js",86],
+  ["js/interiors_a.js",51],
+  ["js/interiors_b.js",65],
+  ["js/landmarks.js",88],
+  ["js/interiors_c.js",55],
+  ["js/interiors_d.js",72],
+  ["js/interiors_e.js",83],
+  ["js/interiors_f.js",74],
+  ["js/interiors_g.js",147],
+  ["js/interiors_h.js",102],
+  ["js/stories_a.js",15],
+  ["js/stories_b.js",44],
+  ["js/car.js",14],
+  ["js/roads.js",3],
+  ["js/balloon.js",7],
+  ["js/events.js",25],
+  ["js/interiors_x.js",40],
+  ["js/yeosu.js",73],
+  ["js/dongtan.js",64],
+  ["js/district_x.js",48],
+  ["js/dsr.js",49],
+  ["js/ktx.js",10],
+  ["js/detail.js",46],
+  ["js/activities.js",29],
+  ["js/town2.js",14],
+  ["js/skygrade.js",2],
+  ["js/weather.js",9],
+  ["js/skyfx.js",4],
+  ["js/transit.js",24],
+  ["js/events2.js",42],
+  ["js/fun.js",39],
+  ["js/bgm.js",20],
+  ["js/acnh.js",66],
+  ["js/villagers.js",37],
+  ["js/cozy_a.js",51],
+  ["js/regions.js",6],
+  ["js/cozy_b.js",47],
+  ["js/cozy_c.js",37],
+  ["js/cities_lib.js",14],
+  ["js/cities.js",51],
+  ["js/seoul_rooms.js",42],
+  ["js/minigames.js",8],
+  ["js/layout_world.js",3],
+  ["js/bld_kit.js",31],
+  ["js/bld_data.js",26],
+  ["js/regions2.js",37],
+  ["js/bigmap.js",22],
+  ["js/bld_edit.js",42],
+  ["js/freeplay.js",1],
+  ["js/moto.js",12],
+  ["js/fashion.js",43],
+  ["js/northland.js",8],
+  ["js/terrain_more.js",12],
+  ["js/luxury.js",8],
+  ["js/luxury_ext.js",28],
+  ["js/lmkit.js",5],
+  ["js/lm_r1.js",6],
+  ["js/lm_r2.js",6],
+  ["js/lm_r3.js",6],
+  ["js/lm_r4.js",7],
+  ["js/lm_r5.js",7],
+  ["js/waterround.js",7],
+  ["js/homefurn.js",47],
+  ["js/homeui.js",23],
+  ["js/home.js",33],
+  ["js/citynet.js",43],
+  ["js/fillmap.js",21],
+  ["js/layout_roads.js",8],
+  ["js/paint.js",40],
+  ["js/traffic.js",32],
+  ["js/experiences.js",24],
+  ["js/experiences2.js",19],
+  ["js/experiences3.js",33],
+  ["js/experiences4.js",8],
+  ["js/experiences5.js",11],
+  ["js/ikea.js",23],
+  ["js/experiences6.js",34],
+  ["js/underground.js",24],
+  ["js/worldfix.js",2],
+  ["js/terrain_acts.js",14],
+  ["js/drivefx.js",7],
+  ["js/roadpolish.js",6],
+  ["js/taxi.js",29],
+  ["js/carhit.js",3],
+  ["js/swim.js",3],
+  ["js/bus.js",15],
+  ["js/act_col.js",18],
+  ["js/act_core.js",23],
+  ["js/act_air.js",32],
+  ["js/act_sea.js",32],
+  ["js/act_track.js",21]
+];
+var total=0; SCRIPTS.forEach(function(e){ if(typeof e==='string') e=[e,30]; total+=e[1]; });
+var done=0, shown=0, el=document.getElementById('ldP'), bar=document.getElementById('ldB'), t0=Date.now();
+function setPct(v){ v=Math.min(100,Math.max(shown,Math.round(v))); if(v===shown&&v!==0) return; shown=v; if(el) el.textContent=v+'%'; if(bar) bar.style.width=v+'%'; }
+var lastPaint=0;
+function yieldUI(fn){ var n=Date.now(); if(n-lastPaint>120){ lastPaint=n; requestAnimationFrame(function(){ setTimeout(fn,0); }); } else setTimeout(fn,0); }
+function finish(){
+  window.__scriptsDone=true;
+  if(typeof imagesReady!=='undefined' && imagesReady && !worldInit) initWorld();
+  var tries=0;
+  (function wait(){
+    var ready=(typeof imagesReady!=='undefined'&&imagesReady&&worldInit)||tries++>200;
+    if(!ready) return setTimeout(wait,50);
+    setPct(100); window.__loadMs=Date.now()-t0;
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){
+      var l=document.getElementById('ld'); if(l){ l.classList.add('out'); setTimeout(function(){ l.style.display='none'; },400); }
+      window.__loadDone=true;
+    }); });
+  })();
+}
+function next(i){
+  if(i>=SCRIPTS.length) return finish();
+  var e=SCRIPTS[i]; if(typeof e==='string') e=[e,30];
+  var sc=document.createElement('script'); sc.async=false; sc.src=e[0];
+  function after(ok){ if(!ok) console.warn('script load failed: '+e[0]); done+=e[1]; setPct(done/total*95); yieldUI(function(){ next(i+1); }); }
+  sc.onload=function(){ after(true); }; sc.onerror=function(){ after(false); };
+  document.head.appendChild(sc);
+}
+setPct(0); yieldUI(function(){ next(0); });
+})();
+</script>

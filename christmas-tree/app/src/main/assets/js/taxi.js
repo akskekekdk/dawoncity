@@ -102,38 +102,77 @@ function animateCar(dt,moved,steer){ ST.spin+=moved/0.26; for(var i=0;i<ST.wheel
 var CHO=['ㄱ','ㄱ','ㄴ','ㄷ','ㄷ','ㄹ','ㅁ','ㅂ','ㅂ','ㅅ','ㅅ','ㅇ','ㅈ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
 var EMO=/[\u{1F000}-\u{1FFFF}☀-➿️‍]/gu;
 function chosung(name){ var c=name.charCodeAt(0)-0xAC00; if(c>=0&&c<11172) return CHO[Math.floor(c/588)]; return '기타'; }
-function destinations(){ var out=[], seen={};
-  (window.BLD_REG||[]).forEach(function(b){ if(!b||!b.name||!isFinite(b.x)||!isFinite(b.z)) return; var nm=String(b.name).replace(EMO,'').trim(); if(!nm) return; var dx=b.door?b.door.x:b.x, dz=b.door?b.door.z:b.z-(b.hd||2)-1; var vx=dx-b.x, vz=dz-b.z, vl=Math.hypot(vx,vz)||1; out.push({name:nm,x:b.x,z:b.z,sx:dx+vx/vl*3.2,sz:dz+vz/vl*3.2,id:b.id}); });
-  (window.LM_PINS||[]).forEach(function(p){ var nm=String(p[0]).replace(EMO,'').trim(); if(nm) out.push({name:nm,x:p[1],z:p[2],sx:p[1],sz:p[2]-9,id:'lm'}); });
-  // 도착 지점이 물·고체 안이면 가장 가까운 빈 자리로 옮긴다(문 앞에서 멀지 않게)
-  out.forEach(function(d){ var ok=function(x,z){ if(COL.inWater(x,z)) return false; var q=COL.resolve(x,z,0.9); return Math.abs(q[0]-x)+Math.abs(q[1]-z)<0.02; };
-    if(ok(d.sx,d.sz)) return; var best=null, bd=1e9; for(var r=1;r<=14&&!best;r+=1){ for(var k=0;k<24;k++){ var a=k/24*PI*2, x=d.sx+Math.cos(a)*r, z=d.sz+Math.sin(a)*r; if(!ok(x,z)) continue; var dd=Math.hypot(x-d.x,z-d.z); if(dd<bd){ bd=dd; best=[x,z]; } } }
-    if(best){ d.sx=best[0]; d.sz=best[1]; d.moved=1; } });
+/* 액티비티 분류 기준 — 이 한 곳에서만 정한다.
+ *  · 새 체험(act_*.js)은 ACT.define 의 kind(air|sea|track)로 자동 분류되고, ACT.stop 으로 만든 탑승장(T2.spot id 'ax_<id>_N')이 런타임에 목록으로 들어온다(좌표 하드코딩 없음).
+ *  · 기존 체험은 T2.spot id → [그룹, 이모지, 이름] 표(legacy). 건물 항목은 bld(활동으로 이동) / absorb(탑승장과 겹쳐 장소 탭에서만 뺌). */
+var TA=window.TAXI_ACT=window.TAXI_ACT||{
+  groups:[['air','🎈 하늘'],['sea','🌊 물'],['track','🚝 궤도·코스'],['etc','🎠 기타']],
+  kindGroup:{air:'air',sea:'sea',track:'track'},
+  legacy:{ cruise:['sea','🛳️','낭만 크루즈 (여수)'], bigoCruise:['sea','🌃','빅오 야간 유람선'], hg_cruise:['sea','🚢','한강 유람선'], swan:['sea','🦢','백조 오리배'], wd_boat:['sea','⛵','항구 요트 (동쪽 대평원)'],
+    train:['track','🚂','동백열차'], luge:['track','🛷','산악 루지'], zip:['track','🧗','산 짚라인 (정상→계곡)'], wd_race:['etc','🏇','경마 코스'], bike:['etc','🚲','호수 둘레길 자전거'] },
+  bld:{ dx_cablecar:['track','🚠'], hg_kayak:['sea','🛶'], dx_skirent:['etc','⛷️'] },
+  absorb:{ balloon:1, yeosu_cable:1, dongtan_duck:1 } };
+function stripE(s){ return String(s||'').replace(EMO,'').replace(/\s+/g,' ').trim(); }
+// 도착 지점이 물·고체 안이면 가장 가까운 빈 자리로 옮긴다(문 앞에서 멀지 않게)
+function snapDest(d){ var ok=function(x,z){ if(COL.inWater(x,z)) return false; var q=COL.resolve(x,z,0.9); return Math.abs(q[0]-x)+Math.abs(q[1]-z)<0.02; };
+  if(ok(d.sx,d.sz)) return; var best=null, bd=1e9; for(var r=1;r<=14&&!best;r+=1){ for(var k=0;k<24;k++){ var a=k/24*PI*2, x=d.sx+Math.cos(a)*r, z=d.sz+Math.sin(a)*r; if(!ok(x,z)) continue; var dd=Math.hypot(x-d.x,z-d.z); if(dd<bd){ bd=dd; best=[x,z]; } } }
+  if(best){ d.sx=best[0]; d.sz=best[1]; d.moved=1; } }
+function bldDest(b){ if(!b||!b.name||!isFinite(b.x)||!isFinite(b.z)) return null; var nm=stripE(b.name); if(!nm) return null; var dx=b.door?b.door.x:b.x, dz=b.door?b.door.z:b.z-(b.hd||2)-1; var vx=dx-b.x, vz=dz-b.z, vl=Math.hypot(vx,vz)||1; return {name:nm,x:b.x,z:b.z,sx:dx+vx/vl*3.2,sz:dz+vz/vl*3.2,id:b.id}; }
+function destinations(){ var out=[];
+  (window.BLD_REG||[]).forEach(function(b){ if(b&&(TA.bld[b.id]||TA.absorb[b.id])) return; var d=bldDest(b); if(d) out.push(d); });
+  (window.LM_PINS||[]).forEach(function(p){ var nm=stripE(p[0]); if(nm) out.push({name:nm,x:p[1],z:p[2],sx:p[1],sz:p[2]-9,id:'lm'}); });
+  out.forEach(snapDest);
   out.forEach(function(d){ d.cho=chosung(d.name); d.k=(d.cho==='기타'?1:0); });
   out.sort(function(a,b){ return a.k-b.k||a.name.localeCompare(b.name,'ko')||a.x-b.x; });
   return out; }
+// 액티비티 목록: 지금 월드에 실제로 있는 탑승장·체험장만(준비 안 된 것은 빠지고 pending 으로 표시)
+function activities(){ var out=[], seen={}, cnt={}, st=(window.RIDE&&RIDE.stops)||[], i;
+  function add(g,e,name,x,z,id){ if(!isFinite(x)||!isFinite(z)) return; var k=id+'|'+Math.round(x)+'|'+Math.round(z); if(seen[k]) return; seen[k]=1; out.push({name:name,emo:e,grp:g,x:x,z:z,sx:x,sz:z,id:id,act:1}); }
+  var ax=[]; for(i=0;i<st.length;i++){ var s=st[i], m=s&&typeof s.id==='string'&&/^ax_([A-Za-z0-9]+)_\d+$/.exec(s.id); if(m&&window.ACT&&ACT.defs&&ACT.defs[m[1]]){ ax.push([s,ACT.defs[m[1]]]); cnt[m[1]]=(cnt[m[1]]||0)+1; } }
+  ax.forEach(function(q){ var s=q[0], d=q[1], nm=stripE(d.name); if(cnt[d.id]>1){ var lb=typeof s.label==='string'?s.label:'', pm=/\(([^)]*)\)/.exec(lb); nm+=' · '+(pm?stripE(pm[1]):stripE(lb).replace(/\s*타기$/,'')); } add(TA.kindGroup[d.kind]||'etc',d.emoji||'🎫',nm,s.x,s.z,'ax_'+d.id); });
+  for(i=0;i<st.length;i++){ var sp=st[i], lg=sp&&TA.legacy[sp.id]; if(lg) add(lg[0],lg[1],lg[2],sp.x,sp.z,sp.id); }
+  if(window.BALLOON&&BALLOON.pad){ var bd=window.ACT&&ACT.defs&&ACT.defs.balloon; add('air',(bd&&bd.emoji)||'🎈',stripE(bd?bd.name:'열기구 하늘 여행'),BALLOON.pad.x,BALLOON.pad.z,'ax_balloon'); }
+  if(window.CABLE&&CABLE.stops&&CABLE.stops.length>1){ add('track','🚠','해상케이블카 · 돌산 승강장',CABLE.stops[0].x,CABLE.stops[0].z,'cable0'); add('track','🚠','해상케이블카 · 오동도 승강장',CABLE.stops[1].x,CABLE.stops[1].z,'cable1'); }
+  if(window.BOAT&&BOAT.dock) add('sea','🚤','여수 보트 (부두)',BOAT.dock.x,BOAT.dock.z,'yeosu_boat');
+  (window.BLD_REG||[]).forEach(function(b){ var t=b&&TA.bld[b.id]; if(!t) return; var d=bldDest(b); if(!d) return; d.emo=t[1]; d.grp=t[0]; d.act=1; out.push(d); });
+  out.forEach(snapDest);
+  var gi={}; TA.groups.forEach(function(g,k){ gi[g[0]]=k; }); out.forEach(function(d){ d.gi=gi[d.grp]==null?99:gi[d.grp]; });
+  out.sort(function(a,b){ return a.gi-b.gi||a.name.localeCompare(b.name,'ko'); });
+  return out; }
+// 아직 만들어지는 중인 액티비티가 있는가(물 지도 지연 로드 등)
+function actPending(){ return !!(window.ACT&&!ACT.ready)||!window.ACT; }
 
 /* ───────────────── UI ───────────────── */
 var ui=null;
-function openList(){ if(!canCall()) return; closeList(); var P=G3.state().P, D=destinations();
+var tabNow='place';
+function openList(){ if(!canCall()) return; try{ if(window.T2&&T2.anyModal&&T2.anyModal()){ toast('🚕 열려 있는 창을 먼저 닫아 주세요'); return; } }catch(e){} closeList(); var P=G3.state().P, D=destinations(), A=activities();
   var o=document.createElement('div'); o.id='taxiList'; o.style.cssText='position:fixed;inset:0;z-index:80;background:rgba(20,24,34,.55);display:flex;align-items:flex-end;justify-content:center;font-family:system-ui,"Noto Sans KR",sans-serif';
   var card=document.createElement('div'); card.style.cssText='width:min(560px,100%);height:82vh;background:#fffaf0;border-radius:22px 22px 0 0;display:flex;flex-direction:column;box-shadow:0 -6px 30px rgba(0,0,0,.35);overflow:hidden';
-  var hd=document.createElement('div'); hd.style.cssText='padding:14px 16px 8px;display:flex;align-items:center;gap:8px'; hd.innerHTML='<div style="font:900 18px system-ui;flex:1;color:#5a3a10">🚕 어디로 갈까요? <span style="font:700 12px system-ui;color:#a08860">가나다순</span></div>';
-  var x=document.createElement('button'); x.textContent='✕'; x.style.cssText='border:0;background:#eadfc8;border-radius:50%;width:34px;height:34px;font:900 16px system-ui;color:#5a3a10'; x.onclick=closeList; hd.appendChild(x);
-  var q=document.createElement('input'); q.placeholder='건물 이름 검색'; q.style.cssText='margin:0 16px 8px;padding:10px 14px;border:2px solid #f0d9a8;border-radius:14px;font:700 15px system-ui;outline:none;background:#fff';
+  var hd=document.createElement('div'); hd.style.cssText='padding:14px 16px 8px;display:flex;align-items:center;gap:8px'; hd.innerHTML='<div style="font:900 18px system-ui;flex:1;color:#5a3a10">🚕 어디로 갈까요?</div>';
+  var x=document.createElement('button'); x.textContent='✕'; x.setAttribute('aria-label','닫기'); x.style.cssText='border:0;background:#eadfc8;border-radius:50%;width:44px;height:44px;font:900 18px system-ui;color:#5a3a10;flex:none'; x.onclick=closeList; hd.appendChild(x);
+  var tabs=document.createElement('div'); tabs.style.cssText='display:flex;gap:8px;padding:0 16px 8px;flex:none'; var tbs={};
+  [['place','📍 장소'],['act','🎡 액티비티']].forEach(function(t){ var b=document.createElement('button'); b.textContent=t[1]; b.style.cssText='flex:1;min-height:44px;border:0;border-radius:14px;font:900 15px system-ui;cursor:pointer'; b.onclick=function(){ if(t[0]==='act'){ A=activities(); } tabNow=t[0]; q.value=''; render(''); list.scrollTop=0; }; tabs.appendChild(b); tbs[t[0]]=b; });
+  var q=document.createElement('input'); q.style.cssText='margin:0 16px 8px;padding:10px 14px;border:2px solid #f0d9a8;border-radius:14px;font:700 15px system-ui;outline:none;background:#fff;min-height:44px;box-sizing:border-box;width:calc(100% - 32px)';
   var bar=document.createElement('div'); bar.style.cssText='display:flex;gap:6px;overflow-x:auto;padding:0 16px 8px;flex:none';
   var list=document.createElement('div'); list.style.cssText='flex:1;overflow-y:auto;padding:0 12px 18px;-webkit-overflow-scrolling:touch';
-  var mrow=document.createElement('div'); mrow.style.cssText='display:flex;align-items:center;gap:8px;padding:0 16px 8px;font:800 12px system-ui;color:#8a6a30'; mrow.appendChild(document.createTextNode('주행 속도')); mrow.appendChild(modeBar()); card.appendChild(hd); card.appendChild(mrow); card.appendChild(q); card.appendChild(bar); card.appendChild(list); o.appendChild(card); document.body.appendChild(o); ui=o; refreshModeBtns();
+  var mrow=document.createElement('div'); mrow.style.cssText='display:flex;align-items:center;gap:8px;padding:0 16px 8px;font:800 12px system-ui;color:#8a6a30'; mrow.appendChild(document.createTextNode('주행 속도')); mrow.appendChild(modeBar()); card.appendChild(hd); card.appendChild(tabs); card.appendChild(mrow); card.appendChild(q); card.appendChild(bar); card.appendChild(list); o.appendChild(card); document.body.appendChild(o); ui=o; refreshModeBtns();
   ['pointerdown','touchstart','mousedown','click'].forEach(function(ev){ o.addEventListener(ev,function(e){ e.stopPropagation(); }); });
   o.addEventListener('click',function(e){ if(e.target===o) closeList(); });
   var heads={};
-  function render(filter){ list.innerHTML=''; bar.innerHTML=''; heads={}; var f=(filter||'').replace(/\s/g,''), last=null, n=0, groups=[];
-    D.forEach(function(d){ if(f&&d.name.replace(/\s/g,'').indexOf(f)<0) return; n++;
-      if(d.cho!==last){ last=d.cho; var h=document.createElement('div'); h.textContent=d.cho; h.style.cssText='position:sticky;top:0;background:#fffaf0;padding:8px 6px 4px;font:900 14px system-ui;color:#c08a2a;border-bottom:2px solid #f6e6c0'; list.appendChild(h); heads[d.cho]=h; groups.push(d.cho); }
-      var r=document.createElement('button'); var dist=Math.round(Math.hypot(d.sx-P.px,d.sz-P.pz)); r.style.cssText='display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;border:0;background:transparent;padding:11px 8px;border-bottom:1px solid #f4ead4;font:800 15px system-ui;color:#3a2a10;text-align:left;content-visibility:auto;contain-intrinsic-size:44px';
-      r.innerHTML='<span>'+d.name.replace(/</g,'&lt;')+'</span><span style="font:700 12px system-ui;color:#a89878;white-space:nowrap">'+(dist>=1000?(dist/1000).toFixed(1)+'km':dist+'m')+'</span>'; r.onclick=function(){ closeList(); TX.call(d); }; list.appendChild(r); });
-    if(!n){ list.innerHTML='<div style="padding:30px;text-align:center;color:#a89878;font:700 14px system-ui">검색 결과가 없어요</div>'; }
-    groups.forEach(function(c){ var b=document.createElement('button'); b.textContent=c; b.style.cssText='flex:none;border:0;border-radius:12px;padding:6px 11px;background:#ffe9c4;color:#5a3a10;font:900 13px system-ui'; b.onclick=function(){ var h=heads[c]; if(h) list.scrollTop=h.offsetTop-4; }; bar.appendChild(b); }); }
+  function fmt(d){ var dist=Math.round(Math.hypot(d.sx-P.px,d.sz-P.pz)); return dist>=1000?(dist/1000).toFixed(1)+'km':dist+'m'; }
+  function head(txt,key,groups,color){ var h=document.createElement('div'); h.textContent=txt; h.style.cssText='position:sticky;top:0;background:#fffaf0;padding:8px 6px 4px;font:900 14px system-ui;color:'+(color||'#c08a2a')+';border-bottom:2px solid #f6e6c0'; list.appendChild(h); heads[key]=h; groups.push([key,txt]); }
+  function row(d){ var r=document.createElement('button'); r.style.cssText='display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;gap:8px;border:0;background:transparent;padding:11px 8px;border-bottom:1px solid #f4ead4;font:800 15px system-ui;color:#3a2a10;text-align:left;content-visibility:auto;contain-intrinsic-size:44px';
+    var l=document.createElement('span'); l.textContent=(d.emo?d.emo+' ':'')+d.name; var m=document.createElement('span'); m.textContent=fmt(d); m.style.cssText='font:700 12px system-ui;color:#a89878;white-space:nowrap'; r.appendChild(l); r.appendChild(m); r.onclick=function(){ closeList(); TX.call(d); }; list.appendChild(r); }
+  function render(filter){ list.innerHTML=''; bar.innerHTML=''; heads={}; var f=(filter||'').replace(/\s/g,''), last=null, n=0, groups=[], isAct=tabNow==='act';
+    Object.keys(tbs).forEach(function(k){ var on=k===tabNow; tbs[k].style.background=on?'#f4c20d':'#eadfc8'; tbs[k].style.color='#3a2a10'; tbs[k].setAttribute('aria-pressed',on?'true':'false'); });
+    q.placeholder=isAct?'액티비티 이름 검색':'건물 이름 검색';
+    if(!isAct){ D.forEach(function(d){ if(f&&d.name.replace(/\s/g,'').indexOf(f)<0) return; n++; if(d.cho!==last){ last=d.cho; head(d.cho,d.cho,groups); } row(d); }); }
+    else { var gname={}; TA.groups.forEach(function(g){ gname[g[0]]=g[1]; }); var arr=A.filter(function(d){ return !f||(d.name+gname[d.grp]).replace(/\s/g,'').indexOf(f)>=0; });
+      arr.forEach(function(d){ d._d=Math.hypot(d.sx-P.px,d.sz-P.pz); }); arr.sort(function(a,b){ return a.gi-b.gi||a._d-b._d; });
+      arr.forEach(function(d){ n++; if(d.grp!==last){ last=d.grp; head(gname[d.grp]||'🎠 기타',d.grp,groups,'#2a7ac0'); } row(d); });
+      if(actPending()){ var pn=document.createElement('div'); pn.textContent='🛠️ 일부 액티비티(하늘·물)는 아직 준비 중이에요. 잠시 뒤 이 탭을 다시 열면 나타나요'; pn.style.cssText='margin:12px 6px;padding:10px 12px;border-radius:12px;background:#eef6fb;color:#4a7a9a;font:700 13px system-ui;line-height:1.4'; list.appendChild(pn); } }
+    if(!n&&!(isAct&&actPending())){ var em=document.createElement('div'); em.textContent=isAct?'갈 수 있는 액티비티가 없어요':'검색 결과가 없어요'; em.style.cssText='padding:30px;text-align:center;color:#a89878;font:700 14px system-ui'; list.appendChild(em); }
+    groups.forEach(function(c){ var b=document.createElement('button'); b.textContent=c[1].replace(/^\S+\s/,function(m){ return isAct?m:''; }); b.style.cssText='flex:none;min-height:44px;border:0;border-radius:14px;padding:6px 13px;background:'+(isAct?'#dcecf8':'#ffe9c4')+';color:#5a3a10;font:900 13px system-ui'; b.onclick=function(){ var h=heads[c[0]]; if(h) list.scrollTop=h.offsetTop-4; }; bar.appendChild(b); }); }
   render(''); q.addEventListener('input',function(){ render(q.value); list.scrollTop=0; }); }
 function closeList(){ if(ui&&ui.parentNode) ui.parentNode.removeChild(ui); ui=null; }
 
@@ -152,7 +191,7 @@ var J=null;   // 진행 중 여정
 function busyReason(){ if(!window.G3) return '준비 중'; if(G3.state().MODE!=='hub') return '마을에서만 부를 수 있어요'; if(window.CAR&&CAR.driving) return '내 차에서 내린 뒤에 불러주세요'; if((window.RIDE&&RIDE.riding)||(window.TRAFFIC&&TRAFFIC.riding)||(window.BOAT&&BOAT.riding)||(window.BALLOON&&BALLOON.riding)||(window.CABLE&&CABLE.riding)) return '탈것에서 내린 뒤에 불러주세요'; if(window.SWIM&&SWIM.on) return '물에서 나온 뒤에 불러주세요'; if(window.BUS&&BUS.riding) return '버스에서 내린 뒤에 불러주세요'; if(J) return '이미 택시를 이용 중이에요'; return null; }
 function canCall(){ var r=busyReason(); if(r){ toast('🚕 '+r); return false; } return true; }
 
-TX._dests=function(){ return destinations(); }; TX._plan=function(a,b,c,d){ return planRoad(a,b,c,d)||plan(a,b,c,d); }; TX._grid=function(a,b,c,d){ return plan(a,b,c,d); };
+TX._dests=function(){ return destinations(); }; TX._acts=function(){ return activities(); }; TX._plan=function(a,b,c,d){ return planRoad(a,b,c,d)||plan(a,b,c,d); }; TX._grid=function(a,b,c,d){ return plan(a,b,c,d); };
 TX.openList=openList; TX.car=function(){ return (ST&&ST.root&&ST.root.visible&&J&&(J.state==='riding'||J.state==='coming'))?{x:ST.x,z:ST.z,h:ST.h,v:ST.speed||0}:null; };
 TX.call=function(dest){ if(!canCall()) return; build(); if(ST.adopted){ try{ TRAFFIC.release(ST.adopted); }catch(e){} ST.adopted=null; } var P=G3.state().P;
   // 5초 안에 도착하는 택시: 플레이어 근처의 도달 가능한 길 위에서 출발
@@ -185,7 +224,7 @@ function stepJourney(dt,P,M3,D3){
     place(p[0],p[1],hh); ST.speed=J.v; animateCar(dt,moved,clamp(steerT*1.5,-0.5,0.5)); setSeats(P,M3,D3); camMove(J.v,hh); P.vx=Math.sin(hh)*J.v; P.vz=Math.cos(hh)*J.v; P.dir=P.vx>0.3?-1:(P.vx<-0.3?1:P.dir);
     updateBadgeRide(rem);
     if(J.s>=L-0.05){ J.state='arrived'; J.t=0; ST.speed=0; J.v=0; } return; }
-  if(J.state==='arrived'){ J.t+=dt; setSeats(P,M3,D3); camMove(0,ST.h); animateCar(dt,0,0); if(J.t>0.9){ disembark(P,M3,D3); toast('🚕 '+J.dest.name+' 도착! 안녕히 가세요 👋'); hideBadge(); J.state='leaving'; J.t=0; TX.active=false; TX.state='leaving'; window.CAM_MOVE={vx:0,vz:0,ref:WALK_REF,extra:0}; } return; } }
+  if(J.state==='arrived'){ J.t+=dt; setSeats(P,M3,D3); camMove(0,ST.h); animateCar(dt,0,0); if(J.t>0.9){ disembark(P,M3,D3); toast(J.dest.act?('🚕 도착! 여기서 타요 → '+(J.dest.emo||'')+' '+J.dest.name):('🚕 '+J.dest.name+' 도착! 안녕히 가세요 👋')); hideBadge(); J.state='leaving'; J.t=0; TX.active=false; TX.state='leaving'; window.CAM_MOVE={vx:0,vz:0,ref:WALK_REF,extra:0}; } return; } }
 function updateBadgeRide(rem){ showBadge('🚕 '+J.dest.name+' 가는 중 · 남은 거리 '+Math.max(0,Math.round(rem))+'m',false); }
 
 /* 모듈 업데이트: 호출 대기 연출(택시 접근) + 하차 후 떠나기 */

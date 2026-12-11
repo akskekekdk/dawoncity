@@ -26,7 +26,7 @@ model: sonnet
 - **저장**: 기존 저장 구조(`T2.persist`, `CZ()` 등)를 따르고 새 키는 접두어를 붙인다.
 
 ## 2. 구현 규칙
-- 새 파일 하나 = 체험 하나. `G3.register`로 등록하고 `index.html` script 태그 순서를 따른다(의존 모듈 뒤).
+- 새 파일 하나 = 체험 하나. `G3.register`로 등록하고 `index.html` `SCRIPTS` 배열 순서를 따른다(새 파일은 태그가 아니라 배열에 추가)(의존 모듈 뒤).
 - 기존 코드를 크게 수정하지 않는다. 훅은 `X.dynHooks`, 탭은 `Tabs.*` 같은 기존 확장점을 쓴다.
 - 충돌은 `COL`, 지면 높이는 `GH`를 쓴다. 물 위·도로 위·건물 안에 입구가 생기지 않게 한다(`COL.inWater`, `COL.resolve`로 확인).
 - 성능: Android WebView 기준. 객체 수·파티클 상한을 두고, 체험이 꺼져 있을 때는 `update`가 즉시 반환한다.

@@ -14,6 +14,11 @@ var L=window.LAYOUT={R:R, pend:[], spurs:[], lotsUsed:0};
 // 산 입구(동굴)는 위치가 고정이라 이동하지 않는다. 다른 건물이 이들에게서 25 이상 떨어지도록 미리 등록해 둔다.
 [[-34,200.6],[-30,247.4],[-32.54,297.22],[-9.86,313.58],[-60,138.8],[-120,365.6],[-210,346],[-100,507.2],[-232,494],[-150,574.4],[-112,649.6],[-250,637.6],[-120,867.2],[-262,857.6],[-132,1009.2],[-262,1015.6],[190,367.6],[130,510.8],[222,504],[132,651.2],[242,657.6],[132,999.2],[252,1016],[140,865.6],[252,855.6]].forEach(function(c,i){ if(!c) return; L.pend.push({id:'cave_fix'+i,x:c[0],z:c[1],hw:2.4,hd:2}); });
 
+// 우리집(home.js)은 마을 중심 근처 고정 좌표(0,40 은 terrain.js 의 개울·호수 위라 가장 가까운 물 없는 자리 (-16,35) 로 확정): 다른 건물이 배치되기 전에 발자국(hw 6.2×hd 4.5)과 25 반경을 먼저 예약한다. 실행마다 바뀌지 않는 상수.
+window.HOME_POS=window.HOME_POS||{x:-16,z:35};
+L.pend.push({id:'home',x:window.HOME_POS.x,z:window.HOME_POS.z,hw:6.2,hd:4.5,tag:'home'});
+(window.WORLD_RESERVE=window.WORLD_RESERVE||[]).push([window.HOME_POS.x,window.HOME_POS.z-1,13,'home']);   // 숲·꽃·연못·장식이 우리집 자리를 피한다
+
 /* ───────── 규칙 검사 ───────── */
 function dRect(px,pz,b){ var dx=Math.max(0,Math.abs(px-b.x)-(b.hw||0)), dz=Math.max(0,Math.abs(pz-b.z)-(b.hd||0)); return Math.hypot(dx,dz); }
 var HC=64, H={}, Hn=-1;
