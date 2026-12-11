@@ -28,7 +28,9 @@ var TW=[
   {k:'c',  name:'C TOWER',  kr:'삼성전자 C타워',  dept:'테스트·패키징',   x:24.6, glass:'#4a6074',acc:0xc07a2a,accS:'#ffc27a',shape:3}
 ];
 var TZ=203, THW=2.9, THD=2.9, FLOORS=29, FH=1.18, PODH=3.4;
-var DOORZ=TZ-THD-1.9;                       // 현관 앞(포디움 전면 바깥)
+var DOORZ=TZ-THD-1.9;
+// 배치 규칙(반경 25): 네 타워를 서로 25 이상 떨어뜨려 신시가지 로트에 각각 세운다(공용 포디움은 폐지).
+TW.forEach(function(t){ t.x0=t.x; t.z=TZ; if(window.LAYOUT&&LAYOUT.annexSpot){ var p=LAYOUT.annexSpot(3.4,3.4,'dsr',entryId(t)); if(p){ t.x=p[0]; t.z=p[1]; } } });                       // 현관 앞(포디움 전면 바깥)
 var SH={k:'abc',name:'A·B·C TOWER',kr:'삼성전자 A·B·C타워 공용',dept:'A·B·C 타워 공용층 (1~6F)',x:15.9,glass:'#3b4c80',acc:0x2a5ac8,accS:'#7ab0ff',shape:0};
 function isAbc(t){ return t.k==='a'||t.k==='b'||t.k==='c'; }
 function entryId(t){ return 'dsr_'+t.k; }          // 문/미니맵 id (방 id 아님)
@@ -41,7 +43,7 @@ var ext={g:null,mats:[],lamps:[],fx:[],t:0};
 function mkTex(w,h,draw){ var c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); var t=new T.CanvasTexture(c); if(T.sRGBEncoding) t.encoding=T.sRGBEncoding; return t; }
 function wallTex(tw,lit){
   return mkTex(256,512,function(c,W,H){
-    var cols=6, rows=FLOORS, pw=W/cols, ph=H/rows, seed=tw.x*13+(lit?7:1), s=seed;
+    var cols=6, rows=FLOORS, pw=W/cols, ph=H/rows, seed=(tw.x0!=null?tw.x0:tw.x)*13+(lit?7:1), s=seed;
     function rnd(){ s=(s*16807+11)%2147483647; return s/2147483647; }
     if(lit){ c.fillStyle='#000'; c.fillRect(0,0,W,H); }
     else { var gr=c.createLinearGradient(0,0,W,H); gr.addColorStop(0,tw.glass); gr.addColorStop(.5,'#8fb4d8'); gr.addColorStop(1,tw.glass); c.fillStyle=gr; c.fillRect(0,0,W,H); }
@@ -82,7 +84,7 @@ G3.register('dsrcampus',{
       ext.mats.push(wm);
       var roofM=G3.mat(0x8c9aa8);
       function tower(w,d,h,y0,x,z){ var b=new T.Mesh(new T.BoxGeometry(w,h,d),[wm,wm,roofM,roofM,wm,wm]); b.position.set(x,y0+h/2,z); g.add(b); return b; }
-      var cx=tw.x;
+      var cx=tw.x; TZ=tw.z; DOORZ=TZ-THD-1.9;
       var topY;
       if(tw.shape===0){ tower(5.4,5.4,H,pod,cx,TZ); B(4.2,1.4,4.2,0x7a8896,cx,pod+H+.7,TZ); topY=pod+H+1.4; }
       else if(tw.shape===1){ tower(5.0,5.4,H,pod,cx,TZ); var sl=B(5.0,.4,5.8,0x7a8896,cx,pod+H+.4,TZ); sl.rotation.x=.18; topY=pod+H+.9; B(1.2,2.2,1.2,0x9aa6b2,cx+1.2,topY+1.1,TZ-.8); topY+=2.2; }
@@ -112,10 +114,6 @@ G3.register('dsrcampus',{
       COL.door({id:entryId(tw),room:floorId(tw,1),x:cx,z:DOORZ,r:.55});
       window.BLD_REG=window.BLD_REG||[]; window.BLD_REG.push({id:entryId(tw),name:tw.kr,x:cx,z:TZ,hw:3.4,hd:3.4,door:{x:cx,z:DOORZ},theme:'landmark'});
     });
-    // A·B·C 공용 6층 포디움: 세 타워 사이를 이어 줌
-    [11.55,20.25].forEach(function(mx){ B(2.1,6*FH,6.8,0x5a6a7c,mx,3*FH,TZ); B(2.2,.28,6.9,0x2a5ac8,mx,6*FH+.02,TZ); COL.box(mx,TZ,1.05,3.35); });
-    sign(7.0,.8,function(c,W,H){ c.fillStyle='#0d1b3a'; c.fillRect(0,0,W,H); c.fillStyle='#7ab0ff'; c.textAlign='center'; c.textBaseline='middle'; c.font='900 '+Math.round(H*.5)+'px '+FONT; c.fillText('A·B·C 공용 1~6F · 7F~ 타워별',W/2,H/2,W-30); },15.9,6*FH+.6,TZ-3.5,PI,.4);
-
     // ── 광장: 분수 / 가로수 / 셔틀 정류장 / 흡연구역 / 커피트럭 / 가로등 ──
     var FX=CX0, FZ=187.5;
     CY(2.7,2.7,.5,0xd8dde2,FX,.25,FZ,28); var water=CY(2.45,2.45,.12,0x6fd0e8,FX,.52,FZ,28,{transparent:true,opacity:.85}); CY(.35,.5,1.1,0xc8d0d6,FX,.9,FZ,12);
@@ -156,7 +154,7 @@ G3.register('dsrcampus',{
     G3.scene.add(g);
   },
   update:function(dt,G3){
-    var g=ext.g; if(!g) return; var P=G3.state().P; var d=Math.hypot(P.px-CX0,P.pz-CZ0); g.visible=d<240; if(!g.visible) return;
+    var g=ext.g; if(!g) return; var P=G3.state().P; var d=Math.hypot(P.px-CX0,P.pz-CZ0); for(var _k=0;_k<TW.length;_k++){ var _d=Math.hypot(P.px-TW[_k].x,P.pz-TW[_k].z); if(_d<d) d=_d; } g.visible=d<240; if(!g.visible) return;
     ext.t+=dt; var na=G3.night(), t=ext.t;
     for(var i=0;i<ext.mats.length;i++) ext.mats[i].emissiveIntensity=na*.95;
     for(i=0;i<ext.lamps.length;i++) ext.lamps[i].emissiveIntensity=na*1.0;

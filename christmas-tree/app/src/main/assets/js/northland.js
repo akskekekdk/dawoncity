@@ -59,7 +59,7 @@ G3.register('northland',{ build:function(G){
   mts.forEach(function(H,mi){ if(H.t||H.h<9) return; if(typeof GH!=='function') return;
     var ang0=-PI/2, pick=null;
     for(var k=0;k<8&&!pick;k++){ var a=ang0+((k%2)?1:-1)*Math.ceil(k/2)*.5, t=.8, px=H.x+Math.cos(a)*H.rx*t, pz=H.z+Math.sin(a)*H.rz*t;
-      if(COL.inWater(px,pz)||COL.inWater(px,pz-2.5)||COL.inWater(px,pz+2.5)) continue; var busy=false, R=window.WORLD_RESERVE||[]; for(var ri=0;ri<R.length;ri++){ if(Math.hypot(px-R[ri][0],pz-R[ri][1])<R[ri][2]+2.6){ busy=true; break; } } if(busy) continue; pick=[px,pz,a]; }
+      if(COL.inWater(px,pz)||COL.inWater(px,pz-2.5)||COL.inWater(px,pz+2.5)) continue; var tooNear=false; for(var cq=0;cq<caves.length;cq++){ var cdx=Math.max(0,Math.abs(px-caves[cq].x)-2.4), cdz=Math.max(0,Math.abs(pz-caves[cq].z)-2); if(Math.hypot(cdx,cdz)<26) tooNear=true; } if(tooNear) continue; /* 배치 규칙: 동굴 사이도 25 이상 */ var busy=false, R=window.WORLD_RESERVE||[]; for(var ri=0;ri<R.length;ri++){ if(Math.hypot(px-R[ri][0],pz-R[ri][1])<R[ri][2]+2.6){ busy=true; break; } } if(busy) continue; pick=[px,pz,a]; }
     if(!pick) return; var px=pick[0], pz=pick[1], a=pick[2], gy=GH(px,pz), kd=KIND[ci%KIND.length], id='cave_'+(++ci), cvn=window.BLDVAR?BLDVAR.name(kd[0],ci*17+1):kd[0];
     /* 입구: 바위 기둥 + 상인방 + 어두운 아가리(경사면에 박히게 깊게) */
     var g=grp(CG0); g.position.set(px,gy,pz); var ry=Math.atan2(-Math.cos(a),-Math.sin(a)); g.rotation.y=ry; var cs=Math.cos(ry), sn=Math.sin(ry);

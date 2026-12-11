@@ -427,7 +427,21 @@ G3.register('buildings', {
       }
 
       // ── 좌표 프레임 ──
+      // ── 배치 규칙(반경 25): 핵심 마을 건물과 그 주변 소품을 신시가지 로트로 통째 이전 ──
+      // 표: [id,x,z,hw,hd,이전여부]. 프레임 원점에서 가장 가까운 앵커(반경 안)의 오프셋을 더한다.
+      var XO_TAB=[["fountain",0,32,2.04,2.04,1],["clocktower",-3.9,38.6,0.95,0.95,1],["bakery",-8.5,25.8,0.99,0.81,1],["flower",-8.6,29.8,0.9,0.77,1],["post",-8.6,33.8,0.99,0.81,1],["pharmacy",-8.5,37.6,0.95,0.81,1],["cafe",8.3,25.6,1.08,0.85,1],["store",8.5,30,0.99,0.81,1],["stall1",-5.2,28,0.85,0.45,1],["stall2",-5.4,31.8,0.85,0.45,1],["stall3",-5,35.2,0.85,0.45,1],["stall4",5.3,28.4,0.85,0.45,1],["stall5",5.4,31.8,0.85,0.45,1],["gazebo",4.4,35.6,1.6,1.6,0],["home1",-117.6,197.34,0.67,0.6,0],["home2",-13.55,252.55,0.84,0.68,0],["home3",-89.3,573.37,0.77,0.59,0],["home4",-165.05,237.9,0.85,0.61,0],["lighthouse",24.6,3.6,1.2,1.2,1],["pier",25,9,4,0.85,1],["fish",21.2,5.8,1.32,0.77,1],["crane",23,13,0.45,0.45,1],["beachcafe",22.6,18.2,1.1,1.1,1],["surfshop",22.2,23.2,0.95,0.72,1],["boathouse",22.8,-2.8,1.35,1.17,1],["boat1",29.53,7.45,0.4,0.39,1],["boat2",30.98,10.55,0.4,0.39,1],["boat3",34.2,9,0.4,0.39,0],["home5",-120.98,167.94,0.67,0.61,0],["home6",-209.11,177.45,0.82,0.59,0],["home7",-217.6,208.63,0.88,0.69,0],["home8",-83.07,535.5,0.69,0.69,0],["home9",-93.67,416.27,0.57,0.59,0],["home10",-68.06,319.13,0.63,0.63,0],["home11",-141.06,378.02,0.67,0.65,0],["home12",-244.72,497.92,0.78,0.56,0],["home13",-153.98,519.28,0.65,0.58,0],["home14",-236.7,360.41,0.67,0.59,0],["home15",-36.6,370.02,0.91,0.55,0],["home16",23.88,239.27,0.83,0.57,0],["farmhouse",-17.5,9,1.17,0.9,1],["barn",-24.5,7,1.35,1.62,1],["silo",-28.4,5.4,0.74,0.74,1],["silo2",-28.4,8.4,0.64,0.64,1],["windmill",-30.2,14.8,0.94,0.94,1],["watertower",-31.6,3.2,0.6,0.6,0],["greenhouse",-15.2,18.2,1.35,0.85,1],["coop",-19.8,16.6,0.54,0.41,1],["stable",-23.8,18,1.53,0.68,1],["farmstand",-12.8,22,0.77,0.41,1],["home17",-128.75,323.17,0.64,0.68,0],["home18",20.59,192.2,0.61,0.67,0],["home19",-234.13,307.6,0.64,0.65,0],["home20",-19.9,184.63,0.84,0.68,0],["home21",30.71,310.17,0.64,0.67,0],["home22",-5.19,291.55,0.66,0.7,0],["home23",-35.09,213.37,0.75,0.61,0],["home24",-184.55,570.57,0.9,0.57,0],["school",-26,47,2.02,0.92,1],["townhall",-18.6,47.8,1.93,1.01,1],["church",-22.4,58.6,0.97,1.84,1],["library",-30.4,57,1.35,0.9,1],["observatory",-28.6,69.4,1.1,1.1,1],["manor",-20.6,70.4,1.66,1.38,1],["tent1",-32.51,44.39,0.65,0.75,1],["tent2",-32.47,39.19,0.65,0.75,1],["tent3",-28,41.85,0.65,0.75,1],["cabin1",-33,51.6,1.2,0.88,0],["home25",-73.03,169.9,0.72,0.56,0],["home26",-257.45,227.55,0.61,0.7,0],["home27",29.05,536.68,0.63,0.58,0],["home28",-142.82,578.22,0.91,0.6,0],["home29",-137.4,421.72,0.67,0.69,0],["gatehouse",3.3,46.3,0.81,0.69,1],["teahouse",17,52.4,1.44,1.1,1],["pagoda",12.6,59,1.02,1.02,1],["balloon",27.6,52.4,0.52,0.52,1],["cabin2",24,68,1.72,1.26,1],["cabin3",29.6,64.4,1.13,0.83,1],["cabin4",18.6,64.6,1.13,0.83,1],["cabin5",31.2,71.4,1.05,0.77,1],["cabin6",15.6,71.6,1.05,0.77,1],["tent4",10.4,68.44,0.65,0.75,1],["tent5",11.48,63.35,0.65,0.75,1],["tent6",15.33,66.85,0.65,0.75,1],["tent7",30.6,59.4,0.65,0.75,1],["tent8",32.66,54.62,0.65,0.75,1],["tent9",35.74,58.81,0.65,0.75,0],["inn",22.4,45.6,1.35,0.9,1],["home30",3.92,165.66,0.74,0.63,0],["home31",-70.93,258.92,0.68,0.53,0],["home32",-25.35,318.47,0.61,0.6,0],["home33",-162.21,289.27,0.71,0.59,0],["home34",-44.28,420.1,0.71,0.65,0],["home35",-129.32,286.61,0.71,0.65,0],["xmas",-2.6,7.6,0.74,0.74,1],["photo",-0.86,7.6,0.76,0.63,1],["jai",0.86,7.6,0.6,0.56,1],["letter",2.6,7.6,0.63,0.58,1],["info",-5.6,12.5,0.56,0.56,1],["museum",5.6,12.8,0.82,0.5,1],["tailor",-4.4,5.2,0.56,0.5,0],["corecafe",4.4,5.2,0.51,0.48,1],["camp",7.7,8.6,0.55,0.75,1],["hut1",-7.7,8.6,0.5,0.48,1],["hut2",-8.6,15,0.5,0.48,1],["hut3",8.6,15,0.5,0.48,1],["hut4",8.8,4.6,0.5,0.48,1],["hut5",-8.8,4.6,0.5,0.48,1]];
+      var XO_ON=!!(window.LAYOUT&&LAYOUT.annexSpot);
+      function xoOff(x,z){
+        if(!XO_ON) return null;
+        var best=null,bd=1e9;
+        for(var i=0;i<XO_TAB.length;i++){ var a=XO_TAB[i], dx=x-a[1], dz=z-a[2], d=Math.sqrt(dx*dx+dz*dz), R=Math.max(a[3],a[4])+4.5;
+          if(d<R && d<bd){ bd=d; best=a; } }
+        if(!best||!best[5]) return null;
+        if(!best.off){ var p=LAYOUT.annexSpot(best[3],best[4],'core',best[0]); best.off=p?[p[0]-best[1],p[1]-best[2]]:[0,0]; }
+        return best.off;
+      }
       function begin(x,z,ry,y,sc){
+        var xo=xoOff(x,z); if(xo&&(xo[0]||xo[1])){ x+=xo[0]; z+=xo[1]; }
         curChunk=chunk(x,z); cur=curChunk; curRy=ry||0; curS=sc||1;
         tmpE.set(0,curRy,0,'YXZ'); tmpQ.setFromEuler(tmpE); tmpV.set(x,y||0,z); tmpS.set(curS,curS,curS);
         baseM.compose(tmpV,tmpQ,tmpS); stack.length=0; ryStack.length=0;
@@ -717,7 +731,7 @@ G3.register('buildings', {
           if((window.KNOWN_WATER&&KNOWN_WATER(nx,nz,8))||COL.inWater(nx,nz)||COL.inWater(nx+4,nz)||COL.inWater(nx-4,nz)||COL.inWater(nx,nz+4)||COL.inWater(nx,nz-4)) continue;
           var bad=false; for(var e=0;e<EX.length;e++) if(Math.hypot(nx-EX[e][0],nz-EX[e][1])<EX[e][2]) bad=true; if(bad) continue;
           for(var u=0;u<SC_USED.length;u++) if(Math.hypot(nx-SC_USED[u][0],nz-SC_USED[u][1])<27.5) bad=true; if(bad) continue;
-          for(var ru=0;ru<REG.length;ru++){ var re=REG[ru]; if(re.hw==null) continue; var rdx=Math.max(0,Math.abs(nx-re.x)-re.hw), rdz=Math.max(0,Math.abs(nz-re.z)-re.hd), qdx=Math.max(0,Math.abs(nx-re.x)-1.4), qdz=Math.max(0,Math.abs(nz-re.z)-1.4); if(Math.hypot(rdx,rdz)<26.5||Math.hypot(qdx,qdz)<26.5) bad=true; } if(bad) continue;   // 배치 규칙: 중심 반경 25m 안에 다른 건물 발자국 금지(LAYOUT)
+          for(var ru=0;ru<REG.length;ru++){ var re=REG[ru]; if(re.hw==null) continue; var rdx=Math.max(0,Math.abs(nx-re.x)-re.hw), rdz=Math.max(0,Math.abs(nz-re.z)-re.hd), qdx=Math.max(0,Math.abs(nx-re.x)-1.4), qdz=Math.max(0,Math.abs(nz-re.z)-1.4); if(Math.hypot(rdx,rdz)<26.5||Math.hypot(qdx,qdz)<26.5) bad=true; } if(!bad&&window.LAYOUT&&LAYOUT.near(nx,nz,1.4,1.4,null)) bad=true; if(bad) continue;   // 배치 규칙: 중심 반경 25m 안에 다른 건물 발자국 금지(LAYOUT)
           SC_USED.push([nx,nz]); SC_N++; return [nx,nz]; }
         return null; }
       function cottage(x,z,seed,to){
@@ -1408,13 +1422,14 @@ G3.register('buildings', {
         var tc=[[0xe8a04a,0xf7eee0],[0x7a9ccf,0xf7eee0],[0x79b38a,0xf7eee0],[0xe79ab0,0xf7eee0]];
         for(var t=0;t<(noTents?0:3);t++){
           var ta=t*2.1+1.9+(seed||0)*0.2, tx=Math.cos(ta)*3.0, tz=Math.sin(ta)*3.0, face=Math.atan2(-(0-tx),-(0-tz));
-          pushT(tx,0,tz,face); cB(0,0,0.65,0.75,0);
+          var _sv=baseM.clone(), _sry=curRy, _ss=curS, _scur=cur, _sch=curChunk, _ox=x+tx, _oz=z+tz;
+          begin(_ox,_oz,face); cB(0,0,0.65,0.75,0);
           gb(0,0,0,1.5,1.3,0.95,tc[(t+(seed||0))%4][0],Math.PI/2);
           tr(0,0,-0.77,0.65,0.95,0xf7eee0,0); tr(0,0,-0.77,-0.65,0.95,0xf7eee0,0);
           tr(0,0,-0.78,0.3,0.7,0x8b7a88,0); tr(0,0,-0.78,-0.3,0.7,0x8b7a88,0);
           bx(0,0.95,0,0.05,0.05,1.55,WOOD);
           var tn=++TENT_N; doorV('tent'+tn,'텐트 '+tn,0,-0.78,0.65,0.75,'small:tent',tc[(t+(seed||0))%4][0]);
-          popT();
+          baseM=_sv; curRy=_sry; curS=_ss; cur=_scur; curChunk=_sch; stack.length=0; ryStack.length=0;
         }
         if(!noTents){ var la=1.9+(seed||0)*0.2+1.05; lampLocal(Math.cos(la)*3.1,0,Math.sin(la)*3.1); }
         NEWSTATS.structs++;
