@@ -8,7 +8,7 @@ if(!window.G3||!window.T2||!window.T2.cz||!window.T2.cz.timing) return;
 var T2=window.T2, X=T2.ac.api, Z=T2.cz, T=T2.T, PI=Math.PI, GH=T2.GH, bx=T2.bx, cy=T2.cy, sp=T2.sp, cn=T2.cn, M=T2.M, EM=T2.EM, toast=T2.toast, plate=T2.plate, padRing=T2.padRing, COL=T2.COL, RND=Math.random;
 var item=X.item, A=X.A, addBag=X.addBag, bag=X.bag, gain=X.gain, st=X.st, save=X.save, h=X.h, row=X.row, sb=X.sb, comma=X.comma, Tabs=X.Tabs, ymd=X.ymd, CZ=Z.CZ;
 function dow(){ return T2.fakeDow!=null?T2.fakeDow:new Date().getDay(); }
-function hubOK(){ return T2.hub()&&!(window.RIDE&&RIDE.riding)&&!(window.CAR&&CAR.driving)&&!(window.BOAT&&BOAT.riding)&&!(window.BALLOON&&BALLOON.riding); }
+function hubOK(){ return T2.hub()&&!(window.RIDE&&RIDE.riding)&&!(window.CAR&&CAR.driving)&&!(window.BOAT&&BOAT.riding)&&!(window.BALLOON&&BALLOON.riding)&&!(window.ACT&&ACT.riding); }
 T2.STAMPS.push(['island','🏝️','섬 탐험가','무인도 첫 여행'],['contest','🏆','대회 참가','낚시/곤충 대회 참가'],['festival','🎉','축제 참가','계절 이벤트 첫 참여']);
 function emojiTex(e){ var c=document.createElement('canvas'); c.width=c.height=96; var x=c.getContext('2d'); x.font='64px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(e,48,52); var t=new T.CanvasTexture(c); return t; }
 function emojiSprite(e,s){ var m=new T.SpriteMaterial({map:emojiTex(e),transparent:true,depthWrite:false}); var sp2=new T.Sprite(m); sp2.scale.set(s||0.8,s||0.8,1); return sp2; }

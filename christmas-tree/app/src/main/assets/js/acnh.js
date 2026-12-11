@@ -169,7 +169,7 @@ function catchBug(o){
 function frontPos(){ var P=T2.player(); return [P.px+lastDir[0]*1.3,P.pz+lastDir[1]*1.3]; }
 function canPlace(x,z,ign){ if(water(x,z)||solid(x,z,0.45)) return false; var a=A(); for(var i=0;i<a.placed.length;i++) if(a.placed[i]!==ign&&Math.hypot(a.placed[i].x-x,a.placed[i].z-z)<0.9) return false; return Math.hypot(x-(SHOP?SHOP.x:-999),z-(SHOP?SHOP.z:-999))>3.5; }
 function placeItem(id){
-  if(!T2.hub()||(window.RIDE&&RIDE.riding)||(window.CAR&&CAR.driving)||(window.BOAT&&BOAT.riding)||(window.BALLOON&&BALLOON.riding)){ toast('지금은 놓을 수 없어요'); return false; } var a=A(); if(a.placed.length>=80){ toast('이 마을엔 더 놓을 수 없어요 (최대 80개)'); return false; } var p=frontPos(); if(!canPlace(p[0],p[1])){ toast('여기엔 놓을 수 없어요. 조금 비켜서 다시!'); return false; }
+  if(!T2.hub()||(window.RIDE&&RIDE.riding)||(window.CAR&&CAR.driving)||(window.BOAT&&BOAT.riding)||(window.BALLOON&&BALLOON.riding)||(window.ACT&&ACT.riding)){ toast('지금은 놓을 수 없어요'); return false; } var a=A(); if(a.placed.length>=80){ toast('이 마을엔 더 놓을 수 없어요 (최대 80개)'); return false; } var p=frontPos(); if(!canPlace(p[0],p[1])){ toast('여기엔 놓을 수 없어요. 조금 비켜서 다시!'); return false; }
   var o={id:Date.now()+Math.floor(RND()*1000),x:+p[0].toFixed(2),z:+p[1].toFixed(2),r:RND()*PI*2};
   if(id.indexOf('seed_')===0){ var pf=parseF(id.slice(5)); o.k='plant'; o.t=pf.sp; o.c=pf.c; o.born=Date.now(); o.w=0; o.wt=0; st('planted'); T2.stamp&&T2.stamp('garden'); }
   else if(id==='sapling'){ o.k='tree'; o.t='sapling'; o.born=Date.now(); o.w=0; o.wt=0; o.pick=Date.now(); st('planted'); T2.stamp&&T2.stamp('garden'); }

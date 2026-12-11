@@ -8,7 +8,7 @@ if(!window.G3||!window.T2||!window.T2.cz||!window.T2.vil||!window.T2.vil.addVill
 var T2=window.T2, X=T2.ac.api, Z=T2.cz, T=T2.T, PI=Math.PI, GH=T2.GH, bx=T2.bx, cy=T2.cy, sp=T2.sp, cn=T2.cn, M=T2.M, EM=T2.EM, toast=T2.toast, plate=T2.plate, padRing=T2.padRing, COL=T2.COL, RND=Math.random;
 var item=X.item, A=X.A, addBag=X.addBag, bag=X.bag, gain=X.gain, st=X.st, save=X.save, h=X.h, row=X.row, sb=X.sb, comma=X.comma, Tabs=X.Tabs, ymd=X.ymd, CZ=Z.CZ;
 function water(x,z){ return COL.inWater&&COL.inWater(x,z); }
-function hubOK(){ return T2.hub()&&!(window.RIDE&&RIDE.riding)&&!(window.CAR&&CAR.driving)&&!(window.BOAT&&BOAT.riding)&&!(window.BALLOON&&BALLOON.riding); }
+function hubOK(){ return T2.hub()&&!(window.RIDE&&RIDE.riding)&&!(window.CAR&&CAR.driving)&&!(window.BOAT&&BOAT.riding)&&!(window.BALLOON&&BALLOON.riding)&&!(window.ACT&&ACT.riding); }
 function dow(){ return T2.fakeDow!=null?T2.fakeDow:new Date().getDay(); }
 function s2(){ return {spring:'sp',summer:'su',autumn:'au',winter:'wi'}[T2.season()]; }
 var SEAS={sp:'봄',su:'여름',au:'가을',wi:'겨울'};

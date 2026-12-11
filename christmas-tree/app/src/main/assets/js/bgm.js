@@ -127,7 +127,7 @@ var SH=null, MU=null; T2.bgmPlaces=function(a){ SH=a.shop; MU=a.museum; };
 function zone(){
   var hub=T2.hub(), md=''; try{ md=MODE; }catch(e){}
   if(!hub){ if(md==='xmas') return null; if(md.indexOf('dsr_')===0) return 'office'; if(/shop|market|store/.test(md)) return 'shop'; return 'indoor'; }
-  try{ if(window.BOAT&&BOAT.riding) return 'port'; if((window.RIDE&&RIDE.riding)||(window.BALLOON&&BALLOON.riding)||(window.CABLE&&CABLE.riding)) return 'travel'; }catch(e){}
+  try{ if(window.BOAT&&BOAT.riding) return 'port'; if((window.RIDE&&RIDE.riding)||(window.BALLOON&&BALLOON.riding)||(window.ACT&&ACT.riding)||(window.CABLE&&CABLE.riding)) return 'travel'; }catch(e){}
   var p=T2.player(), x=p.px, z=p.pz, h=T2.hour();
   if(T2.camp&&Math.hypot(x-T2.camp.x,z-T2.camp.z)<15) return 'camp';
   if(SH&&Math.hypot(x-SH.x,z-SH.z)<9) return 'shop';

@@ -10,7 +10,7 @@ var item=X.item, A=X.A, addBag=X.addBag, bag=X.bag, gain=X.gain, st=X.st, save=X
 function CZ(){ var a=A(); a.cz=a.cz||{}; var c=a.cz; c.wear=c.wear||{}; c.ward=c.ward||{}; c.col=c.col||{}; c.tiles=c.tiles||[]; c.ach=c.ach||{}; c.album=c.album||[]; c.q=c.q||{d:0,base:{},done:{}}; c.dream=c.dream||{}; return c; }
 function water(x,z){ return COL.inWater&&COL.inWater(x,z); }
 function wk(){ return window.WEATHER&&WEATHER.kind||'clear'; }
-function hubOK(){ return T2.hub()&&!(window.RIDE&&RIDE.riding)&&!(window.CAR&&CAR.driving)&&!(window.BOAT&&BOAT.riding)&&!(window.BALLOON&&BALLOON.riding); }
+function hubOK(){ return T2.hub()&&!(window.RIDE&&RIDE.riding)&&!(window.CAR&&CAR.driving)&&!(window.BOAT&&BOAT.riding)&&!(window.BALLOON&&BALLOON.riding)&&!(window.ACT&&ACT.riding); }
 T2.STAMPS.push(['cloth','👗','패션 피플','옷가게 첫 방문'],['photo','📷','첫 사진','마을 사진 찍기'],['market','🛒','장터 손님','마을 장터 첫 방문'],['dream','💤','첫 꿈','잠들어 꿈 꾸기'],['snowman','⛄','눈사람','눈사람 만들기'],['rainbow','🌈','무지개 소원','무지개에 소원 빌기']);
 var Z=T2.cz={CZ:CZ,CAT:{},COUNTERS:{},ACH:[],POOL:[]};
 var HOOK_ITEM={};   // id → {n,e,p,k}

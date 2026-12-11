@@ -59,9 +59,9 @@
       var pole=new T.Mesh(new T.CylinderGeometry(0.04,0.04,1.5,6),G.mat(0x6a5a40)); pole.position.set(px+2.9,gh+0.75,pz-2.0); root.add(pole);
       BAL.dock=BAL.pad; BAL.padGh=gh;
     },
-    update:function(dt,G){ if(!basket) return; var gh=BAL.padGh||0;
-      if(BAL.riding){ basket.position.set(BAL.x,BAL.alt+0.1+(window.GH?0:0),BAL.z); }
-      else { basket.position.set(BAL.pad.x,gh+0.1+Math.sin(performance.now()*0.0012)*0.05,BAL.pad.z); }
+    update:function(dt,G){ if(!basket) return; var gh=BAL.padGh||0, ox=root.position.x, oy=root.position.y, oz=root.position.z;   // root 가 안전한 자리로 옮겨졌을 수 있다(act_air.js)
+      if(BAL.riding){ basket.position.set(BAL.x-ox,BAL.alt+0.1-oy,BAL.z-oz); }
+      else { basket.position.set(BAL.pad.x-ox,gh+0.1-oy+Math.sin(performance.now()*0.0012)*0.05,BAL.pad.z-oz); }
       if(env) env.rotation.y+=dt*0.12; }
   });
 })();

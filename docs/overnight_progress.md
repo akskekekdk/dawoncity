@@ -237,3 +237,9 @@
 - 옛 자리 정리: 미니맵 옛 블록 표시 제거, landmarks NPC 이전, dsr 광장 이전(신시가지 로트), 여수 포차 전구 줄을 포차별로 재생성.
 - layout_roads.js: 도로망 연결 보정 추가(끊긴 육지 덩어리를 A* 길로 메인에 연결). 이전 후 z 757~905 구간이 분리되던 문제 해소.
 - 결과: 위반 0쌍 / 0채(898채), 도로 연결 요소 2(남+신시가지, 북).
+
+## 액티비티 묶음(minigame-designer): act_col.js / act_core.js / act_air.js / act_sea.js / act_track.js
+- 공용 ACTCOL: 씬 메시를 2m 높이맵으로 구워 건물·구조물·지형을 3D 충돌(blocked3/slide), 코스 1m 샘플 검사(routeClear), 물 지도(5m 격자)·물길 경로. 위치는 전부 런타임 산출(BLD_REG·COL·GH).
+- 공용 ACT: 탑승 훅(index.html 최소 수정), HUD·경고·▲▼ 버튼, 파티클 풀, WebAudio 합성음, 결과 화면, act_v1 저장(schemaVersion 1), 하루 3판 이후 보상 30%.
+- 체험 12종(열기구 개선 포함): docs/experiences_catalog.md.
+- 검증: 비행 건물 돌진 inside 0, 수상 육지 돌진 notInWater 0, 고정 코스 샘플 bad 0, 콘솔 오류 0, GHNaN 0, vehBad 25/12705.
