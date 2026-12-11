@@ -712,7 +712,7 @@ function clearRes(){
 }
 function buildResidents(){
   var reg=window.BLD_REG, list=null, camps=[], i;
-  if(reg&&reg.length){ list=[]; for(i=0;i<reg.length;i++){ var r=reg[i]; if(r.kind==='campfire'||/^campfire/.test(r.id||'')) camps.push([r.x,r.z]); else list.push(r); } }
+  if(reg&&reg.length){ list=[]; for(i=0;i<reg.length;i++){ var r=reg[i]; if(r.kind==='campfire'||/^campfire/.test(r.id||'')) camps.push([r.x,r.z]); else list.push(r); } } if(window.CAMPFIRES) window.CAMPFIRES.forEach(function(c){ camps.push([c.x,c.z]); });
   resFallback=!(list&&list.length); BR_USED=resFallback?null:reg.length;
   if(resFallback) list=FALLBACK_B;
   if(!camps.length) camps=FALLBACK_C;

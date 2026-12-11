@@ -1408,7 +1408,7 @@ G3.register('buildings', {
         cyc(0,0.1,0,0.07,0.8,0x8a6238,'x',6); put(cur.main,cylCG(6),0,0.14,0,0.07,0.8,0.07,0x7a5a38,0,0.9,Math.PI/2);
         for(var s=0;s<3;s++){ var sa=s*2.1+0.4; cyc(Math.cos(sa)*1.3,0.15,Math.sin(sa)*1.3,0.12,0.7,0xa8785a,'x',7); cC(Math.cos(sa)*1.3,Math.sin(sa)*1.3,0.2,1); }
         var fw=wpos(0,0.1,0);
-        var fid='campfire_'+String.fromCharCode(97+(COLSTAT.fires||0)); COLSTAT.fires=(COLSTAT.fires||0)+1; REG.push({id:fid,kind:'campfire',x:fw.x,z:fw.z});
+        var fid='campfire_'+String.fromCharCode(97+(COLSTAT.fires||0)); COLSTAT.fires=(COLSTAT.fires||0)+1; (window.CAMPFIRES=window.CAMPFIRES||[]).push({id:fid,kind:'campfire',x:fw.x,z:fw.z});   /* 모닥불은 건물이 아닌 장식: BLD_REG 에서 뺌(배치 규칙) */
         cC(0,0,0.5,0);
         var cone=new THREE.Mesh(sharedFlame,fireMat), cone2=new THREE.Mesh(sharedFlame,fireMat2), halo=new THREE.Mesh(sharedHalo,haloMat);
         var pv=new THREE.Group(); pv.position.copy(fw); pv.add(cone); pv.add(cone2); pv.add(halo); curChunk.g.add(pv);
