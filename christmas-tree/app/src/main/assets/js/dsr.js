@@ -20,7 +20,7 @@ var FONT='"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic
 
 /* ═════════════ 타워 정의 ═════════════ */
 var CX0=13, CZ0=192;                       // 캠퍼스 중심
-window.WORLD_RESERVE.push([CX0,CZ0,29]);
+
 var TW=[
   {k:'dsr',name:'DSR TOWER',kr:'삼성전자 DSR타워',dept:'반도체 설계(Design) 센터',x:-1.5, glass:'#2b4f88',acc:0x2a5ac8,accS:'#7ab0ff',shape:0},
   {k:'a',  name:'A TOWER',  kr:'삼성전자 A타워',  dept:'메모리 개발실',   x:7.2,  glass:'#2f6f8c',acc:0x2a9a8a,accS:'#7ae8d8',shape:1},
@@ -69,6 +69,12 @@ G3.register('dsrcampus',{
     function glow(w,h,d,col,x,y,z,i){ var m=G3.mat(col,{roughness:.4}); m.emissive=new T.Color(col); m.emissiveIntensity=i; var me=new T.Mesh(new T.BoxGeometry(w,h,d),m); me.position.set(x,y,z); g.add(me); return me; }
     function sign(w,h,draw,x,y,z,ry,gl){ var t=signTex(w,h,draw); var m=G3.curveMat(new T.MeshStandardMaterial({map:t,roughness:.7,side:T.DoubleSide,transparent:true})); m.emissive=new T.Color(0xffffff); m.emissiveMap=t; m.emissiveIntensity=gl||.4; var me=new T.Mesh(new T.PlaneGeometry(w,h),m); me.position.set(x,y,z); me.rotation.y=ry||0; g.add(me); return me; }
 
+    // 배치 규칙: 광장(장식)도 신시가지 로트로 옮긴다. 광장 요소는 pg 그룹에 담는다.
+    var gT=g, pg=new T.Group(); pg.name='dsr_plaza'; gT.add(pg); var PO=[0,0];
+    if(window.LAYOUT&&LAYOUT.annexSpot){ var _pp=LAYOUT.annexSpot(20,14,'dsr','dsr_plaza'); if(_pp) PO=[_pp[0]-CX0,_pp[1]-189.3]; }
+    pg.position.set(PO[0],0,PO[1]); ext.plaza=[CX0+PO[0],CZ0+PO[1]];
+    var PCOL={box:function(x,z,a,b){ COL.box(x+PO[0],z+PO[1],a,b); },circle:function(x,z,r){ COL.circle(x+PO[0],z+PO[1],r); }};
+    g=pg;
     // 광장 바닥
     B(40,.08,27,0xd6d9dc,CX0,.04,189.3);
     B(40,.1,2,0xb8c0c8,CX0,.05,199.6);
@@ -76,6 +82,7 @@ G3.register('dsrcampus',{
     // 도로 쪽 진입로 띠
     B(5,.09,22,0xb4babf,CX0,.052,186);
 
+    g=gT;
     TW.forEach(function(tw,ti){
       var pod=isAbc(tw)?6*FH:PODH, bodyH=(isAbc(tw)?FLOORS-6:FLOORS)*FH, H=bodyH;   // A·B·C: 6층 높이 공용 포디움 위에 7~29층
       // 커튼월
@@ -114,11 +121,12 @@ G3.register('dsrcampus',{
       COL.door({id:entryId(tw),room:floorId(tw,1),x:cx,z:DOORZ,r:.55});
       window.BLD_REG=window.BLD_REG||[]; window.BLD_REG.push({id:entryId(tw),name:tw.kr,x:cx,z:TZ,hw:3.4,hd:3.4,door:{x:cx,z:DOORZ},theme:'landmark'});
     });
+    g=pg;
     // ── 광장: 분수 / 가로수 / 셔틀 정류장 / 흡연구역 / 커피트럭 / 가로등 ──
     var FX=CX0, FZ=187.5;
     CY(2.7,2.7,.5,0xd8dde2,FX,.25,FZ,28); var water=CY(2.45,2.45,.12,0x6fd0e8,FX,.52,FZ,28,{transparent:true,opacity:.85}); CY(.35,.5,1.1,0xc8d0d6,FX,.9,FZ,12);
     var jets=[]; for(var j=0;j<6;j++){ var a=j/6*PI*2, jm=CY(.07,.05,1.3,0xbfefff,FX+Math.cos(a)*1.2,1.0,FZ+Math.sin(a)*1.2,6,{transparent:true,opacity:.7}); jets.push(jm); }
-    ext.jets=jets; COL.circle(FX,FZ,2.75);
+    ext.jets=jets; PCOL.circle(FX,FZ,2.75);
     // 가로수
     [[-4.5,178],[4,177],[22,177],[30.5,178],[-4.5,191],[30.8,191],[3.5,196],[24.5,196],[8.5,181.5],[17.5,181.5]].forEach(function(p,i){
       CY(.14,.2,1.5,0x7a5a3a,p[0],.75,p[1],7); var cr=M(new T.SphereGeometry(.95,12,9),i%3===0?0x6a9a5a:0x5a8a5a,p[0],2.1,p[1]); cr.scale.set(1,1.1,1); COL.circle(p[0],p[1],.35); });
@@ -133,28 +141,28 @@ G3.register('dsrcampus',{
     function BB(w,h,d,col,x,y,z,o){ var m=new T.Mesh(new T.BoxGeometry(w,h,d),G3.mat(col,o||{})); m.position.set(x,y,z); bus.add(m); return m; }
     BB(1.6,1.5,4.4,0x2a5ac8,0,1.1,0); BB(1.62,.5,4.42,0xffffff,0,.55,0); var bw=BB(1.64,.6,3.9,0x9fd6e6,0,1.55,0); bw.material.emissive=new T.Color(0xfff0b8); bw.material.emissiveIntensity=0; ext.lamps.push(bw.material);
     [[-.7,.3,1.5],[.7,.3,1.5],[-.7,.3,-1.5],[.7,.3,-1.5]].forEach(function(p){ var w=new T.Mesh(new T.CylinderGeometry(.3,.3,.2,12),G3.mat(0x222228)); w.rotation.z=PI/2; w.position.set(p[0],p[1],p[2]); bus.add(w); });
-    COL.box(2.6,180,.95,2.3);
+    PCOL.box(2.6,180,.95,2.3);
     // 흡연구역(지붕 달린 구획 + 재떨이 + 연기)
     B(3.4,.12,2.0,0x7a828c,28,2.4,186); [[26.4,185.1],[29.6,185.1],[26.4,186.9],[29.6,186.9]].forEach(function(p){ CY(.05,.05,2.4,0x667,p[0],1.2,p[1],6); });
     B(3.2,.7,.06,0x9aa4ae,28,.5,185.0,{transparent:true,opacity:.6});
     [[27,186],[28,186],[29,186]].forEach(function(p){ CY(.1,.12,.9,0x444a52,p[0],.45,p[1]-.2,8); });
     sign(1.5,.4,function(c,W,H){ c.fillStyle='#c03a2a'; c.fillRect(0,0,W,H); c.fillStyle='#fff'; c.textAlign='center'; c.textBaseline='middle'; c.font='900 '+H*.55+'px '+FONT; c.fillText('흡연구역',W/2,H*.52); },28,2.0,184.9,PI,.3);
     var smoke=[]; for(var s=0;s<6;s++){ var sm=new T.Mesh(new T.SphereGeometry(.1,8,6),G3.mat(0xe8ecee,{transparent:true,opacity:.5})); sm.userData.ph=s/6; sm.userData.sx=27+(s%3); g.add(sm); smoke.push(sm); } ext.smoke=smoke;
-    COL.box(28,186,1.8,1.1);
+    PCOL.box(28,186,1.8,1.1);
     // 커피트럭
     var tr=new T.Group(); tr.position.set(21,0,181.5); g.add(tr);
     function TB(w,h,d,col,x,y,z,o){ var m=new T.Mesh(new T.BoxGeometry(w,h,d),G3.mat(col,o||{})); m.position.set(x,y,z); tr.add(m); return m; }
     TB(2.8,1.5,1.6,0xe8a030,0,1.05,0); TB(1.0,1.1,1.5,0xe8a030,1.9,.9,0); TB(2.0,.6,.04,0x3a2a20,-.1,1.35,-.82); TB(2.6,.1,.5,0xd8452a,-.1,1.85,-1.0).rotation.x=.4;
     [-1.0,1.0,1.9].forEach(function(x){ var w=new T.Mesh(new T.CylinderGeometry(.3,.3,.2,12),G3.mat(0x222228)); w.rotation.x=PI/2; w.position.set(x,.3,-.8); tr.add(w); var w2=w.clone(); w2.position.z=.8; tr.add(w2); });
     sign(2.2,.5,function(c,W,H){ c.fillStyle='#3a2216'; c.fillRect(0,0,W,H); c.fillStyle='#ffd890'; c.textAlign='center'; c.textBaseline='middle'; c.font='900 '+H*.5+'px '+FONT; c.fillText('☕ 야근 커피 24H',W/2,H*.5,W-12); },21,2.2,180.6,PI,.5);
-    COL.box(21.5,181.5,2.3,.95);
+    PCOL.box(21.5,181.5,2.3,.95);
     // 입구 안내 큰 표지
     sign(5.4,1.2,function(c,W,H){ c.fillStyle='#0d1b3a'; c.fillRect(0,0,W,H); c.fillStyle='#ffd24a'; c.fillRect(0,0,W,8); c.textAlign='center'; c.textBaseline='middle'; c.fillStyle='#fff'; c.font='900 '+H*.38+'px '+FONT; c.fillText('SAMSUNG ELECTRONICS',W/2,H*.38,W-20); c.fillStyle='#9ab4e0'; c.font='700 '+H*.2+'px '+FONT; c.fillText('DS부문 · DSR 캠퍼스  DSR · A · B · C',W/2,H*.74,W-20); },CX0,3.0,176.6,PI,.45);
     B(5.8,.6,.3,0x233,CX0,.3,176.9);
-    G3.scene.add(g);
+    G3.scene.add(gT);
   },
   update:function(dt,G3){
-    var g=ext.g; if(!g) return; var P=G3.state().P; var d=Math.hypot(P.px-CX0,P.pz-CZ0); for(var _k=0;_k<TW.length;_k++){ var _d=Math.hypot(P.px-TW[_k].x,P.pz-TW[_k].z); if(_d<d) d=_d; } g.visible=d<240; if(!g.visible) return;
+    var g=ext.g; if(!g) return; var P=G3.state().P; var d=ext.plaza?Math.hypot(P.px-ext.plaza[0],P.pz-ext.plaza[1]):1e9; for(var _k=0;_k<TW.length;_k++){ var _d=Math.hypot(P.px-TW[_k].x,P.pz-TW[_k].z); if(_d<d) d=_d; } g.visible=d<240; if(!g.visible) return;
     ext.t+=dt; var na=G3.night(), t=ext.t;
     for(var i=0;i<ext.mats.length;i++) ext.mats[i].emissiveIntensity=na*.95;
     for(i=0;i<ext.lamps.length;i++) ext.lamps[i].emissiveIntensity=na*1.0;

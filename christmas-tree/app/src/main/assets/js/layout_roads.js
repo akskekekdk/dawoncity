@@ -17,7 +17,30 @@ G3.register('layout_roads',{ build:function(G){
     if(!path){ nFail++; failed.push(b.id); continue; }
     if(path.length<2){ nAdj++; continue; }
     if(LY.commitSpur(b.id,path)) nNew++; }
-  window.__spurs={planned:LY.spurs.length, lateNew:nNew, lateFail:nFail, adjacent:nAdj, failed:failed};
+  /* ── 연결 보정: 도로망이 가장 큰 덩어리와 끊긴 육지 덩어리를 짧은 길(A*)로 이어 준다 ── */
+  var nConn=0, connTry=0;
+  try{
+    var R0=(window.ROADS2||[]).filter(function(r){ return !r.spur&&r.pts&&r.pts.length; }), items=[], part=[];
+    R0.forEach(function(r,ri){ items.push({pts:r.pts,w:r.w/2}); });
+    LY.spurs.forEach(function(s){ var P=s.pts, k=0, acc=0; while(k<P.length-1&&acc<6){ acc+=Math.hypot(P[k+1][0]-P[k][0],P[k+1][1]-P[k][1]); k++; } if(P.length-k>=2) items.push({pts:P.slice(k),w:s.w/2}); });
+    var par=items.map(function(_,i){ return i; }); function fd(a){ while(par[a]!==a){ par[a]=par[par[a]]; a=par[a]; } return a; }
+    var HS=12, H={}; items.forEach(function(it,ii){ var P=it.pts; for(var i=0;i<P.length;i++){ var a=P[i], b=P[Math.min(P.length-1,i+1)], m=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2)); for(var s=0;s<m;s++){ var x=a[0]+(b[0]-a[0])*s/m, z=a[1]+(b[1]-a[1])*s/m, k=Math.floor(x/HS)+','+Math.floor(z/HS); (H[k]||(H[k]=[])).push([x,z,ii,it.w]); } } });
+    Object.keys(H).forEach(function(k){ var c=k.split(',').map(Number); H[k].forEach(function(q){ for(var i=-1;i<=1;i++) for(var j=-1;j<=1;j++){ var l=H[(c[0]+i)+','+(c[1]+j)]; if(!l) continue; for(var o=0;o<l.length;o++){ var u=l[o]; if(u[2]!==q[2]&&Math.hypot(q[0]-u[0],q[1]-u[1])<q[3]+u[3]+1.2){ var a=fd(q[2]), b=fd(u[2]); if(a!==b) par[a]=b; } } } }); });
+    var len={}; items.forEach(function(it,ii){ var L2=0; for(var k=1;k<it.pts.length;k++) L2+=Math.hypot(it.pts[k][0]-it.pts[k-1][0],it.pts[k][1]-it.pts[k-1][1]); var c=fd(ii); len[c]=(len[c]||0)+L2; });
+    var cs=Object.keys(len).sort(function(a,b){ return len[b]-len[a]; }), main=+cs[0];
+    var mh={}; Object.keys(H).forEach(function(k){ var l=H[k].filter(function(q){ return fd(q[2])===main; }).map(function(q){ return [q[0],q[1],q[3]]; }); if(l.length) mh[k.split(',').map(function(v){ return +v; }).map(function(v,i){ return i?v:v; }).join(',')]=l; });
+    // nearRoad 는 RC=10 격자를 쓴다: 메인 덩어리 점을 같은 격자로 다시 해시
+    var RCc=10, mh2={}; Object.keys(mh).forEach(function(k){ mh[k].forEach(function(q){ var kk=Math.floor(q[0]/RCc)+','+Math.floor(q[1]/RCc); (mh2[kk]||(mh2[kk]=[])).push(q); }); });
+    cs.slice(1).forEach(function(cid){ cid=+cid; if(len[cid]<250) return;
+      var pts=[]; Object.keys(H).forEach(function(k){ H[k].forEach(function(q){ if(fd(q[2])===cid) pts.push(q); }); });
+      var cand=[]; for(var i=0;i<pts.length;i+=6){ var q=pts[i], best=null, bd=1e9; for(var dx=-9;dx<=9;dx++) for(var dz=-9;dz<=9;dz++){ var l=mh2[(Math.floor(q[0]/RCc)+dx)+','+(Math.floor(q[1]/RCc)+dz)]; if(!l) continue; for(var o=0;o<l.length;o++){ var d=Math.hypot(q[0]-l[o][0],q[1]-l[o][1]); if(d<bd){ bd=d; best=l[o]; } } } if(best&&bd>12&&bd<100) cand.push([bd,q,best]); }
+      cand.sort(function(a,b){ return a[0]-b[0]; });
+      for(var ci=0;ci<cand.length&&ci<14;ci++){ connTry++; var q=cand[ci][1], tx=cand[ci][2][0]-q[0], tz=cand[ci][2][1]-q[1], tl=Math.hypot(tx,tz)||1;
+        var path=LY.planSpur({x:q[0],z:q[1],fx:tx/tl,fz:tz/tl},{clr:1.5,maxR:160,hash:mh2,noAdj:true});
+        if(path&&path.length>=2){ var P=LY.commitSpur('conn_'+cid+'_'+ci,path); if(P){ nConn++; break; } } }
+    });
+  }catch(e){ console.warn('[layout_roads] connect',e); }
+  window.__spurs={planned:LY.spurs.length, lateNew:nNew, lateFail:nFail, adjacent:nAdj, failed:failed,conn:nConn,connTry:connTry};
   /* ── 메시 ── */
   var gy=window.GH_NOLIFT||window.GH||function(){ return 0; };
   function mat(c,po){ var m=G.mat(c,{roughness:0.95}); m.polygonOffset=true; m.polygonOffsetFactor=po; m.polygonOffsetUnits=po; m.side=T.DoubleSide; return m; }

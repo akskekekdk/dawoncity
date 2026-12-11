@@ -364,8 +364,7 @@ G3.register('yeosu',{
       var dx=pc.cx+pc.face*(1.7+.9), dz=pc.cz; COL.box(pc.cx,pc.cz,1.65,1.65); COL.door({id:pc.id,room:pc.id,x:dx,z:dz,r:.6});
       window.BLD_REG=window.BLD_REG||[]; window.BLD_REG.push({id:pc.id,name:nm[0]+' (이순신포차거리)',x:pc.cx,z:pc.cz,hw:1.7,hd:1.7,door:{x:dx,z:dz},theme:'landmark'}); });
     // 전구 줄(포차 거리 위): 인스턴스
-    var n=0, pts=[]; PZ.forEach(function(z){ for(var s=0;s<=10;s++){ var u=s/10; pts.push([31.6+u*9.6,3.0-Math.sin(u*PI)*.35,z-2.5]); } });
-    PZ.forEach(function(z,i){ if(i<4) for(var s=0;s<=10;s++){ var u=s/10; pts.push([36.4+Math.sin(u*PI)*0.0,3.1-Math.sin(u*PI)*.3,z+u*5]); } });
+    var n=0, pts=[]; POCHA_POS.forEach(function(pc){ for(var s2=0;s2<=10;s2++){ var u=s2/10; pts.push([pc.cx-2.0+u*4.0,3.0-Math.sin(u*PI)*.35,pc.cz-2.3]); pts.push([pc.cx-2.0+u*4.0,3.1-Math.sin(u*PI)*.3,pc.cz+2.3]); } });   // 포차마다 전구 줄(신시가지 이전 후)
     bulbs=new T.InstancedMesh(new T.SphereGeometry(.09,6,5),(ext.bulbMat=G.mat(0xffe8b0,{roughness:.4})),pts.length); ext.bulbMat.emissive=new T.Color(0xffd070); ext.bulbMat.emissiveIntensity=.5; bulbs.frustumCulled=false;
     var cc=new T.Color(); pts.forEach(function(p,i){ setI(bulbs,i,p[0],p[1],p[2],0,0,0,1); bulbs.setColorAt(i,cc.setHex([0xfff0c0,0xffb070,0xff8a8a,0xc0e8ff][i%4])); }); root.add(bulbs);
     // 내 보트

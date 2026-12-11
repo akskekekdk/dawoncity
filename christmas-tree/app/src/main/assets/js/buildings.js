@@ -1553,7 +1553,7 @@ G3.register('buildings', {
       window.MINI_EXTRA=window.MINI_EXTRA||[];
       [[0,32,6.5,'#e8c06a'],[-8.5,32,2.5,'#e79ab0'],[18,10,7,'#d98b7a'],[24.6,3.6,1.6,'#f7eee0'],[28,9,2.2,'#a8785a'],
        [-22,16,9,'#c9675a'],[-22,28,6,'#d98b7a'],[-24,57,8,'#a98bb5'],[-28.6,69.4,2.5,'#9aa8bc'],[21,56,8,'#79b38a'],[24,68,4,'#6f9a78'],[17,52,2.5,'#8fa86a']
-      ].forEach(function(m){ window.MINI_EXTRA.push({px:m[0],pz:m[1],r:m[2],color:m[3]}); });
+      ].forEach(function(m){ if(XO_ON) return; /* 배치 규칙: 건물이 신시가지로 옮겨졌으므로 옛 마을 블록 표시는 생략 */ window.MINI_EXTRA.push({px:m[0],pz:m[1],r:m[2],color:m[3]}); });
       self._structCount=NEWSTATS.structs;
     }
     try{ buildVillage(); }catch(e){ console.warn('[buildings] village', e); }

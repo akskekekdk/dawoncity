@@ -65,14 +65,14 @@ var RH=null, RHn=-1, RC=10;
 function roadHash(){ var R2=window.ROADS2||[], n=R2.length+L.spurs.length; if(RH&&RHn===n) return RH; RH={}; RHn=n;
   function add(pts,w){ for(var i=0;i<pts.length;i++){ var a=pts[i], b=pts[Math.min(pts.length-1,i+1)], d=Math.hypot(b[0]-a[0],b[1]-a[1]), m=Math.max(1,Math.ceil(d/2)); for(var s=0;s<m;s++){ var f=s/m, x=a[0]+(b[0]-a[0])*f, z=a[1]+(b[1]-a[1])*f, k=Math.floor(x/RC)+','+Math.floor(z/RC); (RH[k]||(RH[k]=[])).push([x,z,w]); } } }
   R2.forEach(function(r){ if(r.pts&&r.pts.length&&!r.spur) add(r.pts,r.w/2); }); L.spurs.forEach(function(s){ var P=s.pts, k=0, acc=0; while(k<P.length-1&&acc<6){ acc+=Math.hypot(P[k+1][0]-P[k][0],P[k+1][1]-P[k][1]); k++; } if(P.length-k>=2) add(P.slice(k),s.w/2); }); return RH; }
-function nearRoad(x,z,m){ var h=roadHash(), cx=Math.floor(x/RC), cz=Math.floor(z/RC), best=null, bd=1e9, r=Math.ceil((m+6)/RC); for(var i=-r;i<=r;i++) for(var j=-r;j<=r;j++){ var l=h[(cx+i)+','+(cz+j)]; if(!l) continue; for(var k=0;k<l.length;k++){ var q=l[k], d=Math.hypot(x-q[0],z-q[1])-q[2]; if(d<bd){ bd=d; best=q; } } } return best?{d:bd,q:best}:null; }
+function nearRoad(x,z,m,hh){ var h=hh||roadHash(), cx=Math.floor(x/RC), cz=Math.floor(z/RC), best=null, bd=1e9, r=Math.ceil((m+6)/RC); for(var i=-r;i<=r;i++) for(var j=-r;j<=r;j++){ var l=h[(cx+i)+','+(cz+j)]; if(!l) continue; for(var k=0;k<l.length;k++){ var q=l[k], d=Math.hypot(x-q[0],z-q[1])-q[2]; if(d<bd){ bd=d; best=q; } } } return best?{d:bd,q:best}:null; }
 L.nearRoad=nearRoad;
 function Heap(){ this.a=[]; } Heap.prototype.push=function(v){ var a=this.a,i=a.length; a.push(v); while(i>0){ var p=(i-1)>>1; if(a[p][0]<=a[i][0]) break; var t=a[p]; a[p]=a[i]; a[i]=t; i=p; } }; Heap.prototype.pop=function(){ var a=this.a, top=a[0], last=a.pop(); if(a.length){ a[0]=last; var i=0,n=a.length; for(;;){ var l=i*2+1,r=l+1,m=i; if(l<n&&a[l][0]<a[m][0]) m=l; if(r<n&&a[r][0]<a[m][0]) m=r; if(m===i) break; var t=a[m]; a[m]=a[i]; a[i]=t; i=m; } } return top; }; Heap.prototype.size=function(){ return this.a.length; };
 var CELL=2, SW_HALF=2.4;
 function gh(x,z){ return window.GH?window.GH(x,z):0; }
 /* door:{x,z,fx,fz}: 입구 앞 지점과 바깥 방향. 반환 [[x,z]...] (입구→도로 중심선) 또는 null. 이미 도로 옆이면 [[x,z]] */
 L.planSpur=function(door,opt){ opt=opt||{}; var maxR=opt.maxR||80, sx=door.x, sz=door.z, fx=door.fx||0, fz=door.fz==null?-1:door.fz;
-  var st=nearRoad(sx,sz,0); if(st&&st.d<SW_HALF+1.0) return [[sx,sz]];
+  var HH=opt.hash||null, st=nearRoad(sx,sz,0,HH); if(st&&st.d<SW_HALF+1.0&&!opt.noAdj) return [[sx,sz]];
   function key(ix,iz){ return ix+','+iz; }
   var s0x=sx+fx*2.2, s0z=sz+fz*2.2;
   var cache={}; function ok(ix,iz){ var k=key(ix,iz), v=cache[k]; if(v!==undefined) return v; var x=ix*CELL, z=iz*CELL; v=true;
@@ -80,7 +80,7 @@ L.planSpur=function(door,opt){ opt=opt||{}; var maxR=opt.maxR||80, sx=door.x, sz
     cache[k]=v; return v; }
   var open=new Heap(), came={}, g={}, closed={}, N=0, six=Math.round(s0x/CELL), siz=Math.round(s0z/CELL), sk=key(six,siz); g[sk]=0; came[sk]=null; open.push([0,six,siz]);
   while(open.size()&&N<9000){ var cur=open.pop(), ck=key(cur[1],cur[2]); if(closed[ck]) continue; closed[ck]=1; N++;
-    var cx=cur[1]*CELL, cz=cur[2]*CELL, nr=nearRoad(cx,cz,6);
+    var cx=cur[1]*CELL, cz=cur[2]*CELL, nr=nearRoad(cx,cz,6,HH);
     if(nr&&nr.d<SW_HALF+0.4){ var path=[], k=ck; while(k){ var ps=k.split(','); path.push([+ps[0]*CELL,+ps[1]*CELL]); k=came[k]; } path.reverse(); path.push([nr.q[0],nr.q[1]]); return [[sx,sz]].concat(path); }
     if(g[ck]>maxR) continue;
     for(var dx=-1;dx<=1;dx++) for(var dz=-1;dz<=1;dz++){ if(!dx&&!dz) continue; var nx=cur[1]+dx, nz=cur[2]+dz, nk=key(nx,nz); if(closed[nk]) continue; if(!ok(nx,nz)) continue; var ng=g[ck]+(dx&&dz?1.41:1)*CELL; if(g[nk]===undefined||ng<g[nk]){ g[nk]=ng; came[nk]=ck; open.push([ng,nx,nz]); } } }
@@ -98,6 +98,14 @@ L.SPUR_HALF=SW_HALF;
  *  bld_kit 의 proc 이 d.at 을 쓰기 직전에 호출. 규칙을 지키면 그대로, 아니면 가까운 빈 땅(나선 탐색), 그래도 없으면 신시가지 필지. */
 function terrainOK(x,z,r){ if(COL.inWater(x,z)) return false; if(window.KNOWN_WATER&&KNOWN_WATER(x,z,6)) return false; var g0=gh(x,z), n=10; for(var i=0;i<n;i++){ var a=i/n*Math.PI*2, px=x+Math.cos(a)*r, pz=z+Math.sin(a)*r; if(COL.inWater(px,pz)) return false; var q=COL.resolve(px,pz,.3); if(Math.abs(q[0]-px)+Math.abs(q[1]-pz)>.05) return false; if(Math.abs(gh(px,pz)-g0)>.45) return false; } var q2=COL.resolve(x,z,.3); return Math.abs(q2[0]-x)+Math.abs(q2[1]-z)<=.05; }
 function reserveBusy(x,z,r){ var RS=window.WORLD_RESERVE||[]; for(var i=0;i<RS.length;i++){ var q=RS[i]; if(q[2]>14) continue; if(Math.hypot(x-q[0],z-q[1])<r+q[2]) return true; } var S=(window.RIDE&&RIDE.stops)||[]; for(i=0;i<S.length;i++) if(Math.hypot(x-S[i].x,z-S[i].z)<r+1.5) return true; return false; }
+// 외관을 다른 모듈(cities/seoul_rooms)이 짓는 건물: id 별로 신시가지 로트를 한 번만 받아 공유한다.
+L.SHIFT={}; 'banghwa geojung yeonmu kt_park haenggung chicken0 chicken1 chicken2 chicken3 chicken4 wolhwa wc_stadium lotte nseoul myeong club ddp_hall bukchon_hanok metro s_arcade s_noraebang s_escape s_cinema s_jjim s_bowl s_book s_pc s_cafe s_lib'.split(' ').forEach(function(i){ L.SHIFT[i]=1; });
+L.shiftSpots={};
+L.shiftTo=function(id,hw,hd){ if(!L.shiftSpots[id]) L.shiftSpots[id]=L.annexSpot(hw||2,hd||2,'sh',id)||null; return L.shiftSpots[id]; };
+L.shiftXY=function(id,x,z,hw,hd){ if(!L.SHIFT[id]) return [x,z]; var p=L.shiftTo(id,hw,hd); return p?[p[0],p[1]]:[x,z]; };
+L.shiftDef=function(d){ if(!L.SHIFT[d.id]) return; var p=L.shiftTo(d.id,d.hw,d.hd); if(!p) return; var dx=p[0]-d.x, dz=p[1]-d.z; d.x=p[0]; d.z=p[1]; if(d.door) d.door=[d.door[0]+dx,d.door[1]+dz]; d._lyShift=1; };
+// 수원 성문 4곳은 성곽과 한 몸이라 제자리: 다른 건물(집)이 25 안에 서지 않도록 미리 등록
+[[0,496],[26,531],[0,566],[-26,531]].forEach(function(c,i){ L.pend.push({id:'gate_fix'+i,x:c[0],z:c[1],hw:3,hd:1.3}); });
 L.relocate=function(d){
   if(!d||!d.at||d.exists||d.interior||/^cave/.test(d.id)) return; var hw=d.hw||2, hd=d.hd||2, x=d.at[0], z=d.at[1], r=Math.max(hw,hd)+2.2;
   if(!L.near(x,z,hw,hd,d.id)){ d._lyKeep=1; return; }
