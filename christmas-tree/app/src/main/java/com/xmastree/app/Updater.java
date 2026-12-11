@@ -27,7 +27,7 @@ import java.util.List;
 public final class Updater {
 
     public static final String OWNER = "akskekekdk";
-    public static final String REPO = "fakewalkstepcount";
+    public static final String REPO = "dawoncity";
     public static final String TAG_PREFIX = "xmas-v";
     public static final String ACTION_INSTALL_STATUS = "com.xmastree.app.INSTALL_STATUS";
 

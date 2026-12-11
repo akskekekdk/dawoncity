@@ -28,13 +28,15 @@ jobs:
           distribution: temurin
           java-version: 17
       # GitHub ubuntu 러너에는 Android SDK 가 이미 설치돼 있음.
+      # fakewalkstepcount 의 마지막 빌드(1.156)보다 높은 번호에서 시작해야 기존 설치본이 새 버전으로 인식·설치된다.
+      - run: echo "BUILD=$((${{ github.run_number }} + 200))" >> "$GITHUB_ENV"
       - run: chmod +x gradlew
-      - run: ./gradlew assembleDebug --no-daemon -PbuildNumber=${{ github.run_number }}
-      - run: cp app/build/outputs/apk/debug/app-debug.apk "ChristmasTree-1.${{ github.run_number }}.apk"
+      - run: ./gradlew assembleDebug --no-daemon -PbuildNumber=${{ env.BUILD }}
+      - run: cp app/build/outputs/apk/debug/app-debug.apk "ChristmasTree-1.${{ env.BUILD }}.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: ChristmasTree-apk
-          path: christmas-tree/ChristmasTree-1.${{ github.run_number }}.apk
+          path: christmas-tree/ChristmasTree-1.${{ env.BUILD }}.apk
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,9 +47,9 @@ jobs:
           git log $RANGE --no-merges --format='• %s' -- . ':!*.yml' | head -14 > /tmp/notes.txt || true
           [ -s /tmp/notes.txt ] || echo "• 기능 개선 및 버그 수정" > /tmp/notes.txt
           { echo "수정 내용"; cat /tmp/notes.txt; } > /tmp/notes_full.txt
-          gh release create "xmas-v1.${{ github.run_number }}" \
-            "ChristmasTree-1.${{ github.run_number }}.apk" \
-            --title "크리스마스 트리 v1.${{ github.run_number }}" \
+          gh release create "xmas-v1.${{ env.BUILD }}" \
+            "ChristmasTree-1.${{ env.BUILD }}.apk" \
+            --title "크리스마스 트리 v1.${{ env.BUILD }}" \
             --notes-file /tmp/notes_full.txt \
             --target "$GITHUB_SHA" \
             --latest=false
