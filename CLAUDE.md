@@ -18,6 +18,8 @@
 - 사용자 개인정보(이메일 등)는 외부 서비스로 보내지 않는다. 저장소 산출물에 모델 이름을 넣지 않는다.
 - 사용자에게 보고할 때는 한국어로, 검증하지 못한 것은 못 했다고 그대로 쓴다.
 - 진행 기록은 `docs/overnight_progress.md` 에 이어서 적는다.
+- **푸시 완료 보고에는 버전(v)을 함께 쓴다.** 앱 버전은 GitHub Actions 실행 번호로 정해진다(`.github/workflows/xmas.yml`: `-PbuildNumber=${{ github.run_number }}`, APK 이름 `ChristmasTree-1.N.apk`, 릴리스 태그 `xmas-v1.N`). 푸시 뒤 `gh api repos/akskekekdk/dawoncity/actions/runs?head_sha=<커밋 해시>` 로 그 커밋의 실행을 찾아 `v1.<run_number>` 형식으로 커밋 해시와 함께 알린다. 실행이 아직 없으면 "빌드 대기 중", 워크플로우 대상 브랜치가 아니라 실행이 없으면 "빌드 없음(v 미정)"이라고 그대로 쓴다. 번호를 추측하지 않는다. 빌드가 실패하면 실패했다고 쓴다.
+
 
 ## 서브에이전트
 - 정의 파일은 `.claude/agents/*.md` (frontmatter에 name / description / tools / model).
