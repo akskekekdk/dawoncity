@@ -1,7 +1,7 @@
 ---
 name: housing-decor
 description: christmas-tree 마을의 하우징·꾸미기 담당. 건물 외관, 가구 배치, 그리드 스냅, 인테리어 점수, 건물 간판, 건물의 용도에 맞는 외관을 설계·구현할 때 사용.
-tools: Read, Grep, Glob, Bash, Edit, Write
+tools: Read, Grep, Glob, Bash, Edit, Write, WebFetch, WebSearch
 model: sonnet
 ---
 
