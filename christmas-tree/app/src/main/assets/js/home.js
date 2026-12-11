@@ -138,17 +138,17 @@ function beamTick(room,G3b){ var na=G3b.night(); var m=room.shell&&room.shell.us
 
 /* ───────── 기본 배치 ───────── */
 var DEF_DY=[
- {t:'bed1',x:2.2,z:2.62,r:0,v:0},{t:'night',x:1.5,z:3.42,r:0,v:1},{t:'sconce',w:'B',s:1.3,y:1.6,v:0},
- {t:'ward2',x:-2.41,z:1.9,r:3,v:1},{t:'books',x:-1.3,z:3.47,r:0,v:1},
+ {t:'bed1',x:2.17,z:2.57,r:0,v:0},{t:'night',x:1.4,z:3.42,r:0,v:1},{t:'sconce',w:'B',s:1.3,y:1.6,v:0},
+ {t:'ward2',x:-2.39,z:1.9,r:3,v:1},{t:'books',x:-1.3,z:3.47,r:0,v:1},
  {t:'desk',x:2.4,z:-.3,r:1,v:1},{t:'chairW',x:1.7,z:-.3,r:3,v:0},
- {t:'rugR',x:-.3,z:.7,r:0,v:1},{t:'curt',w:'B',s:0,y:.35,v:1},{t:'frames',w:'B',s:2.2,y:1.5,v:0},{t:'clock',w:'W',s:-1.0,y:1.8,v:0},
+ {t:'rugR',x:-.3,z:.7,r:0,v:1},{t:'curt',w:'B',s:.1,y:.35,v:1},{t:'frames',w:'B',s:2.2,y:1.5,v:0},{t:'clock',w:'W',s:-1.0,y:1.8,v:0},
  {t:'monst',x:-2.3,z:-1.0,r:0,v:0},{t:'pend',x:-.3,z:.7,r:0,v:0},{t:'mirror',x:2.62,z:1.0,r:1,v:2},
  {t:'bean',x:-.7,z:-1.8,r:0,v:1},
  {t:'dhouse',x:-2.2,z:3.22,r:0,v:0},{t:'dcush',x:-1.7,z:1.9,r:0,v:0},{t:'dfood',x:-1.15,z:1.95,r:0,v:0},{t:'dwater',x:-.85,z:1.95,r:0,v:0},{t:'dtoy',x:-1.2,z:1.35,r:0,v:0}
 ];
 var DEF_SW=[
- {t:'bed2',x:-1.9,z:2.59,r:0,v:0},{t:'frames',w:'B',s:-1.9,y:1.4,v:1},{t:'lampT',x:-.85,z:3.3,r:0,v:2},
- {t:'pcdesk',x:1.5,z:3.29,r:0,v:1},{t:'chairO',x:1.5,z:2.4,r:2,v:0},{t:'acw',w:'B',s:1.5,y:2.1,v:0},{t:'monst',x:2.45,z:3.3,r:0,v:2},
+ {t:'bed2',x:-1.9,z:2.59,r:0,v:0},{t:'frames',w:'B',s:-1.9,y:1.4,v:1},{t:'lampT',x:-.8,z:3.3,r:0,v:2},
+ {t:'pcdesk',x:1.45,z:3.29,r:0,v:1},{t:'chairO',x:1.45,z:2.4,r:2,v:0},{t:'acw',w:'B',s:1.5,y:2.1,v:0},{t:'monst',x:2.42,z:3.3,r:0,v:2},
  {t:'ward3',x:-2.39,z:-2.2,r:3,v:2},{t:'pur',x:-2.55,z:-.9,r:3,v:1},{t:'curt',w:'W',s:.3,y:.35,v:2},
  {t:'tvstand',x:2.5,z:.5,r:1,v:2},{t:'tvwall',w:'E',s:.5,y:.95,v:0},{t:'sofa2',x:.5,z:.5,r:3,v:2},{t:'coffee',x:1.55,z:.5,r:0,v:2},{t:'rugS',x:1.0,z:.5,r:1,v:2},
  {t:'lampF',x:.2,z:-1.1,r:0,v:1},{t:'pend',x:1.0,z:.5,r:0,v:2},{t:'clock',w:'W',s:-1.0,y:1.7,v:1},{t:'vac',x:-.8,z:-.9,r:0,v:1}
