@@ -1,0 +1,688 @@
+[
+ {
+  "id": "clocktower",
+  "name": "시계탑",
+  "x": -3.9,
+  "z": 37.1,
+  "theme": "plaza"
+ },
+ {
+  "id": "bakery",
+  "name": "빵집",
+  "x": -7.7,
+  "z": 27.02,
+  "theme": "bread"
+ },
+ {
+  "id": "flower",
+  "name": "꽃집",
+  "x": -7.44,
+  "z": 30.58,
+  "theme": "flowers"
+ },
+ {
+  "id": "post",
+  "name": "우체국",
+  "x": -7.16,
+  "z": 34.03,
+  "theme": "mail"
+ },
+ {
+  "id": "pharmacy",
+  "name": "약국",
+  "x": -7.06,
+  "z": 37.52,
+  "theme": "herbs"
+ },
+ {
+  "id": "cafe",
+  "name": "카페",
+  "x": 6.79,
+  "z": 25.61,
+  "theme": "plaza cafe"
+ },
+ {
+  "id": "store",
+  "name": "잡화점",
+  "x": 7.06,
+  "z": 29.81,
+  "theme": "general"
+ },
+ {
+  "id": "gazebo",
+  "name": "정자",
+  "x": 4.4,
+  "z": 33.75,
+  "theme": "plaza"
+ },
+ {
+  "id": "home1",
+  "name": "민수네 집",
+  "x": -11.84,
+  "z": 26.65,
+  "theme": "home:painter"
+ },
+ {
+  "id": "home2",
+  "name": "서연네 집",
+  "x": -12.52,
+  "z": 32.33,
+  "theme": "home:musician"
+ },
+ {
+  "id": "home3",
+  "name": "지호네 집",
+  "x": -11.43,
+  "z": 38.66,
+  "theme": "home:gardener"
+ },
+ {
+  "id": "home4",
+  "name": "하은네 집",
+  "x": 11.5,
+  "z": 25.15,
+  "theme": "home:scientist"
+ },
+ {
+  "id": "lighthouse",
+  "name": "등대",
+  "x": 24.6,
+  "z": 1.85,
+  "theme": "sea"
+ },
+ {
+  "id": "fish",
+  "name": "생선가게",
+  "x": 22.56,
+  "z": 5.8,
+  "theme": "market"
+ },
+ {
+  "id": "crane",
+  "name": "항구 크레인",
+  "x": 24,
+  "z": 13,
+  "theme": "sea"
+ },
+ {
+  "id": "beachcafe",
+  "name": "해변카페",
+  "x": 24.21,
+  "z": 18.63,
+  "theme": "sea"
+ },
+ {
+  "id": "surfshop",
+  "name": "서핑숍",
+  "x": 23.47,
+  "z": 23.69,
+  "theme": "surf"
+ },
+ {
+  "id": "boathouse",
+  "name": "보트하우스",
+  "x": 24.53,
+  "z": -3.83,
+  "theme": "sea"
+ },
+ {
+  "id": "home5",
+  "name": "도윤네 집",
+  "x": 21.61,
+  "z": 0.27,
+  "theme": "home:bookworm"
+ },
+ {
+  "id": "home6",
+  "name": "수아네 집",
+  "x": 12.17,
+  "z": -4.26,
+  "theme": "home:gamer"
+ },
+ {
+  "id": "home7",
+  "name": "예준네 집",
+  "x": 15.56,
+  "z": -2.03,
+  "theme": "home:chef"
+ },
+ {
+  "id": "home8",
+  "name": "지우네 집",
+  "x": 12.28,
+  "z": 2.15,
+  "theme": "home:fisher"
+ },
+ {
+  "id": "home9",
+  "name": "시우네 집",
+  "x": 16.33,
+  "z": 4.75,
+  "theme": "home:sleepy"
+ },
+ {
+  "id": "home10",
+  "name": "나은네 집",
+  "x": 12.69,
+  "z": 7.92,
+  "theme": "home:collector"
+ },
+ {
+  "id": "home11",
+  "name": "현우네 집",
+  "x": 16.7,
+  "z": 9.76,
+  "theme": "home:tailor"
+ },
+ {
+  "id": "home12",
+  "name": "다인네 집",
+  "x": 11.9,
+  "z": 13.95,
+  "theme": "home:athlete"
+ },
+ {
+  "id": "home13",
+  "name": "준서네 집",
+  "x": 16.3,
+  "z": 14.94,
+  "theme": "home:painter"
+ },
+ {
+  "id": "home14",
+  "name": "유나네 집",
+  "x": 13.16,
+  "z": 19.5,
+  "theme": "home:musician"
+ },
+ {
+  "id": "home15",
+  "name": "건우네 집",
+  "x": 17.74,
+  "z": 20.45,
+  "theme": "home:gardener"
+ },
+ {
+  "id": "home16",
+  "name": "소율네 집",
+  "x": 15.53,
+  "z": 24.76,
+  "theme": "home:scientist"
+ },
+ {
+  "id": "farmhouse",
+  "name": "농가",
+  "x": -17.5,
+  "z": 6.96,
+  "theme": "farm"
+ },
+ {
+  "id": "barn",
+  "name": "헛간",
+  "x": -24.5,
+  "z": 4.78,
+  "theme": "farm"
+ },
+ {
+  "id": "silo",
+  "name": "사일로",
+  "x": -28.4,
+  "z": 4.11,
+  "theme": "farm"
+ },
+ {
+  "id": "windmill",
+  "name": "풍차",
+  "x": -30.2,
+  "z": 13.4,
+  "theme": "farm"
+ },
+ {
+  "id": "watertower",
+  "name": "급수탑",
+  "x": -31.6,
+  "z": 2.09,
+  "theme": "farm"
+ },
+ {
+  "id": "greenhouse",
+  "name": "온실",
+  "x": -15.2,
+  "z": 16.79,
+  "theme": "farm"
+ },
+ {
+  "id": "coop",
+  "name": "닭장",
+  "x": -19.8,
+  "z": 15.67,
+  "theme": "farm"
+ },
+ {
+  "id": "stable",
+  "name": "마구간",
+  "x": -23.8,
+  "z": 16.75,
+  "theme": "farm"
+ },
+ {
+  "id": "farmstand",
+  "name": "농산물 가판대",
+  "x": -12.8,
+  "z": 21.05,
+  "theme": "farm"
+ },
+ {
+  "id": "home17",
+  "name": "은우네 집",
+  "x": -12.78,
+  "z": 27.04,
+  "theme": "home:bookworm"
+ },
+ {
+  "id": "home18",
+  "name": "채원네 집",
+  "x": -16.58,
+  "z": 30.02,
+  "theme": "home:gamer"
+ },
+ {
+  "id": "home19",
+  "name": "서진네 집",
+  "x": -20.63,
+  "z": 26.89,
+  "theme": "home:chef"
+ },
+ {
+  "id": "home20",
+  "name": "가온네 집",
+  "x": -25.03,
+  "z": 30.17,
+  "theme": "home:fisher"
+ },
+ {
+  "id": "home21",
+  "name": "태양네 집",
+  "x": -29.26,
+  "z": 26.29,
+  "theme": "home:sleepy"
+ },
+ {
+  "id": "home22",
+  "name": "보라네 집",
+  "x": -13.48,
+  "z": 35.73,
+  "theme": "home:collector"
+ },
+ {
+  "id": "home23",
+  "name": "우진네 집",
+  "x": -19.69,
+  "z": 35.49,
+  "theme": "home:tailor"
+ },
+ {
+  "id": "home24",
+  "name": "미래네 집",
+  "x": -25.64,
+  "z": 36.55,
+  "theme": "home:athlete"
+ },
+ {
+  "id": "school",
+  "name": "학교",
+  "x": -26,
+  "z": 45.2,
+  "theme": "school"
+ },
+ {
+  "id": "townhall",
+  "name": "시청",
+  "x": -18.6,
+  "z": 45.64,
+  "theme": "civic"
+ },
+ {
+  "id": "church",
+  "name": "교회",
+  "x": -22.4,
+  "z": 56.16,
+  "theme": "church"
+ },
+ {
+  "id": "library",
+  "name": "도서관",
+  "x": -30.33,
+  "z": 54.97,
+  "theme": "books"
+ },
+ {
+  "id": "observatory",
+  "name": "천문대",
+  "x": -28.6,
+  "z": 67.75,
+  "theme": "sky"
+ },
+ {
+  "id": "manor",
+  "name": "저택",
+  "x": -20.6,
+  "z": 68.36,
+  "theme": "hill"
+ },
+ {
+  "id": "cabin1",
+  "name": "통나무집 1",
+  "x": -32.45,
+  "z": 49.35,
+  "theme": "cabin"
+ },
+ {
+  "id": "home25",
+  "name": "한결네 집",
+  "x": -16.83,
+  "z": 53.86,
+  "theme": "home:painter"
+ },
+ {
+  "id": "home26",
+  "name": "다솜네 집",
+  "x": -26.38,
+  "z": 52.16,
+  "theme": "home:musician"
+ },
+ {
+  "id": "home27",
+  "name": "이안네 집",
+  "x": -25.61,
+  "z": 62.97,
+  "theme": "home:gardener"
+ },
+ {
+  "id": "home28",
+  "name": "새봄네 집",
+  "x": -17.96,
+  "z": 62.89,
+  "theme": "home:scientist"
+ },
+ {
+  "id": "home29",
+  "name": "민재네 집",
+  "x": -31.63,
+  "z": 63.27,
+  "theme": "home:bookworm"
+ },
+ {
+  "id": "teahouse",
+  "name": "찻집",
+  "x": 17.51,
+  "z": 50.74,
+  "theme": "hill"
+ },
+ {
+  "id": "pagoda",
+  "name": "오층탑",
+  "x": 12.6,
+  "z": 57.43,
+  "theme": "hill"
+ },
+ {
+  "id": "cabin2",
+  "name": "통나무집 2",
+  "x": 23.38,
+  "z": 65.33,
+  "theme": "cabin"
+ },
+ {
+  "id": "cabin3",
+  "name": "통나무집 3",
+  "x": 29.2,
+  "z": 62.18,
+  "theme": "cabin"
+ },
+ {
+  "id": "cabin4",
+  "name": "통나무집 4",
+  "x": 18.2,
+  "z": 62.37,
+  "theme": "cabin"
+ },
+ {
+  "id": "cabin5",
+  "name": "통나무집 5",
+  "x": 30.82,
+  "z": 69.23,
+  "theme": "cabin"
+ },
+ {
+  "id": "cabin6",
+  "name": "통나무집 6",
+  "x": 15.22,
+  "z": 69.43,
+  "theme": "cabin"
+ },
+ {
+  "id": "inn",
+  "name": "여관",
+  "x": 23.1,
+  "z": 44.15,
+  "theme": "inn"
+ },
+ {
+  "id": "home30",
+  "name": "아린네 집",
+  "x": 12.85,
+  "z": 43.69,
+  "theme": "home:gamer"
+ },
+ {
+  "id": "home31",
+  "name": "시현네 집",
+  "x": 26.95,
+  "z": 45.68,
+  "theme": "home:chef"
+ },
+ {
+  "id": "home32",
+  "name": "초롱네 집",
+  "x": 31.4,
+  "z": 49.89,
+  "theme": "home:fisher"
+ },
+ {
+  "id": "home33",
+  "name": "주원네 집",
+  "x": 10.21,
+  "z": 49.68,
+  "theme": "home:sleepy"
+ },
+ {
+  "id": "home34",
+  "name": "하늘네 집",
+  "x": 20.59,
+  "z": 57.82,
+  "theme": "home:collector"
+ },
+ {
+  "id": "home35",
+  "name": "영재네 집",
+  "x": 27.33,
+  "z": 59.08,
+  "theme": "home:tailor"
+ },
+ {
+  "id": "xmas",
+  "name": "크리스마스",
+  "x": -2.6,
+  "z": 6.31,
+  "theme": "xmas"
+ },
+ {
+  "id": "photo",
+  "name": "사진관",
+  "x": -0.86,
+  "z": 6.42,
+  "theme": "photo"
+ },
+ {
+  "id": "jai",
+  "name": "집",
+  "x": 0.86,
+  "z": 6.49,
+  "theme": "home"
+ },
+ {
+  "id": "letter",
+  "name": "편지집",
+  "x": 2.6,
+  "z": 6.47,
+  "theme": "letter"
+ },
+ {
+  "id": "info",
+  "name": "안내소",
+  "x": -5.6,
+  "z": 11.39,
+  "theme": "info"
+ },
+ {
+  "id": "museum",
+  "name": "박물관",
+  "x": 5.6,
+  "z": 11.75,
+  "theme": "museum"
+ },
+ {
+  "id": "tailor",
+  "name": "재봉소",
+  "x": -4.78,
+  "z": 4.15,
+  "theme": "tailor"
+ },
+ {
+  "id": "corecafe",
+  "name": "카페",
+  "x": 4.1,
+  "z": 4.17,
+  "theme": "cafe"
+ },
+ {
+  "id": "camp",
+  "name": "캠핑",
+  "x": 7.7,
+  "z": 7.3,
+  "theme": "camp"
+ },
+ {
+  "id": "nightmarket",
+  "name": "대만 야시장",
+  "x": 19,
+  "z": 123.45,
+  "theme": "nightmarket"
+ },
+ {
+  "id": "nm_hall",
+  "name": "야시장 먹거리 2호관",
+  "x": 9.6,
+  "z": 89.5,
+  "theme": "landmark"
+ },
+ {
+  "id": "skkustation",
+  "name": "성균관대역 (1호선)",
+  "x": -19,
+  "z": 88.95,
+  "theme": "station"
+ },
+ {
+  "id": "skku",
+  "name": "성균관대 600주년기념관",
+  "x": -12.5,
+  "z": 112.45,
+  "theme": "campus"
+ },
+ {
+  "id": "studentunion",
+  "name": "성균관대 학생회관",
+  "x": -29.5,
+  "z": 113.4,
+  "theme": "landmark"
+ },
+ {
+  "id": "skkuhall",
+  "name": "성균관대 본관",
+  "x": -21,
+  "z": 132.75,
+  "theme": "campus"
+ },
+ {
+  "id": "hanok",
+  "name": "명륜당 (한옥 강당)",
+  "x": -30.6,
+  "z": 125.5,
+  "theme": "landmark"
+ },
+ {
+  "id": "dongtan",
+  "name": "동탄역 (SRT·GTX-A·KTX)",
+  "x": -6,
+  "z": 150.45,
+  "theme": "station"
+ },
+ {
+  "id": "busstop",
+  "name": "버스 정류장 1",
+  "x": 3.5,
+  "z": 145.3,
+  "theme": "landmark"
+ },
+ {
+  "id": "busstop2",
+  "name": "버스 정류장 2 (광역)",
+  "x": 8,
+  "z": 145.3,
+  "theme": "landmark"
+ },
+ {
+  "id": "cjpark",
+  "name": "CJ 블로썸파크",
+  "x": 24,
+  "z": 155.45,
+  "theme": "campus"
+ },
+ {
+  "id": "cjtower",
+  "name": "CJ 타워",
+  "x": 12.6,
+  "z": 149.85,
+  "theme": "landmark"
+ },
+ {
+  "id": "cgv",
+  "name": "CGV 영화관",
+  "x": 31,
+  "z": 139.2,
+  "theme": "landmark"
+ },
+ {
+  "id": "oliveyoung",
+  "name": "올리브영",
+  "x": 31.2,
+  "z": 149.6,
+  "theme": "landmark"
+ },
+ {
+  "id": "tlj",
+  "name": "뚜레쥬르",
+  "x": 17.5,
+  "z": 139.6,
+  "theme": "landmark"
+ },
+ {
+  "id": "cjcafe",
+  "name": "CJ 블로썸 카페",
+  "x": 16.4,
+  "z": 144.9,
+  "theme": "landmark"
+ }
+]
