@@ -12,6 +12,7 @@
     ['아기자기한 마을 위예요 🏘️',function(x,z){return Math.abs(x)<30&&z<80;}]
   ];
   var TOWNB={minX:-66,maxX:66,minZ:-14,maxZ:336};
+  function tb(){ try{ var t=G3.state().TOWN; if(t&&t.maxX>TOWNB.maxX) return {minX:t.minX+6,maxX:t.maxX-6,minZ:t.minZ+6,maxZ:t.maxZ-6}; }catch(e){} return TOWNB; }   // 새 월드 경계(예전엔 ±66m 에 보이지 않는 벽)
   function toast(t){ try{ if(window.showToast) showToast(t); }catch(e){} }
   BAL.seats=function(P,M3,D3){ var y=BAL.alt+0.42+Math.sin(BAL._t*1.7)*0.04; P.seat={x:BAL.x+0.28,y:y,z:BAL.z}; M3.seat={x:BAL.x-0.28,y:y,z:BAL.z}; D3.seat={x:BAL.x,y:y+0.1,z:BAL.z-0.34}; P.px=BAL.x; P.pz=BAL.z; M3.px=BAL.x-0.28; M3.pz=BAL.z; D3.px=BAL.x; D3.pz=BAL.z-0.34; };
   BAL.board=function(P,M3,D3){ if(BAL.riding) return; BAL.riding=true; BAL.landing=false; BAL.x=BAL.pad.x; BAL.z=BAL.pad.z; BAL.alt=0; BAL.vx=BAL.vz=0; BAL.seen={}; P.vx=P.vz=0; P.moving=M3.moving=D3.moving=false; BAL.seats(P,M3,D3); toast('🎈 열기구가 떠올라요! 조이스틱으로 날아다녀요'); };
@@ -26,7 +27,7 @@
     else { if(mag>.1){ tvx=-joy.dx*SP*Math.min(1,mag*1.1); tvz=-joy.dy*SP*Math.min(1,mag*1.1); }
       var target=26; BAL.alt+=Math.max(-3*dt,Math.min(3*dt,target-BAL.alt)); }
     var k=Math.min(1,dt*1.6); BAL.vx+=(tvx-BAL.vx)*k; BAL.vz+=(tvz-BAL.vz)*k;
-    BAL.x=Math.max(TOWNB.minX,Math.min(TOWNB.maxX,BAL.x+BAL.vx*dt)); BAL.z=Math.max(TOWNB.minZ,Math.min(TOWNB.maxZ,BAL.z+BAL.vz*dt));
+    var TB=tb(); BAL.x=Math.max(TB.minX,Math.min(TB.maxX,BAL.x+BAL.vx*dt)); BAL.z=Math.max(TB.minZ,Math.min(TB.maxZ,BAL.z+BAL.vz*dt));
     window.CAM_Y=BAL.alt; BAL.seats(P,M3,D3); P.vx=BAL.vx; P.vz=BAL.vz; P.moving=false; P.dir=BAL.vx>.3?-1:(BAL.vx<-.3?1:P.dir);
     if(BAL.alt>12&&!BAL.landing){ for(var i=0;i<REGIONS.length;i++){ if(!BAL.seen[i]&&REGIONS[i][1](BAL.x,BAL.z)){ BAL.seen[i]=1; toast(REGIONS[i][0]); break; } } }
   };

@@ -10,7 +10,17 @@ function st(){ return G3.state(); }
 var HUBX=0, HUBZ=40;
 function anchor(k,n,rad){ var a=k/n*PI*2+0.6; return [HUBX+Math.cos(a)*rad, HUBZ+Math.sin(a)*rad]; }
 /* 공용 충돌 반응: 부딪히면 속도를 줄이고 경고·소리·불꽃 */
-function bumpReact(S,o,r){ var now=ACT._t; if(!o.hit) return false; if(!S._bt||now-S._bt>1.3){ S._bt=now; ACT.sfx('bump'); ACT.warn('⚠ 부딪혔어요! 건물·산은 통과할 수 없어요'); ACT.burst(S.x,S.y+0.5,S.z,6,[1,0.8,0.4],2); } if(S.speed!=null) S.speed*=0.6; if(S.vx!=null){ S.vx*=0.4; S.vz*=0.4; } return true; }
+function bumpReact(S,o,r){ var now=ACT._t; if(!o.hit) return false; if(!S._bt||now-S._bt>1.3){ S._bt=now; ACT.sfx('bump'); ACT.warn('⚠ 부딪혔어요! 건물·산은 통과할 수 없어요'); ACT.burst(S.x,S.y+0.5,S.z,6,[1,0.8,0.4],2); if(S.speed!=null) S.speed*=0.7; if(S.vx!=null){ S.vx*=0.5; S.vz*=0.5; } } return true; }   // 감속은 부딪힌 순간 한 번만(매 프레임 깎으면 벽에 붙어 멈춰 버림)
+/* 활공기: 벽에 닿으면 멈추지 않고 벽을 따라 비껴 나가도록 진행 방향을 돌린다 */
+function deflect(S,o,dt){ if(!o.hit||o.floor) return; var hx=o.hx||0, hz=o.hz||0, hl=Math.hypot(hx,hz); var fx=Math.sin(S.h), fz=Math.cos(S.h), th;
+  if(hl>1e-4){ var nx=hx/hl, nz=hz/hl, d=fx*nx+fz*nz, tx=fx-nx*d, tz=fz-nz*d, tl=Math.hypot(tx,tz); if(tl<0.25){ var side=(S._ds||(S._ds=(Math.sin(S.x*0.37+S.z*0.53)>0?1:-1))); tx=-nz*side; tz=nx*side; tl=1; } th=Math.atan2(tx/tl,tz/tl); }
+  else th=S.h+0.8; S.h=wrap(S.h+clamp(wrap(th-S.h),-2.2*dt,2.2*dt)); }
+/* 정지에 갇힘 감지: 가려는 속도(ix,iz) 대비 실제 이동(ox,oz)이 거의 없는 상태가 1.6초 이어지면 자동 탈출.
+ *  이미 장애물 안이면 가장 가까운 빈 자리로 살짝 옮기고, 벽에 막힌 것이면 climb() 로 고도를 올려 넘어가게 한다. */
+function stuckWatch(S,dt,ix,iz,ox,oz,r,hb,floor,climb){ var want=Math.hypot(ix,iz)*dt, got=Math.hypot(ox,oz);
+  if(floor||want<0.02||got>=want*0.25){ S._stk=Math.max(0,(S._stk||0)-dt*2); return false; } S._stk=(S._stk||0)+dt; if(S._stk<1.6) return false; S._stk=0;
+  var e=AC.unstick(S.x,S.y,S.z,r,hb); if(e){ S.x=e.x; S.y=e.y; S.z=e.z; ACT.toast('🌬️ 바람이 살짝 밀어줬어요'); ACT.burst(S.x,S.y+0.5,S.z,6,[0.9,0.95,1],2); return true; }
+  if(climb){ climb(); ACT.toast('🌬️ 위로 올라 넘어가요'); } return false; }
 /* 진행 방향 앞 장애물 미리 경고 */
 function aheadWarn(S,dx,dz,r,hb,dist){ var L=Math.hypot(dx,dz); if(L<0.1) return; var t=S._wt||0; if(ACT._t-t<0.5) return; S._wt=ACT._t; var d=dist||10, nx=S.x+dx/L*d, nz=S.z+dz/L*d; if(AC.top(nx,nz,r)>S.y-hb){ ACT.warn('⚠ 앞에 장애물이 있어요!',0.8); ACT.sfx('warn'); } }
 function dirFromJoy(joy){ var mag=joy.active?Math.hypot(joy.dx,joy.dy):0; return {mag:mag,dx:mag>0.1?-joy.dx:0,dz:mag>0.1?-joy.dy:0}; }
@@ -37,6 +47,7 @@ var balDef=ACT.define({id:'balloon',emoji:'🎈',name:'열기구 하늘 여행',
     var k=Math.min(1,dt*1.6); BS.vx+=(tvx-BS.vx)*k; BS.vz+=(tvz-BS.vz)*k;
     var ny=BS.y+clamp(BS.tgt-BS.y,-3.2*dt,3.4*dt), nx=BS.x+BS.vx*dt, nz=BS.z+BS.vz*dt, b=inBounds(nx,nz,6); nx=b.x; nz=b.z;
     var o=AC.slide(BS,nx,ny,nz,BR,BHB); if(o.hit){ bumpReact(BS,o); BS.stuck+=dt; } else BS.stuck=Math.max(0,BS.stuck-dt*2);
+    if(stuckWatch(BS,dt,tvx,tvz,o.x-BS.x,o.z-BS.z,BR,BHB,o.floor,function(){ BS.tgt=clamp(BS.y+9,gP+7,170); })){ o.x=BS.x; o.y=BS.y; o.z=BS.z; }
     var mvd=Math.hypot(o.x-BS.x,o.z-BS.z)/Math.max(dt,1e-4); BS.x=o.x; BS.y=o.y; BS.z=o.z; if(BS.landing&&mvd<0.4) BS.stuck+=dt;
     BS.vx=(o.x===nx)?BS.vx:BS.vx*0.3; BS.vz=(o.z===nz)?BS.vz:BS.vz*0.3;
     if(!BS.landing&&j.mag>0.1) aheadWarn(BS,BS.vx,BS.vz,BR,BHB,9);
@@ -101,7 +112,8 @@ ACT.define({id:'paraglide',emoji:'🪂',name:'패러글라이딩',kind:'air',btn
       var agl=S.y-gl, sink=1.15, lift=0; PG.therm.forEach(function(t){ var d=Math.hypot(S.x-t.x,S.z-t.z); if(d<9&&S.y<PG.y0+22){ lift=Math.max(lift,(1-d/9)*5.2); if(!t.got&&d<6){ t.got=true; S.th++; ACT.sfx('ding'); ACT.toast('☀️ 상승기류! 빙글빙글 돌며 높이를 벌어요'); } } });
       var flare=agl<3.2?clamp(1-agl/3.2,0,1):0, bsp=9, bsk=sink; if(PG.ad.dir>0){ bsp=6.5; bsk=0.85; } else if(PG.ad.dir<0){ bsp=8.4; bsk=3.1; } S.speed+=((bsp-flare*4)-S.speed)*Math.min(1,dt*2.5); S.sink+=((bsk*(1-flare*0.8)-lift)-S.sink)*Math.min(1,dt*3);
       nx=S.x+Math.sin(S.h)*S.speed*dt; nz=S.z+Math.cos(S.h)*S.speed*dt; ny=S.y-S.sink*dt; var b=inBounds(nx,nz,8); nx=b.x; nz=b.z; }
-    var o=AC.slide(S,nx,ny,nz,1.2,0.35); if(o.hit&&!o.floor){ bumpReact(S,o); S.speed*=0.8; }
+    var o=AC.slide(S,nx,ny,nz,1.2,0.35); if(o.hit&&!o.floor){ bumpReact(S,o); deflect(S,o,dt); }
+    if(S.run>=3&&stuckWatch(S,dt,Math.sin(S.h)*S.speed,Math.cos(S.h)*S.speed,o.x-S.x,o.z-S.z,1.2,0.35,o.floor,function(){ S.h=wrap(S.h+1.0); })){ o.x=S.x; o.y=S.y; o.z=S.z; }
     S.x=o.x; S.y=o.y; S.z=o.z; var dxm=Math.sin(S.h)*S.speed, dzm=Math.cos(S.h)*S.speed; ACT.vx=dxm; ACT.vz=dzm; S.vx=dxm; S.vz=dzm;
     if(S.run>=3&&j.mag>0.1) aheadWarn(S,dxm,dzm,1.2,0.35,12);
     // 모델·좌석
@@ -155,7 +167,8 @@ ACT.define({id:'hangglide',emoji:'🪁',name:'행글라이더 링 레이스',kin
     else { if(j.mag>0.12){ var hd=Math.atan2(j.dx,j.dz), dh=wrap(hd-S.h); S.h=wrap(S.h+clamp(dh,-1.5*dt,1.5*dt)); S.roll+=(clamp(dh,-0.7,0.7)-S.roll)*Math.min(1,dt*4); } else S.roll+=(0-S.roll)*Math.min(1,dt*3);
       var want=HG.ad.dir<0?1:(HG.ad.dir>0?-1:0); S.pitch+=(want-S.pitch)*Math.min(1,dt*2.5); var spd=14+S.pitch*8, sink=1.1+S.pitch*2.6; S.speed+=(spd-S.speed)*Math.min(1,dt*1.8);
       nx=S.x+Math.sin(S.h)*S.speed*dt; nz=S.z+Math.cos(S.h)*S.speed*dt; ny=S.y-sink*dt; var b=inBounds(nx,nz,8); nx=b.x; nz=b.z; }
-    var o=AC.slide(S,nx,ny,nz,1.6,0.6); if(o.hit&&!o.floor){ bumpReact(S,o); } S.x=o.x; S.y=o.y; S.z=o.z; var dxm=Math.sin(S.h)*S.speed, dzm=Math.cos(S.h)*S.speed; ACT.vx=dxm; ACT.vz=dzm;
+    var o=AC.slide(S,nx,ny,nz,1.6,0.6); if(o.hit&&!o.floor){ bumpReact(S,o); deflect(S,o,dt); }
+    if(S.run>=3.2&&stuckWatch(S,dt,Math.sin(S.h)*S.speed,Math.cos(S.h)*S.speed,o.x-S.x,o.z-S.z,1.6,0.6,o.floor,function(){ S.h=wrap(S.h+1.0); })){ o.x=S.x; o.y=S.y; o.z=S.z; } S.x=o.x; S.y=o.y; S.z=o.z; var dxm=Math.sin(S.h)*S.speed, dzm=Math.cos(S.h)*S.speed; ACT.vx=dxm; ACT.vz=dzm;
     var m=HG.model; m.position.set(S.x,S.y+0.6,S.z); m.rotation.set(-S.pitch*0.35,S.h,-S.roll*0.6,'YXZ'); ACT.seat(P,M3,D3,S.x,S.y-0.3,S.z,S.h,[[0.2,0,0.1],[-0.2,0,0.1],[0,0,-0.5]]); ACT.camY(S.y,P); P.dir=dxm>0.3?-1:(dxm<-0.3?1:P.dir);
     ACT.loop('wind',0.25+S.speed/22,S.speed/20);
     // 고리 판정
@@ -192,6 +205,7 @@ ACT.define({id:'heli',emoji:'🚁',name:'헬리콥터 하늘 관광',kind:'air',
     else { if(j.mag>0.1){ tvx=j.dx*SPD*Math.min(1,j.mag*1.1); tvz=j.dz*SPD*Math.min(1,j.mag*1.1); } if(HC.ad.dir){ HC.tgtY=clamp(S.y+HC.ad.dir*8,gP+4,130); HC.lift=false; } else if(HC.lift&&S.y>HC.site.gh+22) HC.lift=false; }
     var k=Math.min(1,dt*1.5); S.vx+=(tvx-S.vx)*k; S.vz+=(tvz-S.vz)*k; var vyT=clamp((HC.tgtY-S.y)*1.4,-6.5,7); if(!HC.landing&&!HC.ad.dir&&!HC.lift) vyT=0; S.vy+=(vyT-S.vy)*Math.min(1,dt*3);
     var nx=S.x+S.vx*dt, nz=S.z+S.vz*dt, ny=S.y+S.vy*dt, b=inBounds(nx,nz,6); nx=b.x; nz=b.z; var o=AC.slide(S,nx,ny,nz,2.3,0.35);
+    if(stuckWatch(S,dt,tvx,tvz,o.x-S.x,o.z-S.z,2.3,0.35,o.floor,function(){ HC.lift=true; HC.tgtY=clamp(S.y+10,gP+4,130); })){ o.x=S.x; o.y=S.y; o.z=S.z; }
     if(o.hit&&!o.floor){ bumpReact(S,o); S.stuck+=dt; } else S.stuck=Math.max(0,S.stuck-dt); var mv=Math.hypot(o.x-S.x,o.z-S.z)/Math.max(dt,1e-4); if(HC.landing&&mv<0.4) S.stuck+=dt; S.x=o.x; S.y=o.y; S.z=o.z; if(o.x!==nx) S.vx*=0.3; if(o.z!==nz) S.vz*=0.3; if(o.floor&&S.vy<0) S.vy=0;
     var sp2=Math.hypot(S.vx,S.vz); if(sp2>1.5) S.h+=wrap(Math.atan2(S.vx,S.vz)-S.h)*Math.min(1,dt*2.2); S.tilt+=(clamp(sp2/SPD,0,1)*0.25-S.tilt)*Math.min(1,dt*3); ACT.vx=S.vx; ACT.vz=S.vz;
     var m=HC.model; m.position.set(S.x,S.y,S.z); m.rotation.set(S.tilt,S.h,0,'YXZ'); HC.rotor.rotation.y+=dt*30; m.userData.tr.rotation.x+=dt*40;

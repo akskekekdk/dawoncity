@@ -13,8 +13,8 @@
 (function(){
 'use strict';
 if(!window.THREE||!window.G3||!window.COL) return;
-var T=window.THREE, COL=window.COL, CELL=2, A=window.ACTCOL={ready:false,sites:[],water:null};
-var Hh=null, X0=0, Z0=0, NX=0, NZ=0, TW=null, scanMs=0;
+var T=window.THREE, COL=window.COL, CELL=1, A=window.ACTCOL={ready:false,sites:[],water:null};
+var Hh=null, FLo=null, FHi=null, OWN=null, OWNL=null, curOwn=0, X0=0, Z0=0, NX=0, NZ=0, TW=null, scanMs=0;
 function gh(x,z){ return window.GH?window.GH(x,z):0; }
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 function town(){ if(!TW){ try{ TW=G3.state().TOWN; }catch(e){} } return TW||{minX:-70,maxX:70,minZ:-16,maxZ:340}; }
@@ -25,57 +25,87 @@ A.inTown=function(x,z,m){ var t=town(); m=m||0; return x>t.minX+m&&x<t.maxX-m&&z
 function fillRect(x0,x1,z0,z1,top){
   var i0=Math.floor((x0-X0)/CELL), i1=Math.floor((x1-X0)/CELL), j0=Math.floor((z0-Z0)/CELL), j1=Math.floor((z1-Z0)/CELL);
   if(i1<0||j1<0||i0>=NX||j0>=NZ) return; if(i0<0) i0=0; if(j0<0) j0=0; if(i1>=NX) i1=NX-1; if(j1>=NZ) j1=NZ-1;
-  for(var j=j0;j<=j1;j++){ var row=j*NX; for(var i=i0;i<=i1;i++){ if(Hh[row+i]<top) Hh[row+i]=top; } }
+  for(var j=j0;j<=j1;j++){ var row=j*NX; for(var i=i0;i<=i1;i++){ if(Hh[row+i]<top){ Hh[row+i]=top; if(OWN) OWN[row+i]=curOwn; } } }
 }
-function fillPt(x,z,top){ var i=Math.floor((x-X0)/CELL), j=Math.floor((z-Z0)/CELL); if(i<0||j<0||i>=NX||j>=NZ) return; var k=j*NX+i; if(Hh[k]<top) Hh[k]=top; }
+var FLOAT_MIN=10, curLo=0;   // 지면에서 이만큼 떠 있는 부분(공중 구조물·비행선)은 기둥으로 굽지 않고 [아래,위] 구간으로 따로 기록 → 그 밑으로는 지나갈 수 있다
+function fillFloat(x0,x1,z0,z1,lo,hi){ if(!FLo){ FLo=new Float32Array(NX*NZ).fill(1e9); FHi=new Float32Array(NX*NZ); }
+  var i0=Math.floor((x0-X0)/CELL), i1=Math.floor((x1-X0)/CELL), j0=Math.floor((z0-Z0)/CELL), j1=Math.floor((z1-Z0)/CELL);
+  if(i1<0||j1<0||i0>=NX||j0>=NZ) return; if(i0<0) i0=0; if(j0<0) j0=0; if(i1>=NX) i1=NX-1; if(j1>=NZ) j1=NZ-1;
+  for(var j=j0;j<=j1;j++){ var row=j*NX; for(var i=i0;i<=i1;i++){ if(FLo[row+i]>lo) FLo[row+i]=lo; if(FHi[row+i]<hi) FHi[row+i]=hi; } } }
+function fillPt(x,z,top){ var i=Math.floor((x-X0)/CELL), j=Math.floor((z-Z0)/CELL); if(i<0||j<0||i>=NX||j>=NZ) return; var k=j*NX+i; if(Hh[k]<top){ Hh[k]=top; if(OWN) OWN[k]=curOwn; } }
 function rasterTri(ax,ay,az,bx,by,bz,cx,cy,cz){
   var top=ay>by?(ay>cy?ay:cy):(by>cy?by:cy); if(top<3) return;
+  if(curLo>0){ var bot=ay<by?(ay<cy?ay:cy):(by<cy?by:cy); fillFloat(Math.min(ax,bx,cx),Math.max(ax,bx,cx),Math.min(az,bz,cz),Math.max(az,bz,cz),bot,top); return; }
   var mnx=Math.min(ax,bx,cx), mxx=Math.max(ax,bx,cx), mnz=Math.min(az,bz,cz), mxz=Math.max(az,bz,cz), ex=mxx-mnx, ez=mxz-mnz;
   if(ex<=CELL*1.2&&ez<=CELL*1.2){ fillRect(mnx,mxx,mnz,mxz,top); return; }
-  var N=Math.ceil(Math.max(ex,ez)/0.9); if(N>90) return; if(N<2) N=2;
+  var N=Math.ceil(Math.max(ex,ez)/(CELL*0.45)); if(N>200) return; if(N<2) N=2;
   for(var i=0;i<=N;i++){ var u=i/N; for(var j=0;j<=N-i;j++){ var v=j/N, w=1-u-v; fillPt(ax*w+bx*u+cx*v, az*w+bz*u+cz*v, ay*w+by*u+cy*v); } }
 }
-var SKIP=/^(sky|cloud|bird|weather|balloon|act_|aurora|firework|star|moon|rain|snow|sunray|godray)/i;
+var SKIP=/^(events2|sky|cloud|bird|weather|balloon|act_|aurora|firework|star|moon|rain|snow|sunray|godray)/i;
 function bake(scene){
   var t0=performance.now(), t=town(); X0=t.minX-20; Z0=t.minZ-20; NX=Math.ceil((t.maxX-t.minX+40)/CELL); NZ=Math.ceil((t.maxZ-t.minZ+40)/CELL);
-  Hh=new Float32Array(NX*NZ); scene.updateMatrixWorld(true);
+  Hh=new Float32Array(NX*NZ); FLo=FHi=null; if(A.trace){ OWN=new Int32Array(NX*NZ); OWNL=[null]; } else { OWN=null; OWNL=null; } scene.updateMatrixWorld(true);
   var m4=new T.Matrix4(), v=new T.Vector3(), bbw=new T.Box3(), cnt={small:0,big:0,inst:0};
   function corners(bb,m,out){ var xs=[bb.min.x,bb.max.x], ys=[bb.min.y,bb.max.y], zs=[bb.min.z,bb.max.z], mn=out.min.set(1e9,1e9,1e9), mx=out.max.set(-1e9,-1e9,-1e9);
     for(var a=0;a<2;a++) for(var b=0;b<2;b++) for(var c=0;c<2;c++){ v.set(xs[a],ys[b],zs[c]).applyMatrix4(m); mn.min(v); mx.max(v); } return out; }
+  var SMALL=2.5;   // 발자국이 이 이하(m)인 물체만 상자로 채우고, 그보다 크거나 길쭉한(대각선 벽·울타리·병합 메시) 것은 삼각형을 직접 래스터해 '빈 공간'을 막지 않는다
+  function bakeGeom(g,m,oneShot){
+    corners(g.boundingBox,m,bbw); if(bbw.max.y<3||bbw.min.y>80) return; var fw=bbw.max.x-bbw.min.x, fd=bbw.max.z-bbw.min.z; if(fw>=1600) return;
+    var fl=bbw.min.y-gh((bbw.min.x+bbw.max.x)/2,(bbw.min.z+bbw.max.z)/2)>FLOAT_MIN; curLo=fl?bbw.min.y:0;
+    if(fl&&fw<=SMALL&&fd<=SMALL){ fillFloat(bbw.min.x,bbw.max.x,bbw.min.z,bbw.max.z,bbw.min.y,bbw.max.y); cnt.small++; return; }
+    if(fw<=SMALL&&fd<=SMALL){ fillRect(bbw.min.x,bbw.max.x,bbw.min.z,bbw.max.z,bbw.max.y); cnt.small++; return; }
+    if(!oneShot&&(fw>40||fd>40)) return;
+    var P=g.attributes.position, I=g.index, n=I?I.count:P.count, me=m.elements, VX=new Float32Array(P.count*3); cnt.big++;
+    for(var k=0;k<P.count;k++){ var x=P.getX(k), y=P.getY(k), z=P.getZ(k); VX[k*3]=me[0]*x+me[4]*y+me[8]*z+me[12]; VX[k*3+1]=me[1]*x+me[5]*y+me[9]*z+me[13]; VX[k*3+2]=me[2]*x+me[6]*y+me[10]*z+me[14]; }
+    for(var f=0;f<n;f+=3){ var a=I?I.getX(f):f, b=I?I.getX(f+1):f+1, c=I?I.getX(f+2):f+2; rasterTri(VX[a*3],VX[a*3+1],VX[a*3+2],VX[b*3],VX[b*3+1],VX[b*3+2],VX[c*3],VX[c*3+1],VX[c*3+2]); } curLo=0; }
   function walk(o){
-    if(o.visible===false) return; if(o.name&&SKIP.test(o.name)) return;
+    if(o.visible===false) return; if(o.name&&SKIP.test(o.name)) return; if(o.userData&&o.userData.noCol) return;
     if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position){
+      if(OWN){ curOwn=OWNL.length; OWNL.push(o); }
       var mt=o.material; if(!(Array.isArray(mt)?false:(mt&&((mt.transparent&&mt.opacity<0.55)||mt.visible===false)))){
         var g=o.geometry; if(!g.boundingBox) g.computeBoundingBox();
-        if(o.isInstancedMesh){ var im=new T.Matrix4(); for(var q=0;q<o.count;q++){ o.getMatrixAt(q,im); m4.multiplyMatrices(o.matrixWorld,im); corners(g.boundingBox,m4,bbw); if(bbw.max.y<3||bbw.min.y>80||bbw.max.x-bbw.min.x>40) continue; fillRect(bbw.min.x,bbw.max.x,bbw.min.z,bbw.max.z,bbw.max.y); } cnt.inst++; }
-        else { corners(g.boundingBox,o.matrixWorld,bbw);
-          if(bbw.max.y>=3&&bbw.min.y<=80&&bbw.max.x-bbw.min.x<1600){
-            if(bbw.max.x-bbw.min.x<=40&&bbw.max.z-bbw.min.z<=40){ fillRect(bbw.min.x,bbw.max.x,bbw.min.z,bbw.max.z,bbw.max.y); cnt.small++; }
-            else { cnt.big++; var P=g.attributes.position, I=g.index, n=I?I.count:P.count, me=o.matrixWorld.elements, VX=new Float32Array(P.count*3);
-              for(var k=0;k<P.count;k++){ var x=P.getX(k), y=P.getY(k), z=P.getZ(k); VX[k*3]=me[0]*x+me[4]*y+me[8]*z+me[12]; VX[k*3+1]=me[1]*x+me[5]*y+me[9]*z+me[13]; VX[k*3+2]=me[2]*x+me[6]*y+me[10]*z+me[14]; }
-              for(var f=0;f<n;f+=3){ var a=I?I.getX(f):f, b=I?I.getX(f+1):f+1, c=I?I.getX(f+2):f+2; rasterTri(VX[a*3],VX[a*3+1],VX[a*3+2],VX[b*3],VX[b*3+1],VX[b*3+2],VX[c*3],VX[c*3+1],VX[c*3+2]); } } } } }
+        if(o.isInstancedMesh){ var im=new T.Matrix4(); for(var q=0;q<o.count;q++){ o.getMatrixAt(q,im); m4.multiplyMatrices(o.matrixWorld,im); bakeGeom(g,m4,false); } cnt.inst++; }
+        else bakeGeom(g,o.matrixWorld,true);
+      }
     }
     for(var i=0;i<o.children.length;i++) walk(o.children[i]);
   }
   walk(scene); scanMs=performance.now()-t0; A.scan={ms:Math.round(scanMs),small:cnt.small,big:cnt.big,inst:cnt.inst,cells:NX*NZ};
 }
+A.owner=function(x,z){ if(!OWN) return null; var i=Math.floor((x-X0)/CELL), j=Math.floor((z-Z0)/CELL); if(i<0||j<0||i>=NX||j>=NZ) return null; return OWNL[OWN[j*NX+i]]||null; };
+A.grid=function(){ return {H:Hh,x0:X0,z0:Z0,nx:NX,nz:NZ,c:CELL}; };
 A.ensure=function(){ if(A.ready) return true; try{ bake(G3.scene); A.ready=true; }catch(e){ console.warn('[ACTCOL] bake',e); Hh=Hh||new Float32Array(1); A.ready=!!Hh&&NX>0; } return A.ready; };
 A.rebake=function(){ A.ready=false; Hh=null; return A.ensure(); };
 function cellTop(x,z){ var i=Math.floor((x-X0)/CELL), j=Math.floor((z-Z0)/CELL); if(i<0||j<0||i>=NX||j>=NZ) return 0; return Hh[j*NX+i]; }
-A.top=function(x,z,r){ if(!A.ready) A.ensure(); r=r||0; var m=gh(x,z), i0=Math.floor((x-r-X0)/CELL), i1=Math.floor((x+r-X0)/CELL), j0=Math.floor((z-r-Z0)/CELL), j1=Math.floor((z+r-Z0)/CELL), r2=(r+CELL*0.7)*(r+CELL*0.7);
-  for(var j=j0;j<=j1;j++){ if(j<0||j>=NZ) continue; for(var i=i0;i<=i1;i++){ if(i<0||i>=NX) continue; var cx=X0+(i+.5)*CELL-x, cz=Z0+(j+.5)*CELL-z; if(cx*cx+cz*cz>r2) continue; var h=Hh[j*NX+i]; if(h>m) m=h; } }
+A.top=function(x,z,r){ if(!A.ready) A.ensure(); r=r||0; var m=gh(x,z), i0=Math.floor((x-r-X0)/CELL), i1=Math.floor((x+r-X0)/CELL), j0=Math.floor((z-r-Z0)/CELL), j1=Math.floor((z+r-Z0)/CELL), r2=(r+0.15)*(r+0.15);
+  for(var j=j0;j<=j1;j++){ if(j<0||j>=NZ) continue; var cz=Z0+j*CELL, dz=cz>z?cz-z:(cz+CELL<z?z-cz-CELL:0), dz2=dz*dz; for(var i=i0;i<=i1;i++){ if(i<0||i>=NX) continue; var cx=X0+i*CELL, dx=cx>x?cx-x:(cx+CELL<x?x-cx-CELL:0); if(dx*dx+dz2>r2) continue; var h=Hh[j*NX+i]; if(h>m) m=h; } }   // 셀 사각형과 원의 실제 최단거리(과대 팽창 방지)
   if(r>0){ var g1=gh(x+r,z), g2=gh(x-r,z), g3=gh(x,z+r), g4=gh(x,z-r); if(g1>m)m=g1; if(g2>m)m=g2; if(g3>m)m=g3; if(g4>m)m=g4; }
   return m; };
-A.blocked3=function(x,y,z,r,hb){ hb=hb==null?0.5:hb; var yb=y-hb; if(A.top(x,z,r)>yb) return true;
-  if(yb<3.6){ var q=COL.resolve(x,z,r*0.8); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.04) return true; } return false; };
+/* 공중에 떠 있는 구조물(비행선·공중 다리 등)과 부딪히는지: 탈것 몸통 [y-hb, y+up] 구간이 구조물 [lo,hi] 와 겹치면 true */
+A.floatHit=function(x,z,y,r,hb,up){ if(!FLo) return false; if(!A.ready) A.ensure(); var i0=Math.floor((x-r-X0)/CELL), i1=Math.floor((x+r-X0)/CELL), j0=Math.floor((z-r-Z0)/CELL), j1=Math.floor((z+r-Z0)/CELL), r2=(r+0.15)*(r+0.15), yb=y-hb, yt=y+(up==null?0.9:up);
+  for(var j=j0;j<=j1;j++){ if(j<0||j>=NZ) continue; var cz=Z0+j*CELL, dz=cz>z?cz-z:(cz+CELL<z?z-cz-CELL:0); for(var i=i0;i<=i1;i++){ if(i<0||i>=NX) continue; var k=j*NX+i; if(FHi[k]<=0) continue; var cx=X0+i*CELL, dx=cx>x?cx-x:(cx+CELL<x?x-cx-CELL:0); if(dx*dx+dz*dz>r2) continue; if(FLo[k]<yt&&FHi[k]>yb) return true; } }
+  return false; };
+function floatSpan(x,z,r){ var i0=Math.floor((x-r-X0)/CELL), i1=Math.floor((x+r-X0)/CELL), j0=Math.floor((z-r-Z0)/CELL), j1=Math.floor((z+r-Z0)/CELL), lo=1e9, hi=0;
+  for(var j=j0;j<=j1;j++){ if(j<0||j>=NZ) continue; for(var i=i0;i<=i1;i++){ if(i<0||i>=NX) continue; var k=j*NX+i; if(FHi[k]<=0) continue; if(FLo[k]<lo) lo=FLo[k]; if(FHi[k]>hi) hi=FHi[k]; } }
+  return hi>0?[lo,hi]:null; }
+A.blocked3=function(x,y,z,r,hb){ hb=hb==null?0.5:hb; var yb=y-hb; if(A.top(x,z,r)>yb) return true; if(FLo&&A.floatHit(x,z,y,r,hb)) return true;
+  if(yb-gh(x,z)<2.0&&yb<3.6){ var q=COL.resolve(x,z,r*0.8); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.04) return true; } return false; };   // 지면 바로 위(이착륙 구간)에서만 낮은 지상 고체를 본다 — 더 높은 곳에서 보이지 않는 원·상자 충돌에 걸리지 않게
 /* 이동 보정: 벽에서는 축별로 미끄러지고, 아래가 막히면 지붕·지면 위에서 멈춘다. */
 A.slide=function(o,nx,ny,nz,r,hb){ hb=hb==null?0.5:hb; var x=o.x, y=o.y, z=o.z, hit=false, floor=false, hx=0, hz=0;
   var fl=A.top(x,z,r)+hb+0.02; if(ny<fl){ ny=fl; floor=true; }      // 지금 서 있는 자리 아래로는 못 내려간다(지붕·지면 위에서 멈춤)
+  if(FLo&&A.floatHit(nx,nz,ny,r,hb)){ var sp=floatSpan(nx,nz,r);       // 공중 구조물: 위에서 내려오면 윗면에서, 밑에서 올라오면 밑면 아래에서 멈춘다(옆으로 파고들 때는 아래 벽 처리로)
+    if(sp){ if(o.y-hb>=sp[1]-0.05){ ny=sp[1]+hb+0.02; floor=true; } else if(o.y+0.9<=sp[0]+0.05){ ny=sp[0]-0.92; hit=true; } } }
   if(!A.blocked3(nx,ny,nz,r,hb)){ x=nx; z=nz; }                      // 이동할 자리의 장애물이 탈것 바닥보다 높으면 벽 → 올라타지 않고 막힘
   else if(!A.blocked3(nx,ny,z,r,hb)){ x=nx; hit=true; hz=nz-z; }
   else if(!A.blocked3(x,ny,nz,r,hb)){ z=nz; hit=true; hx=nx-x; }
   else { hit=true; hx=nx-x; hz=nz-z; }
   return {x:x,y:ny,z:z,hit:hit,floor:floor,hx:hx,hz:hz}; };
+/* 갇힘 탈출: 현재 자리에서 가장 가까운 빈 자리(같은 높이 고리 탐색 12m → 위로 30m). 이미 비어 있으면 null(= 벽에 막혔을 뿐) */
+A.unstick=function(x,y,z,r,hb){ if(!A.blocked3(x,y,z,r,hb)) return null; var best=null, bd=1e9;
+  for(var rad=1.5;rad<=14&&!best;rad+=1.5){ var n=Math.max(8,Math.round(rad*2.5)); for(var k=0;k<n;k++){ var a=k/n*6.2832, cx=x+Math.cos(a)*rad, cz=z+Math.sin(a)*rad; if(A.inTown(cx,cz,6)&&!A.blocked3(cx,y,cz,r,hb)){ best={x:cx,y:y,z:cz}; bd=rad; break; } } }
+  for(var dy=2;dy<=30;dy+=2){ if(dy>=bd) break; if(!A.blocked3(x,y+dy,z,r,hb)){ best={x:x,y:y+dy,z:z}; break; } }
+  if(!best){ for(var dy2=32;dy2<=90;dy2+=4){ if(!A.blocked3(x,y+dy2,z,r,hb)){ best={x:x,y:y+dy2,z:z}; break; } } }
+  return best; };
 A.maxTopAlong=function(x1,z1,x2,z2,r){ var L=Math.hypot(x2-x1,z2-z1), n=Math.max(1,Math.ceil(L/2)), m=0; for(var i=0;i<=n;i++){ var u=i/n, h=A.top(x1+(x2-x1)*u,z1+(z2-z1)*u,r||1); if(h>m) m=h; } return m; };
 A.bldHeight=function(b){ if(b._ah!=null) return b._ah; if(!A.ready) A.ensure(); var m=0, hw=b.hw||2, hd=b.hd||2; for(var x=b.x-hw;x<=b.x+hw+0.01;x+=CELL*0.8) for(var z=b.z-hd;z<=b.z+hd+0.01;z+=CELL*0.8){ var h=cellTop(x,z); if(h>m) m=h; }
   if(m<3) m=Math.max(3,(b.fl||b.floors||1)*3.2); b._ah=m; return m; };

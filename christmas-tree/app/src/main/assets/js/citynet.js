@@ -32,8 +32,8 @@ function polyOf(pts){ var out=[], i; for(i=0;i<pts.length-1;i++){ var A=pts[i], 
   // 중앙부 촘촘한 격자(아파트 단지 블록): 가는 골목 + 중간 도로
   (function(){ var xs=-140, j2=0, sd2=200; while(xs<=140){ sd2++; if(Math.abs(xs)>22){ var p5=[]; for(var a5=Z0;a5<=Z1;a5+=20) p5.push([xs+wiggle(a5,sd2,5),a5]); LINES.push({k:(j2%3===0)?KIND.L4:KIND.L2,P0:polyOf(p5),art:j2%3===0}); } xs+=34+rh(sd2)*10; j2++; }
     var zz=60; j2=0; while(zz<1040){ sd2++; var p6=[]; for(var a6=-150;a6<=150;a6+=20) p6.push([a6,zz+wiggle(a6,sd2,4)]); LINES.push({k:(j2%3===1)?KIND.L4:KIND.L2,P0:polyOf(p6),art:j2%3===1}); zz+=34+rh(sd2+70)*10; j2++; } })();
-  // 동쪽 신시가지(LAYOUT.annex) 대로망: 30m 필지 격자 옆을 지나는 남북·동서 4차선
-  if(window.LAYOUT&&LAYOUT.roadLines) LAYOUT.roadLines().forEach(function(l){ LINES.push({k:KIND[l.kind]||KIND.L4,P0:polyOf(l.pts),art:!!l.art}); });
+  // 동쪽 신시가지(LAYOUT.annex) 도로망: layout_net.js 가 설계한 곡선 대로·방사/원호 중로·순환로·골목
+  if(window.LAYOUT&&LAYOUT.roadLines) LAYOUT.roadLines().forEach(function(l){ LINES.push({k:KIND[l.kind]||KIND.L4,P0:polyOf(l.pts),art:!!l.art,cul:!!l.cul,net:1}); });
   // 순환로(링) — 호수·광장 둘레처럼
   for(i=0;i<5;i++){ var cx=-200+rh(i*7+2)*400, cz=60+rh(i*7+5)*940, R=45+rh(i*7+8)*60, ptsr=[], m=Math.round(R*2*Math.PI/18);
     for(var w=0;w<=m;w++){ var an=w/m*Math.PI*2, rr=R*(1+0.12*Math.sin(an*3+i)); ptsr.push([cx+Math.cos(an)*rr,cz+Math.sin(an)*rr]); }
@@ -193,7 +193,7 @@ G3.register('citynet',{ build:function(G){
       return null; }
     function smooth(path){ var P=path.map(function(q){ return q.slice(); }); for(var it=0;it<3;it++) for(var i=1;i<P.length-1;i++){ P[i]=[(P[i-1][0]+P[i][0]*2+P[i+1][0])/4,(P[i-1][1]+P[i][1]*2+P[i+1][1])/4]; } return P; }
     for(var round=0;round<3;round++){ rebuildHash(); var added=0, drop=[];
-      plans.forEach(function(pl,pi){ var P=pl.P; [0,P.length-1].forEach(function(ei){ var q=P[ei], q2=P[ei===0?Math.min(2,P.length-1):Math.max(0,P.length-3)]; var dx=q[0]-q2[0], dz=q[1]-q2[1], l=Math.hypot(dx,dz)||1; dx/=l; dz/=l;
+      plans.forEach(function(pl,pi){ var P=pl.P; if(pl.L.cul) return; [0,P.length-1].forEach(function(ei){ var q=P[ei], q2=P[ei===0?Math.min(2,P.length-1):Math.max(0,P.length-3)]; var dx=q[0]-q2[0], dz=q[1]-q2[1], l=Math.hypot(dx,dz)||1; dx/=l; dz/=l;
           if(nearRoad(q[0],q[1],pi,ei,P)) return; var edge=Math.abs(q[0])>278||q[1]<12||q[1]>1042; if(edge) return; for(var d=2;d<=14;d+=3) if(COL.inWater(q[0]+dx*d,q[1]+dz*d)) return;
           var path=astar(q[0],q[1],pi,ei); if(path&&path.length>=2){ var sm=smooth([q].concat(path.slice(1))); var dense=[]; for(var i=0;i<sm.length-1;i++){ var a=sm[i], b2=sm[i+1], n=Math.max(1,Math.round(Math.hypot(b2[0]-a[0],b2[1]-a[1])/3)); for(var k=0;k<n;k++){ var f=k/n; dense.push([a[0]+(b2[0]-a[0])*f,a[1]+(b2[1]-a[1])*f]); } } dense.push(sm[sm.length-1]); if(dense.length>=3){ plans.push({L:LC,P:dense}); added++; } }
           else if(P.length*3<100) drop.push(pi); }); });
@@ -201,7 +201,7 @@ G3.register('citynet',{ build:function(G){
       window.__cnHeal=(window.__cnHeal||[]); window.__cnHeal.push([round,added,drop.length]); if(!added&&!drop.length) break; }
     /* 서로 떨어진 도로망(성분)을 이어 붙이기: 작은 성분에서 다른 성분 쪽으로 A* */
     function comps(){ rebuildHash(); var n=plans.length, par=[]; for(var i=0;i<n;i++) par.push(i); function f(a){ while(par[a]!==a){ par[a]=par[par[a]]; a=par[a]; } return a; }
-      plans.forEach(function(pl,pi){ pl.P.forEach(function(q){ var cx=Math.floor(q[0]/HS2), cz=Math.floor(q[1]/HS2); for(var a=-1;a<=1;a++) for(var c=-1;c<=1;c++){ var l=H2[(cx+a)+','+(cz+c)]; if(!l) continue; for(var k=0;k<l.length;k++){ var o=l[k]; if(o[2]!==pi&&Math.hypot(q[0]-o[0],q[1]-o[1])<half(pl.L.k)+o[4]+1.5) par[f(pi)]=f(o[2]); } } }); });
+      plans.forEach(function(pl,pi){ pl.P.forEach(function(q){ var cx=Math.floor(q[0]/HS2), cz=Math.floor(q[1]/HS2); for(var a=-1;a<=1;a++) for(var c=-1;c<=1;c++){ var l=H2[(cx+a)+','+(cz+c)]; if(!l) continue; for(var k=0;k<l.length;k++){ var o=l[k]; if(o[2]!==pi&&Math.hypot(q[0]-o[0],q[1]-o[1])<half(pl.L.k)+o[4]+1.5&&!COL.inWater((q[0]+o[0])/2,(q[1]+o[1])/2)) par[f(pi)]=f(o[2]); } } }); });
       var id=plans.map(function(_,pi){ return f(pi); }), len={}; plans.forEach(function(pl,pi){ len[id[pi]]=(len[id[pi]]||0)+pl.P.length*3; }); return {id:id,len:len}; }
     function astar2(sx,sz,myComp,C){ var open=new Heap(), came={}, g={}, closed={}, N=0; function key(ix,iz){ return ix+','+iz; }
       var six=Math.round(sx/CELL), siz=Math.round(sz/CELL), sk=key(six,siz); g[sk]=0; open.push([0,six,siz]); came[sk]=null; var cache={}; function ok(ix,iz){ var k=key(ix,iz); if(cache[k]===undefined) cache[k]=pass(ix*CELL,iz*CELL); return cache[k]; }

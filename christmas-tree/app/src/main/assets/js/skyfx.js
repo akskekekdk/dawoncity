@@ -8,6 +8,12 @@
 'use strict';
 if(!window.G3) return;
 var T=THREE; window.GFX=window.GFX||{}; if(GFX.cloudShadow==null) GFX.cloudShadow=true; if(GFX.sunGlow==null) GFX.sunGlow=true;
+/* 구름 숨김(참조 카운트 방식): GFX.hideClouds('사유', true/false). 이동 수단 탑승 중에는 구름·구름 그림자가 시야를 가리지 않게 한다.
+ *  구름 메시는 life.js 가 GFX.cloudMesh 로 내놓는다. 날씨·시간대의 구름 설정은 건드리지 않고 표시만 끈다. */
+GFX._ch=GFX._ch||{}; GFX.cloudsHidden=false;
+GFX.hideClouds=function(reason,on){ if(on) GFX._ch[reason]=true; else delete GFX._ch[reason]; var h=false; for(var k in GFX._ch){ h=true; break; } GFX.cloudsHidden=h; if(GFX.cloudMesh) GFX.cloudMesh.visible=!h; };
+function rideState(){ var A=window.ACT, w=window; return { act:!!(A&&A.riding), balloon:!!(w.BALLOON&&BALLOON.riding), taxi:!!(w.TAXI&&TAXI.active), bus:!!(w.RIDE&&RIDE.riding), car:!!(w.CAR&&CAR.driving), boat:!!(w.BOAT&&BOAT.riding) }; }
+setInterval(function(){ var r=rideState(); for(var k in r) GFX.hideClouds('ride_'+k,r[k]); if(GFX.cloudMesh&&GFX.cloudMesh.visible===GFX.cloudsHidden) GFX.cloudMesh.visible=!GFX.cloudsHidden; },200);   // 택시·버스·자동차 코드는 건드리지 않고 상태만 읽는다
 var strength=0, clock=0, glow=null, lastOp=-1, lastX='', bgSide='', mode='hub';
 // 이어붙여도 끊기지 않는(타일) 값 노이즈 fbm → 64x64 R 채널
 function makeTex(){
@@ -38,7 +44,8 @@ G3.register('skyfx',{
     dt=Math.min(dt||0.016,0.1); var hub=G.state().MODE==='hub', na=G.night(), W=window.WEATHER, wk=W?W.kind:'clear', wf=1;
     // 날씨: 맑음 0.85 / 구름 많음 1 / 그 외(비·안개·눈·뇌우)는 하늘이 전부 흐려서 뚜렷한 그림자 없음
     var want=(wk==='clear')?0.85:(wk==='cloudy')?1:0.1;
-    var tgt=(GFX.cloudShadow&&hub)?want*(1-sstep(0.35,0.9,na)):0;       // 밤엔 그림자 없음
+    var tgt=(GFX.cloudShadow&&hub&&!GFX.cloudsHidden)?want*(1-sstep(0.35,0.9,na)):0;       // 밤엔 그림자 없음
+    if(GFX.cloudsHidden){ strength=0; tgt=0; }
     strength+=(tgt-strength)*Math.min(1,dt*0.8);
     clock+=dt*(wk==='storm'?3:1);
     var u=G.cloudShadow.u.value; u.x=clock; u.y=strength*0.75;

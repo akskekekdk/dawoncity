@@ -868,11 +868,11 @@ function build(Gx){
   window.__lifeDebug={ents:ents,bad:bad,camps:camps,res:resEnts};
 
   /* 하늘 새(V자 편대) + 갈매기(바다 위) */
-  inst.birds=mkInst(wingBird(0x6a7488,0x5a6478).geo(),MV,14,false);
-  inst.gulls=mkInst(wingBird(0xfbfbf8,0xfbfbf8).geo(),MV,8,false);
+  inst.birds=mkInst(wingBird(0x6a7488,0x5a6478).geo(),MV,14,false); inst.birds.name='bird_flock';
+  inst.gulls=mkInst(wingBird(0xfbfbf8,0xfbfbf8).geo(),MV,8,false); inst.gulls.name='bird_gulls';
   /* 구름 */
   var cmat=G.mat(0xffffff,{transparent:true,opacity:0.92}); cmat.fog=false; cmat.emissive.setRGB(0.8,0.8,0.8); cmat.depthWrite=false; inst.cloudMat=cmat;
-  var CN=34; inst.cloud=mkInst(S,cmat,CN*4,false); inst.cl=[];
+  var CN=34; inst.cloud=mkInst(S,cmat,CN*4,false); inst.cl=[]; inst.cloud.name='cloud_puffs'; window.GFX=window.GFX||{}; GFX.cloudMesh=inst.cloud;
   for(i=0;i<CN;i++){ var cl={x:rr(-150,150),z:rr(46,125),a:rr(0.37,0.5),s:rr(3.5,6.5),w:rr(0.25,0.7),p:[]}; for(var k=0;k<4;k++) cl.p.push([(k-1.5)*cl.s*0.8,rr(-0.2,0.3)*cl.s,(k%2?1:-1)*rr(0,0.4)*cl.s,cl.s*rr(0.65,1.0)*(k===1||k===2?1.15:0.85)]); inst.cl.push(cl); }
   /* 나비/벌/잠자리 */
   var BFN=22; inst.bf=mkInst(wingInsect(0xffffff).geo(),MV,BFN,true); inst.bfd=[]; var bf0=BF_CL.length;
@@ -953,10 +953,11 @@ function update(dt,Gx){
     setM(gm,k,gx,7+Math.sin(t*0.7+k)*0.8+(k%3),gzz,0.0,Math.atan2(-Math.sin(ga),Math.cos(ga)),Math.sin(t*0.9+k)*0.1,1.2,(0.5+0.5*Math.sin(t*6+k*2))*1.3+0.3,1.2); }
   gm.instanceMatrix.needsUpdate=true;
   /* 구름 */
-  var cm=inst.cloud, ci=0; inst.cloudMat.color.setRGB(1-night*0.78,1-night*0.74,1-night*0.5); inst.cloudMat.emissive.setScalar(0.8*(1-night*0.9));
+  var cm=inst.cloud, ci=0; if(window.GFX&&GFX.cloudsHidden){ cm.visible=false; } else { cm.visible=true;
+  inst.cloudMat.color.setRGB(1-night*0.78,1-night*0.74,1-night*0.5); inst.cloudMat.emissive.setScalar(0.8*(1-night*0.9));
   for(i=0;i<inst.cl.length;i++){ var cl=inst.cl[i], cxx=wrapv(cl.x+t*cl.w-px*0.15,320), cd=cl.z+6.2, cy=skyY(cd,cl.a);
     for(k=0;k<4;k++){ var q=cl.p[k]; setM(cm,ci++,px+cxx+q[0],cy+q[1],pz+cl.z+q[2],0,0,0,q[3]*1.1,q[3]*0.55,q[3]*0.9); } }
-  cm.instanceMatrix.needsUpdate=true;
+  cm.instanceMatrix.needsUpdate=true; }
   /* 나비/벌/잠자리 */
   var bf=inst.bf;
   var b, far;
