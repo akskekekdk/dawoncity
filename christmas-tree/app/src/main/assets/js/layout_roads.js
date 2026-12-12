@@ -9,6 +9,23 @@ var COL=window.COL, LY=window.LAYOUT, HALF=LY.SPUR_HALF, WALK=1.0;
 G3.register('layout_roads',{ build:function(G){
   var T=G.THREE||(window.T2&&T2.T), g=new T.Group(); g.name='layout_roads'; G.scene.add(g); this._g=g;
   var B=window.BLD_REG||[], have={}, i, nBr=0, nNew=0, nFail=0, nAdj=0, failed=[];
+  /* ── 문 방향: bld_kit 건물 중 문이 가장 가까운 도로(±45°)를 향하지 않는 것은 90° 단위로 돌린다(그룹·충돌 상자·COL.door·BLD_REG). 25m 규칙보다 입구 방향이 우선 ── */
+  var nRot=0, T2r=window.T2, frontCleared=0;
+  try{ var byId={}; B.forEach(function(q){ if(q&&q.id) byId[q.id]=q; });
+    ((T2r&&T2r.bld&&T2r.bld.defs)||[]).forEach(function(d){ if(!d._g||d.interior||d.exists||d.door||d.preview||d._yaw) return; var rg=byId[d.id]; if(!rg||!rg.door) return;
+      var nr=LY.nearRoad(rg.door.x,rg.door.z,70); if(!nr) return; var ox=rg.door.x-rg.x, oz=rg.door.z-rg.z, ol=Math.hypot(ox,oz)||1; ox/=ol; oz/=ol; var vx=nr.q[0]-rg.door.x, vz=nr.q[1]-rg.door.z, vl=Math.hypot(vx,vz)||1;
+      if(nr.d<3.5||(vx*ox+vz*oz)/vl>=0.7071) return;
+      var f=LY.facing(d.x,d.z); if(f[0]===0&&f[1]===-1) return; var th=Math.atan2(-f[0],-f[1]), sw=!!f[0], hw=d.hw||2, hd=d.hd||2, x=d.x, z=d.z, c=Math.cos(th), s=Math.sin(th);
+      d._yaw=th; d._sw=sw; d._g.rotation.y=th; d._g.position.set(x-(x*c+z*s),0,z-(-x*s+z*c)); if(d._dg){ d._dg.rotation.y=th; d._dg.position.copy(d._g.position); }
+      if(d._sol) d._sol.dead=true; d._sol=COL.box(x,z,(sw?hd:hw)-.05,(sw?hw:hd)-.05);
+      var rx=(d.dox||0)*hw*.55, rz=-hd-.75, dx=x+rx*c+rz*s, dz=z-rx*s+rz*c; if(d._door){ d._door.x=dx; d._door.z=dz; } rg.door={x:dx,z:dz}; rg.hw=sw?hd:hw; rg.hd=sw?hw:hd; rg.yaw=th; nRot++; });
+  }catch(e){ console.warn('[layout_roads] rotate',e); }
+  window.__rotLate=nRot;
+  /* ── 문 앞 4m 치우기: 문 앞 길목의 나무·소품(둥근 고체)은 치운다(건물 벽·울타리는 그대로) ── */
+  try{ B.forEach(function(b){ if(!b||!b.door||COL.inWater(b.door.x,b.door.z)) return; var fx=b.door.x-b.x, fz=b.door.z-b.z, fl=Math.hypot(fx,fz); if(fl<0.3){ fx=0; fz=-1; } else { fx/=fl; fz/=fl; }
+      for(var t=0.8;t<=4.2;t+=0.8) for(var lat=-0.7;lat<=0.71;lat+=0.7){ var px=b.door.x+fx*t-fz*lat, pz=b.door.z+fz*t+fx*lat; (COL._at?COL._at(px,pz,0.6):[]).forEach(function(s){ if(s.t===0&&!s.dead){ s.dead=true; frontCleared++; } }); } });
+  }catch(e){ console.warn('[layout_roads] front',e); }
+  window.__frontCleared=frontCleared;
   LY.spurs.forEach(function(s){ have[s.id]=1; });
   for(i=0;i<B.length;i++){ var b=B[i]; if(!b||!b.door||have[b.id]) continue;
     var vx=b.door.x-b.x, vz=b.door.z-b.z, vl=Math.hypot(vx,vz)||1, fx=vx/vl, fz=vz/vl;
