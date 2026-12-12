@@ -72,6 +72,9 @@ function roadHash(){ var R2=window.ROADS2||[], n=R2.length+L.spurs.length; if(RH
   R2.forEach(function(r){ if(r.pts&&r.pts.length&&!r.spur) add(r.pts,r.w/2); }); L.spurs.forEach(function(s){ var P=s.pts, k=0, acc=0; while(k<P.length-1&&acc<6){ acc+=Math.hypot(P[k+1][0]-P[k][0],P[k+1][1]-P[k][1]); k++; } if(P.length-k>=2) add(P.slice(k),s.w/2); }); return RH; }
 function nearRoad(x,z,m,hh){ var h=hh||roadHash(), cx=Math.floor(x/RC), cz=Math.floor(z/RC), best=null, bd=1e9, r=Math.ceil((m+6)/RC); for(var i=-r;i<=r;i++) for(var j=-r;j<=r;j++){ var l=h[(cx+i)+','+(cz+j)]; if(!l) continue; for(var k=0;k<l.length;k++){ var q=l[k], d=Math.hypot(x-q[0],z-q[1])-q[2]; if(d<bd){ bd=d; best=q; } } } return best?{d:bd,q:best}:null; }
 L.nearRoad=nearRoad;
+/* 문이 가장 가까운 도로를 향하도록 90° 단위 방향 f=[fx,fz](기본 [0,-1]=-z 정면). setFacing 은 siteInfo 에 기록해 bld_kit 이 건물을 돌린다 */
+L.facing=function(x,z){ var n=nearRoad(x,z,60); if(!n) return [0,-1]; var dx=n.q[0]-x, dz=n.q[1]-z; return Math.abs(dx)>Math.abs(dz)?[dx>0?1:-1,0]:[0,dz>0?1:-1]; };
+L.setFacing=function(id,f){ L.siteInfo=L.siteInfo||{}; if(f[0]===0&&f[1]===-1){ delete L.siteInfo[id]; return; } L.siteInfo[id]={face:4,dp:0,f:f,rot:true,sw:!!f[0],yaw:Math.atan2(-f[0],-f[1])}; };
 function Heap(){ this.a=[]; } Heap.prototype.push=function(v){ var a=this.a,i=a.length; a.push(v); while(i>0){ var p=(i-1)>>1; if(a[p][0]<=a[i][0]) break; var t=a[p]; a[p]=a[i]; a[i]=t; i=p; } }; Heap.prototype.pop=function(){ var a=this.a, top=a[0], last=a.pop(); if(a.length){ a[0]=last; var i=0,n=a.length; for(;;){ var l=i*2+1,r=l+1,m=i; if(l<n&&a[l][0]<a[m][0]) m=l; if(r<n&&a[r][0]<a[m][0]) m=r; if(m===i) break; var t=a[m]; a[m]=a[i]; a[i]=t; i=m; } } return top; }; Heap.prototype.size=function(){ return this.a.length; };
 var CELL=2, SW_HALF=2.4;
 function gh(x,z){ return window.GH?window.GH(x,z):0; }
@@ -112,13 +115,13 @@ L.shiftDef=function(d){ if(!L.SHIFT[d.id]) return; var p=L.shiftTo(d.id,d.hw,d.h
 // 수원 성문 4곳은 성곽과 한 몸이라 제자리: 다른 건물(집)이 25 안에 서지 않도록 미리 등록
 [[0,496],[26,531],[0,566],[-26,531]].forEach(function(c,i){ L.pend.push({id:'gate_fix'+i,x:c[0],z:c[1],hw:3,hd:1.3}); });
 L.relocate=function(d){
-  if(!d||!d.at||d.exists||d.interior||/^cave/.test(d.id)) return; var hw=d.hw||2, hd=d.hd||2, x=d.at[0], z=d.at[1], r=Math.max(hw,hd)+2.2;
+  if(!d||!d.at||d.exists||d.interior||/^cave/.test(d.id)) return; var hw=d.hw||2, hd=d.hd||2, si0=L.siteInfo&&L.siteInfo[d.id]; if(si0&&si0.sw){ var t0=hw; hw=hd; hd=t0; } var rl0=(si0?1:0), x=d.at[0], z=d.at[1], r=Math.max(hw,hd)+2.2;
   if(!L.near(x,z,hw,hd,d.id)){ d._lyKeep=1; return; }
   var tg=(window.T2&&window.T2.hash)?window.T2.hash:function(n){ var v=Math.sin(n*12.9898)*43758.5453; return v-Math.floor(v); }, hs=0; for(var c=0;c<d.id.length;c++) hs=(hs*31+d.id.charCodeAt(c))%9973;
   for(var rho=5;rho<=150;rho+=5){ var n=Math.ceil(rho*Math.PI*2/7), a0=tg(hs+rho)*6.283; for(var k=0;k<n;k++){ var an=a0+k/n*Math.PI*2, px=x+Math.cos(an)*rho, pz=z+Math.sin(an)*rho;
       if(px<-292||px>292||pz<8||pz>1040) continue; if(L.near(px,pz,hw,hd,d.id)) continue; if(reserveBusy(px,pz,r)) continue; if(!terrainOK(px,pz,r)) continue;
-      d.at=[px,pz]; d._lyMoved=Math.round(rho); L.moved=(L.moved||0)+1; L.pend.push({id:d.id,x:px,z:pz,hw:hw,hd:hd,tag:'mv'}); return; } }
-  var p=L.annexSpot(hw,hd,'mv',d.id); if(p){ d.at=p; d._lyMoved=999; L.moved=(L.moved||0)+1; L.movedAnnex=(L.movedAnnex||0)+1; } };
+      if(L.siteInfo) delete L.siteInfo[d.id]; d.at=[px,pz]; d._lyMoved=Math.round(rho); L.moved=(L.moved||0)+1; L.pend.push({id:d.id,x:px,z:pz,hw:d.hw||2,hd:d.hd||2,tag:'mv'}); return; } }
+  var p=L.annexSpot(d.hw||2,d.hd||2,'mv',d.id); if(p){ d.at=p; d._lyMoved=999; L.moved=(L.moved||0)+1; L.movedAnnex=(L.movedAnnex||0)+1; } };
 
 
 })();

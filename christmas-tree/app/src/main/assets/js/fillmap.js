@@ -59,12 +59,13 @@ G3.register('fillmap',{ build:function(G){
   function sizeOf(k){ var hwv=2.1+hash(k*3+9)*.9, hdv=1.9+hash(k*5+4)*.8; return [hwv,hdv]; }
   var LY=window.LAYOUT, XOLD=T3.maxX>300?292:T3.maxX-7;
   for(var j=0;j<cand.length&&nb<FM_TARGET&&LY;j++){ var c2=cand[(j*13)%cand.length]; if(c2[0]<T3.minX+7||c2[0]>XOLD||c2[1]<4||c2[1]>1034) continue; var sz=sizeOf(nb), hwv=sz[0], hdv=sz[1], r2=Math.max(hwv,hdv)+2.2;
-    if(LY.near(c2[0],c2[1],hwv,hdv)) continue; if(!clear(c2[0],c2[1],r2)) continue;
-    var door={x:c2[0],z:c2[1]-hdv-.75,fx:0,fz:-1}, path=LY.planSpur(door,{rect:{x:c2[0],z:c2[1],hw:hwv+1.2,hd:hdv+1.2}}); if(!path){ nSpurFail++; continue; }
+    var fc=LY.facing?LY.facing(c2[0],c2[1]):[0,-1], wz=fc[0]?[hdv,hwv]:[hwv,hdv];
+    if(LY.near(c2[0],c2[1],wz[0],wz[1])) continue; if(!clear(c2[0],c2[1],r2)) continue;
+    var nid='fm_'+(nb+1); LY.setFacing(nid,fc); var dor0=LY.doorOf(nid,c2[0],c2[1],hwv,hdv,0), path=LY.planSpur({x:dor0.x,z:dor0.z,fx:dor0.fx,fz:dor0.fz},{rect:{x:c2[0],z:c2[1],hw:wz[0]+1.2,hd:wz[1]+1.2}}); if(!path){ LY.setFacing(nid,[0,-1]); nSpurFail++; continue; }
     var dd=mkFm(c2[0],c2[1],hwv,hdv,nb); try{ T2.reserve(c2[0],c2[1],r2); }catch(e){} LY.commitSpur(dd.id,path); nOld++; }
   for(var an=0;an<4000&&nb<FM_TARGET&&LY;an++){ var sz2=sizeOf(nb), spot2=LY.annexSpot(sz2[0],sz2[1],'fm','fm_'+(nb+1)); if(!spot2) break;
     var dd2=mkFm(spot2[0],spot2[1],sz2[0],sz2[1],nb); try{ T2.reserve(spot2[0],spot2[1],Math.max(sz2[0],sz2[1])+2.2); }catch(e){}
-    var path2=LY.planSpur({x:spot2[0],z:spot2[1]-sz2[1]-.75,fx:0,fz:-1},{rect:{x:spot2[0],z:spot2[1],hw:sz2[0]+1.2,hd:sz2[1]+1.2}}); if(path2) LY.commitSpur(dd2.id,path2); else nSpurFail++; nAnnex++; }
+    var dor=LY.doorOf?LY.doorOf(dd2.id,spot2[0],spot2[1],sz2[0],sz2[1],0):{x:spot2[0],z:spot2[1]-sz2[1]-.75,fx:0,fz:-1,sw:false}, path2=LY.planSpur({x:dor.x,z:dor.z,fx:dor.fx,fz:dor.fz},{rect:{x:spot2[0],z:spot2[1],hw:(dor.sw?sz2[1]:sz2[0])+1.2,hd:(dor.sw?sz2[0]:sz2[1])+1.2}}); if(path2) LY.commitSpur(dd2.id,path2); else nSpurFail++; nAnnex++; }
   window.__fmPlace={old:nOld,annex:nAnnex,spurFail:nSpurFail,target:FM_TARGET,built:nb};
   /* 2b) 큰 풀밭 메우기: 가장 넓게 비어 있는 곳부터 차례로 건물을 세워, 초록 빈터가 한곳에 크게 남지 않게 고르게 분산 */
   (function(){ var ST=4, X0=Math.ceil((T3.minX+8)/ST)*ST, X1=Math.min(T3.maxX-8,292), Z0=6, Z1=T3.maxZ-8, nx=Math.floor((X1-X0)/ST)+1, nz=Math.floor((Z1-Z0)/ST)+1, clr=new Float32Array(nx*nz), obs=[];

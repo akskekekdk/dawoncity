@@ -186,9 +186,13 @@ function indexNet(NET){
   /* 구릉: 공원 칸마다 완만한 언덕(최대 2.4m) */
   NET.hillH=function(x,z){ var h=0; for(var q=0;q<NET.parks.length;q++){ var c=NET.parks[q].c; if(!c) continue; var rx=c.w*0.40, rz=c.h*0.36, u=(x-c.xm)/rx, v=(z-c.zm)/rz, r=u*u+v*v; if(r<1){ var t=1-r; h+=2.4*t*t; } } return h; };
   NET.place=function(c,hw,hd,jit){ var ext=Math.abs(c.nx)*hw+Math.abs(c.nz)*hd, off=c.w+3.2+ext+(jit||0)+(c.dp*30); return [c.x+c.nx*off,c.z+c.nz*off]; };
-  NET.siteOK=function(x,z,hw,hd){   // 땅·물·하천·공원·도로 여유(건물 발자국 + 문 앞 4m)
-    var xs=[x-hw,x,x+hw], zs=[z-hd-4,z-hd,z,z+hd], a, b; for(a=0;a<3;a++) for(b=0;b<4;b++){ var px=xs[a], pz=zs[b]; if(!NET.land(px,pz,3)) return false; if(NET.riverClear(px,pz)<7) return false; if(NET.inPark(px,pz)) return false; if(b>0&&NET.roadClear(px,pz,6)<1.0) return false; }
+  NET.siteOK=function(x,z,hw,hd,f){   // 땅·물·하천·공원·도로 여유(건물 발자국 + 문 앞 4m). f=문이 향하는 방향(기본 -z)
+    f=f||[0,-1]; var xs=[x-hw,x,x+hw], zs=[z-hd,z,z+hd], a, b, ext=(f[0]?hw:hd);
+    for(a=0;a<3;a++) for(b=0;b<3;b++){ var px=xs[a], pz=zs[b]; if(!NET.land(px,pz,3)) return false; if(NET.riverClear(px,pz)<7) return false; if(NET.inPark(px,pz)) return false; if(NET.roadClear(px,pz,6)<1.0) return false; }
+    for(a=1.5;a<=4.5;a+=1.5){ var qx=x+f[0]*(ext+a), qz=z+f[1]*(ext+a); if(!NET.land(qx,qz,2)||NET.riverClear(qx,qz)<4||NET.inPark(qx,qz)) return false; }
     return true; };
+  NET.quant=function(nx,nz){ return Math.abs(nx)>Math.abs(nz)?[-(nx>0?1:-1),0]:[0,-(nz>0?1:-1)]; };
+  NET.nearDir=function(x,z){ var cx=Math.floor(x/CS), cz=Math.floor(z/CS), best=null, bd=1e9; for(i=-3;i<=3;i++) for(j=-3;j<=3;j++){ var l=RH[(cx+i)+','+(cz+j)]; if(!l) continue; for(k=0;k<l.length;k++){ var q=l[k], d=Math.hypot(q[0]-x,q[1]-z); if(d<bd){ bd=d; best=q; } } } if(!best) return null; return [(best[0]-x)/(bd||1),(best[1]-z)/(bd||1),bd]; };
 }
 
 var NET=build(); indexNet(NET);
@@ -199,16 +203,22 @@ function install(L,NET){
   var inf=null;
   function infill(){ if(inf) return inf; inf=[]; var st=6, x, z; for(z=10;z<1044;z+=st) for(x=308;x<NET.XE-2;x+=st){ if(!NET.siteOK(x,z,1.0,1.0)) continue; inf.push({x:x,z:z,d:NET.roadClear(x,z,70),fs:NET.roadSouth(x,z),dead:false,used:false}); } inf.sort(function(a,b){ return (a.fs?0:1)-(b.fs?0:1)||(a.d<12?0:1)-(b.d<12?0:1)||(a.z-b.z)||(a.x-b.x); }); return inf; }
   L.siteInfo={};
+  L.canRot=function(id){ return /^(fm|fa|lux)_/.test(id||''); };
+  function wsz(hw,hd,f){ return f[0]?[hd,hw]:[hw,hd]; }
+  function rec(id,p,hw,hd,f,rot,face,dp,tag){ L.lotsUsed++; var w=wsz(hw,hd,f); L.pend.push({id:id||('pend_'+L.pend.length),x:p[0],z:p[1],hw:w[0],hd:w[1],tag:tag}); if(id) L.siteInfo[id]={face:face,dp:dp,f:f,rot:rot,sw:!!f[0],yaw:Math.atan2(-f[0],-f[1])}; return [p[0],p[1]]; }
   L.annexSpot=function(hw,hd,tag,id){
-    var C=NET.cands, i, c, p, tiny;
-    for(i=0;i<C.length;i++){ c=C[i]; if(c.used||c.dead) continue; p=NET.place(c,hw,hd,0);
-      if(!NET.siteOK(p[0],p[1],hw,hd)){ if(!NET.siteOK(p[0],p[1],1,1)) c.dead=true; continue; }
-      if(L.near(p[0],p[1],hw,hd,id)){ if(L.near(p[0],p[1],0.7,0.7,id)) c.dead=true; continue; }
-      c.used=true; L.lotsUsed++; L.pend.push({id:id||('pend_'+L.pend.length),x:p[0],z:p[1],hw:hw,hd:hd,tag:tag}); if(id) L.siteInfo[id]={face:c.face,dp:c.dp}; return [p[0],p[1]]; }
-    var F=infill(); for(i=0;i<F.length;i++){ c=F[i]; if(c.used||c.dead) continue;
-      if(!NET.siteOK(c.x,c.z,hw,hd)) continue; if(L.near(c.x,c.z,hw,hd,id)){ if(L.near(c.x,c.z,0.7,0.7,id)) c.dead=true; continue; }
-      c.used=true; L.lotsUsed++; L.infillUsed=(L.infillUsed||0)+1; L.pend.push({id:id||('pend_'+L.pend.length),x:c.x,z:c.z,hw:hw,hd:hd,tag:tag}); if(id) L.siteInfo[id]={face:3,dp:9}; return [c.x,c.z]; }
+    var C=NET.cands, rot=L.canRot(id), i, c, p, f, w, pass, tiny=[0.7,0.7];
+    for(pass=0;pass<2;pass++) for(i=0;i<C.length;i++){ c=C[i]; if(c.used||c.dead) continue; if(pass===0){ if(rot){ if((c.face===0&&c.dp===0)||Math.min(Math.abs(c.nx),Math.abs(c.nz))>0.5) continue; } else if(c.nz<0.7) continue; }
+      f=rot?NET.quant(c.nx,c.nz):[0,-1]; w=wsz(hw,hd,f); p=NET.place(c,w[0],w[1],0); if(rot&&c.dp>0){ var nd0=NET.nearDir(p[0],p[1]); if(nd0){ f=NET.quant(-nd0[0],-nd0[1]); w=wsz(hw,hd,f); } }
+      if(!NET.siteOK(p[0],p[1],w[0],w[1],f)){ if(!NET.siteOK(p[0],p[1],1,1,f)) c.dead=true; continue; }
+      if(L.near(p[0],p[1],w[0],w[1],id)){ if(L.near(p[0],p[1],0.7,0.7,id)) c.dead=true; continue; }
+      c.used=true; return rec(id,p,hw,hd,f,rot,c.face,c.dp,tag); }
+    var F=infill(); for(i=0;i<F.length;i++){ c=F[i]; if(c.used||c.dead) continue; f=[0,-1]; if(rot){ var nd=NET.nearDir(c.x,c.z); if(nd) f=NET.quant(-nd[0],-nd[1]); } w=wsz(hw,hd,f);
+      if(!NET.siteOK(c.x,c.z,w[0],w[1],f)) continue; if(L.near(c.x,c.z,w[0],w[1],id)){ if(L.near(c.x,c.z,0.7,0.7,id)) c.dead=true; continue; }
+      c.used=true; L.infillUsed=(L.infillUsed||0)+1; return rec(id,[c.x,c.z],hw,hd,f,rot,3,9,tag); }
     L.annexFull=(L.annexFull||0)+1; return null; };
+  /* 문 위치·방향(월드): build 좌표의 문 오프셋(dxo,-hd-.75)을 방향 f 로 돌린다 */
+  L.doorOf=function(id,x,z,hw,hd,dxo){ var si=L.siteInfo[id]||null, f=si?si.f:[0,-1], th=si?si.yaw:0, rx=(dxo||0), rz=-hd-0.75, c=Math.cos(th), s=Math.sin(th); return {x:x+rx*c+rz*s,z:z-rx*s+rz*c,fx:f[0],fz:f[1],sw:si?si.sw:false,yaw:th}; };
   L.roadLines=function(){ return NET.roads.map(function(r){ return {kind:r.kind,art:r.art,pts:r.pts,cul:!!r.cul,tag:r.tag,ramp:!!r.ramp}; }); };
 }
 if(root&&root.LAYOUT){ install(root.LAYOUT,NET); }

@@ -14,13 +14,22 @@ G3.register('layout_roads',{ build:function(G){
     var vx=b.door.x-b.x, vz=b.door.z-b.z, vl=Math.hypot(vx,vz)||1, fx=vx/vl, fz=vz/vl;
     var path=null, tries=[[1.5,90],[1.0,130],[0.6,170]];
     for(var ti=0;ti<tries.length&&!path;ti++) path=LY.planSpur({x:b.door.x,z:b.door.z,fx:fx,fz:fz},{clr:tries[ti][0],maxR:tries[ti][1]});
-    if(!path&&!COL.inWater(b.door.x,b.door.z)){   // 물에 막힌 육지(수상 가옥·부두): 가장 가까운 도로까지 짧은 다리 길을 놓는다
-      var nr=LY.nearRoad(b.door.x,b.door.z,60); if(nr&&nr.d<45){ var ex=nr.q[0], ez=nr.q[1], dd=Math.hypot(ex-b.door.x,ez-b.door.z)||1, pts2=[], kk, nn=Math.max(2,Math.ceil(dd/3));
+    if(!path){   // 물에 막힌 육지(수상 가옥·부두): 가장 가까운 도로까지 짧은 다리 길을 놓는다
+      var nr=LY.nearRoad(b.door.x,b.door.z,60); if(nr&&nr.d<62){ var ex=nr.q[0], ez=nr.q[1], dd=Math.hypot(ex-b.door.x,ez-b.door.z)||1, pts2=[], kk, nn=Math.max(2,Math.ceil(dd/3));
         for(kk=0;kk<=nn;kk++) pts2.push([b.door.x+(ex-b.door.x)*kk/nn,b.door.z+(ez-b.door.z)*kk/nn]);
         COL.bridge((b.door.x+ex)/2,(b.door.z+ez)/2,Math.abs(ex-b.door.x)/2+3.2,Math.abs(ez-b.door.z)/2+3.2); path=pts2; nBr=(window.__spurBridge=(window.__spurBridge||0)+1); } }
     if(!path){ nFail++; failed.push(b.id); continue; }
     if(path.length<2){ nAdj++; continue; }
     if(LY.commitSpur(b.id,path)) nNew++; }
+  /* ── 막다른 끝 잇기: 다른 도로 중심선에서 3~18m 떨어져 끝난 도로는 그 도로 중심선까지 짧게 이어 준다(교통 링크가 닿게) ── */
+  var nSnap=0;
+  try{ var RS=window.ROADS2||[], SH={}, SC=12; RS.forEach(function(r,ri){ if(!r.pts) return; r.pts.forEach(function(p){ var k=Math.floor(p[0]/SC)+','+Math.floor(p[1]/SC); (SH[k]||(SH[k]=[])).push([p[0],p[1],ri]); }); });
+    RS.forEach(function(r,ri){ if(r.spur||!r.pts||r.pts.length<2) return; [0,1].forEach(function(e){ var P=r.pts, q=e?P[P.length-1]:P[0]; if(q[1]<14||q[1]>1040) return; var best=null, bd=1e9, cx=Math.floor(q[0]/SC), cz=Math.floor(q[1]/SC), a, b, l, o;
+        for(a=-2;a<=2;a++) for(b=-2;b<=2;b++){ l=SH[(cx+a)+','+(cz+b)]; if(!l) continue; for(o=0;o<l.length;o++){ if(l[o][2]===ri) continue; var d=Math.hypot(q[0]-l[o][0],q[1]-l[o][1]); if(d<bd){ bd=d; best=l[o]; } } }
+        if(!best||bd<3.2||bd>18) return; for(var s=1;s<=5;s++){ var x=q[0]+(best[0]-q[0])*s/5, z=q[1]+(best[1]-q[1])*s/5; if(COL.inWater(x,z)) return; }
+        if(e) P.push([best[0],best[1]]); else P.unshift([best[0],best[1]]); nSnap++; }); });
+  }catch(e){ console.warn('[layout_roads] snap',e); }
+  window.__snapEnds=nSnap;
   /* ── 연결 보정: 도로망이 가장 큰 덩어리와 끊긴 육지 덩어리를 짧은 길(A*)로 이어 준다 ── */
   var nConn=0, connTry=0;
   try{
@@ -29,7 +38,7 @@ G3.register('layout_roads',{ build:function(G){
     LY.spurs.forEach(function(s){ var P=s.pts, k=0, acc=0; while(k<P.length-1&&acc<6){ acc+=Math.hypot(P[k+1][0]-P[k][0],P[k+1][1]-P[k][1]); k++; } if(P.length-k>=2) items.push({pts:P.slice(k),w:s.w/2}); });
     var par=items.map(function(_,i){ return i; }); function fd(a){ while(par[a]!==a){ par[a]=par[par[a]]; a=par[a]; } return a; }
     var HS=12, H={}; items.forEach(function(it,ii){ var P=it.pts; for(var i=0;i<P.length;i++){ var a=P[i], b=P[Math.min(P.length-1,i+1)], m=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2)); for(var s=0;s<m;s++){ var x=a[0]+(b[0]-a[0])*s/m, z=a[1]+(b[1]-a[1])*s/m, k=Math.floor(x/HS)+','+Math.floor(z/HS); (H[k]||(H[k]=[])).push([x,z,ii,it.w]); } } });
-    Object.keys(H).forEach(function(k){ var c=k.split(',').map(Number); H[k].forEach(function(q){ for(var i=-1;i<=1;i++) for(var j=-1;j<=1;j++){ var l=H[(c[0]+i)+','+(c[1]+j)]; if(!l) continue; for(var o=0;o<l.length;o++){ var u=l[o]; if(u[2]!==q[2]&&Math.hypot(q[0]-u[0],q[1]-u[1])<q[3]+u[3]+1.2&&!COL.inWater((q[0]+u[0])/2,(q[1]+u[1])/2)){ var a=fd(q[2]), b=fd(u[2]); if(a!==b) par[a]=b; } } } }); });
+    Object.keys(H).forEach(function(k){ var c=k.split(',').map(Number); H[k].forEach(function(q){ for(var i=-1;i<=1;i++) for(var j=-1;j<=1;j++){ var l=H[(c[0]+i)+','+(c[1]+j)]; if(!l) continue; for(var o=0;o<l.length;o++){ var u=l[o]; if(u[2]!==q[2]&&Math.hypot(q[0]-u[0],q[1]-u[1])<2.6&&!COL.inWater((q[0]+u[0])/2,(q[1]+u[1])/2)){ var a=fd(q[2]), b=fd(u[2]); if(a!==b) par[a]=b; } } } }); });
     var len={}; items.forEach(function(it,ii){ var L2=0; for(var k=1;k<it.pts.length;k++) L2+=Math.hypot(it.pts[k][0]-it.pts[k-1][0],it.pts[k][1]-it.pts[k-1][1]); var c=fd(ii); len[c]=(len[c]||0)+L2; });
     var cs=Object.keys(len).sort(function(a,b){ return len[b]-len[a]; }), main=+cs[0];
     var mh={}; Object.keys(H).forEach(function(k){ var l=H[k].filter(function(q){ return fd(q[2])===main; }).map(function(q){ return [q[0],q[1],q[3]]; }); if(l.length) mh[k.split(',').map(function(v){ return +v; }).map(function(v,i){ return i?v:v; }).join(',')]=l; });
@@ -53,15 +62,6 @@ G3.register('layout_roads',{ build:function(G){
     for(var k2=0;k2<P.length-1;k2++){ var q=base+k2*2; a.i.push(q,q+1,q+2, q+1,q+3,q+2); } }
   LY.spurs.forEach(function(s){ var P=s.pts; if(P.length<2) return; strip(ACC.asp,P,0,HALF,0.045); strip(ACC.walk,P,HALF+WALK/2,WALK/2,0.07); strip(ACC.walk,P,-(HALF+WALK/2),WALK/2,0.07); strip(ACC.yel,P,0,0.06,0.06); });
   Object.keys(ACC).forEach(function(k){ var a=ACC[k]; if(!a.i.length) return; var geo=new T.BufferGeometry(); geo.setAttribute('position',new T.Float32BufferAttribute(a.p,3)); geo.setIndex(a.i); geo.computeVertexNormals(); var me=new T.Mesh(geo,MT[k]); me.name='lr_'+k; g.add(me); });
-  /* ── 막다른 끝 잇기: 다른 도로 중심선에서 3~18m 떨어져 끝난 도로는 그 도로 중심선까지 짧게 이어 준다(교통 링크가 닿게) ── */
-  var nSnap=0;
-  try{ var RS=window.ROADS2||[], SH={}, SC=12; RS.forEach(function(r,ri){ if(!r.pts) return; r.pts.forEach(function(p){ var k=Math.floor(p[0]/SC)+','+Math.floor(p[1]/SC); (SH[k]||(SH[k]=[])).push([p[0],p[1],ri]); }); });
-    RS.forEach(function(r,ri){ if(r.spur||!r.pts||r.pts.length<2) return; [0,1].forEach(function(e){ var P=r.pts, q=e?P[P.length-1]:P[0]; if(q[1]<14||q[1]>1040) return; var best=null, bd=1e9, cx=Math.floor(q[0]/SC), cz=Math.floor(q[1]/SC), a, b, l, o;
-        for(a=-2;a<=2;a++) for(b=-2;b<=2;b++){ l=SH[(cx+a)+','+(cz+b)]; if(!l) continue; for(o=0;o<l.length;o++){ if(l[o][2]===ri) continue; var d=Math.hypot(q[0]-l[o][0],q[1]-l[o][1]); if(d<bd){ bd=d; best=l[o]; } } }
-        if(!best||bd<3.2||bd>18) return; for(var s=1;s<=5;s++){ var x=q[0]+(best[0]-q[0])*s/5, z=q[1]+(best[1]-q[1])*s/5; if(COL.inWater(x,z)) return; }
-        if(e) P.push([best[0],best[1]]); else P.unshift([best[0],best[1]]); nSnap++; }); });
-  }catch(e){ console.warn('[layout_roads] snap',e); }
-  window.__snapEnds=nSnap;
   /* ── 교통망에 등록(차·택시·버스가 입구 앞까지) ── */
   var R2=window.ROADS2=window.ROADS2||[];
   /* 도로 양 끝이 물에 걸친 점은 교통용 경로에서만 잘라 낸다(메시는 그대로) */
