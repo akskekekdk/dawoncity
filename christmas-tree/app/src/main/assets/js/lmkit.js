@@ -15,7 +15,7 @@ LM.box=function(g,w,h,d,c,x,y,z,o){ var m=new T.Mesh(new T.BoxGeometry(w,h,d),LM
 LM.cyl=function(g,rt,rb,h,c,x,y,z,seg,o){ var m=new T.Mesh(new T.CylinderGeometry(rt,rb,h,seg||12),LM.M(c,o)); m.position.set(x,y,z); g.add(m); return m; };
 LM.cone=function(g,r,h,c,x,y,z,seg,o){ var m=new T.Mesh(new T.ConeGeometry(r,h,seg||8),LM.M(c,o)); m.position.set(x,y,z); g.add(m); return m; };
 LM.sph=function(g,r,c,x,y,z,sx,sy,sz,o){ var m=new T.Mesh(new T.SphereGeometry(r,14,10),LM.M(c,o)); m.position.set(x,y,z); m.scale.set(sx||1,sy||1,sz||1); g.add(m); return m; };
-LM.plate=function(g,t,s,bg,x,y,z,ry){ try{ T2.plate(g,t,s,bg,2.2,0.5,x,y,z,ry==null?PI:ry); }catch(e){} };
+LM.plate=function(g,t,s,bg,x,y,z,ry){ try{ if(g&&g.position&&window.COL&&COL.inWater){ var gx=g.position.x,gz=g.position.z; for(var k=1;k>=0&&COL.inWater(gx+x*k,gz+z*k);k-=0.25){} if(k<1){ k=Math.max(0,k); x*=k; z*=k; } }   /* 간판이 물 위에 걸리지 않게 기념물 쪽으로 당긴다 */ T2.plate(g,t,s,bg,2.2,0.5,x,y,z,ry==null?PI:ry); }catch(e){} };
 // 방문 도장
 LM.visited=function(){ var D=T2.data(); D.lm=D.lm||{}; return D.lm; };
 LM.stamp=function(id,name,emoji,fact){

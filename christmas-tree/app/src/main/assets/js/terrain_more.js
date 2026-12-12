@@ -42,7 +42,7 @@ G3.register('terrain_more',{ build:function(G){
     box(g,3.4,0.04,8.2,0x5a4a3a,0,0.05,0);
     for(var k=-3;k<=3;k+=3) [-1,1].forEach(function(sd){ var l=new T.Mesh(new T.SphereGeometry(0.16,8,6),M(0xffd890,{roughness:0.4})); l.material.emissive=new T.Color(0xffc060); l.material.emissiveIntensity=0.8; l.position.set(sd*1.55,2.2,k); g.add(l); });
     for(var q=0;q<6;q++){ var cr=new T.Mesh(new T.ConeGeometry(0.2,0.7,5),M([0x9ae8ff,0xff9ae8,0xb8a0ff][q%3])); cr.material.emissive=new T.Color([0x9ae8ff,0xff9ae8,0xb8a0ff][q%3]); cr.material.emissiveIntensity=0.5; cr.position.set(((q*53)%7-3)*0.45,3.2,((q*31)%7-3)*1.0); cr.rotation.x=PI; g.add(cr); }
-    plate(g,'⛰️ 산굴','불을 켜고 들어가요','#5a5448',0,6.9,-4.6);
+    plate(g,'⛰️ 산굴','불을 켜고 들어가요','#5a5448',0,6.9,-5.45);   /* 바위 언덕(반경 z 5.5)의 앞면 바깥에 붙여 안에 묻히지 않게 */
     T2.spot({id:'tm_tunnel_'+Math.round(cx)+'_'+Math.round(cz),x:cx,z:cz,r:2.2,label:'🔦 산굴 탐험하기',act:function(){ openExp('cavelight',function(){ EXP.roomOverride='cave_'+(1+n%6); }); }}); });
 
   /* 🐠 해저(수중) 유리터널 연못: 연못 한가운데를 가로지르는 유리 터널 */

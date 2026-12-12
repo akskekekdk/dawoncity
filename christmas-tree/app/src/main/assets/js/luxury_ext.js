@@ -57,7 +57,7 @@ function common(g,B,o){ var hw=B.hw, hd=B.hd, H=B.H;
 /* ── 측면·후면 장식: 브랜드 패턴 패널 · 창 조명 · 지붕 난간/조명 띠 · 정면 클래딩 ── */
 function sides(g,B,o,bhw,bhd){ var H=B.H, pat=cv(256,256,function(c,w,h){ c.fillStyle=o.bg; c.fillRect(0,0,w,h); c.strokeStyle=o.fg; c.globalAlpha=0.35; c.lineWidth=2; for(var i=-4;i<8;i++){ c.beginPath(); c.moveTo(i*40,0); c.lineTo(i*40+h,h); c.stroke(); c.beginPath(); c.moveTo(i*40+h,0); c.lineTo(i*40,h); c.stroke(); } c.globalAlpha=0.7; c.fillStyle=o.fg; c.font='900 30px serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText((o.name||'').charAt(0),64,64); c.fillText((o.name||'').charAt(0),192,192); }); pat.wrapS=pat.wrapT=T.RepeatWrapping; pat.repeat.set(2,1.5);
   var pm=new T.MeshBasicMaterial({map:pat}); function panel(w,h,x,y,z,ry){ var m=new T.Mesh(new T.PlaneGeometry(w,h),pm); m.position.set(x,y,z); m.rotation.y=ry; g.add(m); }
-  var ph=Math.min(H*0.55,2.4); [-1,1].forEach(function(sd){ panel(2*bhd-0.6,ph,sd*(bhw+0.04),ph/2+0.3,0,sd*PI/2); });  panel(2*bhw-0.6,ph,0,ph/2+0.3,-(bhd+0.04),PI);
+  var ph=Math.min(H*0.55,2.4), ex=o.ext||[bhw,bhw,bhd]; [-1,1].forEach(function(sd){ panel(2*bhd-0.6,ph,sd*(ex[sd>0?0:1]+0.04),ph/2+0.3,0,sd*PI/2); });  panel(2*bhw-0.6,ph,0,ph/2+0.3,-(ex[2]+0.04),PI);   /* ex: 실제 외벽까지(건물 메시 레이캐스트) — REG 상자보다 벽이 바깥이면 패널이 벽 속에 묻혀 안 보였다 */
   // 창 조명(측면 쇼윈도)
   var wl=GLOW(0xfff0c8,0.8); [-1,1].forEach(function(sd){ for(var k=-1;k<=1;k+=1){ var w=box(g,0.04,0.7,0.8,wl,sd*(bhw+0.06),H*0.55,k*(bhd*0.55)); } });
   // 지붕 난간 + 조명 띠
@@ -150,18 +150,21 @@ var STYLE={ // 상호별 로고 간판 정보: [부제, 배경, 글자색, 장�
  lux_13:['HARRY WINSTON','#0f2448','#cfe8ff',0xcfe8ff,0x1a3a7a,'gem'], lux_14:['MIKIMOTO','#f4f0ec','#5a4a5a',0xcfc6d0,0x8a7a8a,'pearl'],
  lux_15:['周大福 CHOW TAI FOOK','#a21e18','#f6d060',0xe0b030,0x7a1a14,'gold'], lux_16:['HERMÈS','#f37a22','#ffffff',0xffffff,0x7a3a10,'cart'], lux_17:['Cartier','#a01c2c','#f2d878',0xe0c060,0x6a1220,'gem'] };
 
-G3.register('luxury_ext',{ build:function(G){
-  var root=new T.Group(); root.name='luxury_ext'; G.scene.add(root); this._r=root;
+/* 문 방향은 늦은 회전 패스(layout_roads)가 끝난 뒤에야 확정되므로, 장식(로고 간판·카펫·좌우후면 패널)은 첫 프레임들이 지난 뒤(update n=14)에 현재 문 방향으로 짓는다 */
+function mkAll(G,root){
   var bk=G.scene.children.find(function(c){ return c.name==='bld_kit'; }), rc=new T.Raycaster(), made=0; if(bk) bk.updateMatrixWorld(true);
   (window.BLD_REG||[]).forEach(function(B){ if(!/^lux_\d+$/.test(B.id)||!B.door) return; var st=STYLE[B.id], art=ART[B.id]; if(!st||!art) return;
     var H=4.5; try{ if(bk){ rc.set(new T.Vector3(B.x,40,B.z),new T.Vector3(0,-1,0)); var h=rc.intersectObject(bk,true); if(h[0]) H=h[0].point.y; } }catch(e){}
-    var fx=B.door.x-B.x, fz=B.door.z-B.z, ang=Math.atan2(fx,fz), g=new T.Group(); g.position.set(B.x,gy(B.x,B.z),B.z); g.rotation.y=ang; root.add(g);
-    var o={name:st[0],sub:B.name,bg:st[1],fg:st[2],trim:st[3],carpet:st[4],emb:st[5]}, info={hw:B.hw,hd:Math.hypot(fx,fz)+0.1,H:H};   // 정면 기준면 = 문 앞(건물 외벽보다 살짝 앞)
-    try{ common(g,info,o); art(g,info); sides(g,info,o,B.hw,B.hd); vitrines(g,info,B.id); doorman(g,info); made++;
+    var fx=B.door.x-B.x, fz=B.door.z-B.z, ang=Math.atan2(fx,fz), alongX=Math.abs(fx)>Math.abs(fz), lhw=alongX?B.hd:B.hw, lhd=alongX?B.hw:B.hd, g=new T.Group(); g.position.set(B.x,gy(B.x,B.z),B.z); g.rotation.y=ang; root.add(g);
+    var ca0=Math.cos(ang), sa0=Math.sin(ang), ext=[lhw,lhw,lhd]; try{ if(bk){ [[1,0],[-1,0],[0,-1]].forEach(function(lv,ix){ var wxv=lv[0]*ca0+lv[1]*sa0, wzv=-lv[0]*sa0+lv[1]*ca0, far=14; rc.set(new T.Vector3(B.x+wxv*far,1.2,B.z+wzv*far),new T.Vector3(-wxv,0,-wzv)); var hh=rc.intersectObject(bk,true); if(hh.length){ var off=far-hh[0].distance; if(off>0.5&&off<Math.max(B.hw,B.hd)+2.5) ext[ix]=off; } }); } }catch(e){}
+    var o={ext:ext,name:st[0],sub:B.name,bg:st[1],fg:st[2],trim:st[3],carpet:st[4],emb:st[5]}, info={hw:lhw,hd:Math.hypot(fx,fz)+0.1,H:H};   // 정면 기준면 = 문 앞(건물 외벽보다 살짝 앞)
+    try{ common(g,info,o); art(g,info); sides(g,info,o,lhw,lhd); vitrines(g,info,B.id); doorman(g,info); made++;
       var ca=Math.cos(ang), sa=Math.sin(ang); function lc(lx,lz,r){ try{ COL.circle(B.x+lx*ca+lz*sa,B.z-lx*sa+lz*ca,r); }catch(e){} }
-      [-1,1].forEach(function(sd){ lc(sd*(B.hw-0.1),info.hd+0.35,0.26); var vx=sd*(Math.min(B.hw,3)+0.2)*0.78; lc(vx-0.25,info.hd+1.2,0.38); lc(vx+0.25,info.hd+1.2,0.38); }); }catch(e){ console.warn('[luxury_ext] '+B.id,e); } });
-  window.__luxExt={made:made}; },
- update:function(dt,G){ if(!this._fx){ this._fx=1; try{ window.BLDVAR&&BLDVAR.fixDup(); }catch(e){} } if(!this._r) return; var hub=G.state().MODE==='hub'; this._r.visible=hub; if(!hub) return; var t=performance.now()/1000, n=G.night(), k=0.4+1.1*Math.max(0,Math.min(1,(n-0.2)/0.5));
+      [-1,1].forEach(function(sd){ lc(sd*(lhw-0.1),info.hd+0.35,0.26); var vx=sd*(Math.min(lhw,3)+0.2)*0.78; lc(vx-0.25,info.hd+1.2,0.38); lc(vx+0.25,info.hd+1.2,0.38); }); }catch(e){ console.warn('[luxury_ext] '+B.id,e); } });
+  window.__luxExt={made:made}; }
+G3.register('luxury_ext',{ build:function(G){ var root=new T.Group(); root.name='luxury_ext'; G.scene.add(root); this._r=root; this._n=0; },
+
+ update:function(dt,G){ if(!this._made){ if(++this._n<14) return; this._made=1; try{ mkAll(G,this._r); }catch(e){ console.warn('[luxury_ext]',e); } } if(!this._fx){ this._fx=1; try{ window.BLDVAR&&BLDVAR.fixDup(); }catch(e){} } if(!this._r) return; var hub=G.state().MODE==='hub'; this._r.visible=hub; if(!hub) return; var t=performance.now()/1000, n=G.night(), k=0.4+1.1*Math.max(0,Math.min(1,(n-0.2)/0.5));
   for(var i=0;i<anim.length;i++) anim[i](t); for(i=0;i<glows.length;i++) glows[i][0].emissiveIntensity=glows[i][1]*k; }
 });
 })();

@@ -13,7 +13,12 @@ var T=THREE; window.GFX=window.GFX||{}; if(GFX.cloudShadow==null) GFX.cloudShado
 GFX._ch=GFX._ch||{}; GFX.cloudsHidden=false;
 GFX.hideClouds=function(reason,on){ if(on) GFX._ch[reason]=true; else delete GFX._ch[reason]; var h=false; for(var k in GFX._ch){ h=true; break; } GFX.cloudsHidden=h; if(GFX.cloudMesh) GFX.cloudMesh.visible=!h; };
 function rideState(){ var A=window.ACT, w=window; return { act:!!(A&&A.riding), balloon:!!(w.BALLOON&&BALLOON.riding), taxi:!!(w.TAXI&&TAXI.active), bus:!!(w.RIDE&&RIDE.riding), car:!!(w.CAR&&CAR.driving), boat:!!(w.BOAT&&BOAT.riding) }; }
-setInterval(function(){ var r=rideState(); for(var k in r) GFX.hideClouds('ride_'+k,r[k]); if(GFX.cloudMesh&&GFX.cloudMesh.visible===GFX.cloudsHidden) GFX.cloudMesh.visible=!GFX.cloudsHidden; },200);   // 택시·버스·자동차 코드는 건드리지 않고 상태만 읽는다
+/* 탑승 상태 속성에 접근자를 씌워, 값이 바뀌는 순간 곧바로 구름을 끄고 켠다(폴링 대기 없음). 해당 모듈 파일은 수정하지 않는다. */
+var WRAPPED={};
+function wrapFlag(objName,prop,reason){ var o=window[objName]; if(!o||WRAPPED[reason]) return; var v=!!o[prop];
+  try{ Object.defineProperty(o,prop,{configurable:true,enumerable:true,get:function(){ return v; },set:function(x){ v=x; GFX.hideClouds(reason,!!x); }}); WRAPPED[reason]=true; GFX.hideClouds(reason,v); }catch(e){} }
+function installWraps(){ wrapFlag('TAXI','active','ride_taxi'); wrapFlag('RIDE','riding','ride_bus'); wrapFlag('CAR','driving','ride_car'); wrapFlag('BOAT','riding','ride_boat'); wrapFlag('BALLOON','riding','ride_balloon'); }
+setInterval(function(){ installWraps(); var r=rideState(); for(var k in r) GFX.hideClouds('ride_'+k,r[k]); if(GFX.cloudMesh&&GFX.cloudMesh.visible===GFX.cloudsHidden) GFX.cloudMesh.visible=!GFX.cloudsHidden; },100);   // 접근자를 못 씌운 경우를 대비한 보조 폴링
 var strength=0, clock=0, glow=null, lastOp=-1, lastX='', bgSide='', mode='hub';
 // 이어붙여도 끊기지 않는(타일) 값 노이즈 fbm → 64x64 R 채널
 function makeTex(){

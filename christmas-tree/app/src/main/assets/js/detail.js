@@ -299,21 +299,29 @@ function signTex(l1,l2,bg){
   var t=new T.CanvasTexture(c); if(T.sRGBEncoding) t.encoding=T.sRGBEncoding; return t; }
 var SIGNS=[
  ['마을 광장','VILLAGE PLAZA',3.4,23.2,'#4a7a6a'],['동쪽 해안 마을','COAST VILLAGE',11.5,5,'#3a78a8'],['농장 지대','FARMLAND',-12.6,5,'#8a6a3a'],
- ['언덕 마을','HILL TOWN',-8,43,'#7a5a8a'],['신도시 중심','NEW CITY',4,70.6,'#3a6a9a'],['성균관대학교','SKKU',-4.4,100.4,'#2a7a5c'],
-['동탄 호수공원','DONGTAN LAKE PARK',33.2,90,'#2a8aa0'],['삼성 DSR','SAMSUNG DSR',6,171,'#1c3a8a'],
+ ['언덕 마을','HILL TOWN',-8,43,'#7a5a8a'],['성균관대학교','SKKU',-4.4,100.4,'#2a7a5c',['skkuhall','skku']],
+['동탄 호수공원','DONGTAN LAKE PARK',33.2,90,'#2a8aa0',['dongtan_info','dongtan_waterctl']],['삼성 DSR','SAMSUNG DSR',6,171,'#1c3a8a',['dsr_dsr','dsr_a']],
  ['산악 지대','MOUNTAIN TRAIL',-31,178,'#6a5a3a'],['여수 항구','YEOSU PORT',19.4,246,'#c0503a'],['모래 언덕','DUNES',-44,28,'#b08a3a'],
  ['붉은 메사','RED MESA',-46,84,'#a8502f'],['화산','VOLCANO',-53,108,'#7a2a1a'],['계단 논밭','TERRACE FIELDS',-12,283,'#5a8a3a'],['해변','BEACH',20.6,15,'#2a9ab8']
 ];
+/* 구역 이름판. 대상 건물이 신시가지 필지로 옮겨 갔으면(S[5]=BLD_REG id 후보) 옛 자리에 두지 않고 그 건물 입구 앞 길가에 세워
+ * 건물 쪽에서 읽히게 한다(정면 f = 중심→문 방향을 90° 단위로). 대상이 아직 없으면(레지스트리에 없음) 원래 좌표를 쓴다. */
+function subjectSpot(S){
+  var ids=S[5]; if(!ids||!window.BLD_REG) return null;
+  for(var i=0;i<ids.length;i++){ var b=null; for(var j=0;j<BLD_REG.length;j++) if(BLD_REG[j].id===ids[i]){ b=BLD_REG[j]; break; } if(!b||!b.door) continue;
+    var dx=b.door.x-b.x, dz=b.door.z-b.z, f=Math.abs(dx)>Math.abs(dz)?[dx>0?1:-1,0]:[0,dz>0?1:-1], pp=[-f[1],f[0]], off=Math.max(b.hw,b.hd)+2.2;
+    return {x:b.door.x+f[0]*4.2+pp[0]*off, z:b.door.z+f[1]*4.2+pp[1]*off, f:f}; }
+  return null; }
 function buildSigns(grp){
   SIGNS.forEach(function(S){
-    var tx=S[2], tz=S[3], ok=false, k=0;
+    var sp=subjectSpot(S), f=sp?sp.f:[0,-1], tx=sp?sp.x:S[2], tz=sp?sp.z:S[3], ok=false, k=0;
     for(;k<40&&!ok;k++){ var a=k*2.4, d=k*0.28; var x=tx+Math.cos(a)*d, z=tz+Math.sin(a)*d; if(free(x,z,0.6,{road:0,rm:1.8,hill:1})){ tx=x; tz=z; ok=true; } }
-    if(!ok) return; var y=GHf(tx,tz);
-    begin(tx,y,tz,0,1); cyl5(0x7a5a38,-0.8,0.8,0,0.05,1.6); cyl5(0x7a5a38,0.8,0.8,0,0.05,1.6); box(0x6a4a30,0,0.2,0,1.9,0.06,0.1);
+    if(!ok) return; var y=GHf(tx,tz), yaw=Math.atan2(-f[0],-f[1]), cs=Math.cos(yaw), sn=Math.sin(yaw);
+    begin(tx,y,tz,yaw,1); cyl5(0x7a5a38,-0.8,0.8,0,0.05,1.6); cyl5(0x7a5a38,0.8,0.8,0,0.05,1.6); box(0x6a4a30,0,0.2,0,1.9,0.06,0.1);
     var m=new T.Mesh(new T.PlaneGeometry(1.9,0.83),G3.curveMat(new T.MeshStandardMaterial({map:signTex(S[0],S[1],S[4]),roughness:0.9,side:T.DoubleSide})));
-    m.rotation.y=PI; m.position.set(tx,y+1.25,tz-0.07); grp.add(m);
-    var fr=new T.Mesh(new T.BoxGeometry(2.0,0.93,0.08),G3.mat(0x6a4a30)); fr.position.set(tx,y+1.25,tz); grp.add(fr);
-    mark(tx,tz,0.9); COL.circle(tx-0.8,tz,0.08); COL.circle(tx+0.8,tz,0.08);
+    m.rotation.y=yaw+PI; m.position.set(tx+f[0]*0.07,y+1.25,tz+f[1]*0.07); grp.add(m);
+    var fr=new T.Mesh(new T.BoxGeometry(2.0,0.93,0.08),G3.mat(0x6a4a30)); fr.rotation.y=yaw; fr.position.set(tx,y+1.25,tz); grp.add(fr);
+    mark(tx,tz,0.9); COL.circle(tx-0.8*cs,tz+0.8*sn,0.08); COL.circle(tx+0.8*cs,tz-0.8*sn,0.08);
   });
 }
 

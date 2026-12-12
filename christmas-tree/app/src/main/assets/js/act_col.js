@@ -27,7 +27,7 @@ function fillRect(x0,x1,z0,z1,top){
   if(i1<0||j1<0||i0>=NX||j0>=NZ) return; if(i0<0) i0=0; if(j0<0) j0=0; if(i1>=NX) i1=NX-1; if(j1>=NZ) j1=NZ-1;
   for(var j=j0;j<=j1;j++){ var row=j*NX; for(var i=i0;i<=i1;i++){ if(Hh[row+i]<top){ Hh[row+i]=top; if(OWN) OWN[row+i]=curOwn; } } }
 }
-var FLOAT_MIN=10, curLo=0;   // 지면에서 이만큼 떠 있는 부분(공중 구조물·비행선)은 기둥으로 굽지 않고 [아래,위] 구간으로 따로 기록 → 그 밑으로는 지나갈 수 있다
+var FLOAT_MIN=45, curLo=0, curLand=false;   // 지면에서 이만큼 떠 있는 부분(공중 구조물·비행선)은 기둥으로 굽지 않고 [아래,위] 구간으로 따로 기록 → 그 밑으로는 지나갈 수 있다
 function fillFloat(x0,x1,z0,z1,lo,hi){ if(!FLo){ FLo=new Float32Array(NX*NZ).fill(1e9); FHi=new Float32Array(NX*NZ); }
   var i0=Math.floor((x0-X0)/CELL), i1=Math.floor((x1-X0)/CELL), j0=Math.floor((z0-Z0)/CELL), j1=Math.floor((z1-Z0)/CELL);
   if(i1<0||j1<0||i0>=NX||j0>=NZ) return; if(i0<0) i0=0; if(j0<0) j0=0; if(i1>=NX) i1=NX-1; if(j1>=NZ) j1=NZ-1;
@@ -37,7 +37,8 @@ function rasterTri(ax,ay,az,bx,by,bz,cx,cy,cz){
   var top=ay>by?(ay>cy?ay:cy):(by>cy?by:cy); if(top<3) return;
   if(curLo>0){ var bot=ay<by?(ay<cy?ay:cy):(by<cy?by:cy); fillFloat(Math.min(ax,bx,cx),Math.max(ax,bx,cx),Math.min(az,bz,cz),Math.max(az,bz,cz),bot,top); return; }
   var mnx=Math.min(ax,bx,cx), mxx=Math.max(ax,bx,cx), mnz=Math.min(az,bz,cz), mxz=Math.max(az,bz,cz), ex=mxx-mnx, ez=mxz-mnz;
-  if(ex<=CELL*1.2&&ez<=CELL*1.2){ fillRect(mnx,mxx,mnz,mxz,top); return; }
+  var bot3=ay<by?(ay<cy?ay:cy):(by<cy?by:cy);
+  if((ex<=CELL*0.5&&ez<=CELL*0.5)||(ex<=CELL*1.2&&ez<=CELL*1.2&&top-bot3<0.6)){ fillRect(mnx,mxx,mnz,mxz,top); return; }   // 아주 작은 삼각형만 상자로, 나머지는 높이를 보간해 샘플(원뿔 꼭대기가 밑까지 부풀지 않게)
   var N=Math.ceil(Math.max(ex,ez)/(CELL*0.45)); if(N>200) return; if(N<2) N=2;
   for(var i=0;i<=N;i++){ var u=i/N; for(var j=0;j<=N-i;j++){ var v=j/N, w=1-u-v; fillPt(ax*w+bx*u+cx*v, az*w+bz*u+cz*v, ay*w+by*u+cy*v); } }
 }
@@ -48,22 +49,23 @@ function bake(scene){
   var m4=new T.Matrix4(), v=new T.Vector3(), bbw=new T.Box3(), cnt={small:0,big:0,inst:0};
   function corners(bb,m,out){ var xs=[bb.min.x,bb.max.x], ys=[bb.min.y,bb.max.y], zs=[bb.min.z,bb.max.z], mn=out.min.set(1e9,1e9,1e9), mx=out.max.set(-1e9,-1e9,-1e9);
     for(var a=0;a<2;a++) for(var b=0;b<2;b++) for(var c=0;c<2;c++){ v.set(xs[a],ys[b],zs[c]).applyMatrix4(m); mn.min(v); mx.max(v); } return out; }
-  var SMALL=2.5;   // 발자국이 이 이하(m)인 물체만 상자로 채우고, 그보다 크거나 길쭉한(대각선 벽·울타리·병합 메시) 것은 삼각형을 직접 래스터해 '빈 공간'을 막지 않는다
+  var SMALL=1.2;   // 발자국이 이 이하(m)인 물체만 상자로 채우고, 그보다 크거나 길쭉한(대각선 벽·울타리·병합 메시) 것은 삼각형을 직접 래스터해 '빈 공간'을 막지 않는다
   function bakeGeom(g,m,oneShot){
     corners(g.boundingBox,m,bbw); if(bbw.max.y<3||bbw.min.y>80) return; var fw=bbw.max.x-bbw.min.x, fd=bbw.max.z-bbw.min.z; if(fw>=1600) return;
-    var fl=bbw.min.y-gh((bbw.min.x+bbw.max.x)/2,(bbw.min.z+bbw.max.z)/2)>FLOAT_MIN; curLo=fl?bbw.min.y:0;
+    var fl=!curLand&&bbw.min.y-gh((bbw.min.x+bbw.max.x)/2,(bbw.min.z+bbw.max.z)/2)>FLOAT_MIN; curLo=fl?bbw.min.y:0;
     if(fl&&fw<=SMALL&&fd<=SMALL){ fillFloat(bbw.min.x,bbw.max.x,bbw.min.z,bbw.max.z,bbw.min.y,bbw.max.y); cnt.small++; return; }
-    if(fw<=SMALL&&fd<=SMALL){ fillRect(bbw.min.x,bbw.max.x,bbw.min.z,bbw.max.z,bbw.max.y); cnt.small++; return; }
+    // 둥근 나무·소품은 상자 모서리만큼 부풀지 않게 0.3m 안쪽으로(얇은 것은 그대로)
+    if(fw<=SMALL&&fd<=SMALL){ var ix=fw>1.2?Math.min(0.3,(fw-0.9)/2):0, iz=fd>1.2?Math.min(0.3,(fd-0.9)/2):0; fillRect(bbw.min.x+ix,bbw.max.x-ix,bbw.min.z+iz,bbw.max.z-iz,bbw.max.y); cnt.small++; return; }
     if(!oneShot&&(fw>40||fd>40)) return;
     var P=g.attributes.position, I=g.index, n=I?I.count:P.count, me=m.elements, VX=new Float32Array(P.count*3); cnt.big++;
     for(var k=0;k<P.count;k++){ var x=P.getX(k), y=P.getY(k), z=P.getZ(k); VX[k*3]=me[0]*x+me[4]*y+me[8]*z+me[12]; VX[k*3+1]=me[1]*x+me[5]*y+me[9]*z+me[13]; VX[k*3+2]=me[2]*x+me[6]*y+me[10]*z+me[14]; }
     for(var f=0;f<n;f+=3){ var a=I?I.getX(f):f, b=I?I.getX(f+1):f+1, c=I?I.getX(f+2):f+2; rasterTri(VX[a*3],VX[a*3+1],VX[a*3+2],VX[b*3],VX[b*3+1],VX[b*3+2],VX[c*3],VX[c*3+1],VX[c*3+2]); } curLo=0; }
   function walk(o){
-    if(o.visible===false) return; if(o.name&&SKIP.test(o.name)) return; if(o.userData&&o.userData.noCol) return;
+    if(o.visible===false&&!(o.name&&/^chunk/.test(o.name))) return; if(o.name&&SKIP.test(o.name)) return; if(o.userData&&o.userData.noCol) return;   // chunk* 는 카메라 거리로 켜고 끄는 지형·건물 조각이라 꺼져 있어도 장애물로 굽는다(굽는 순간 화면 밖 산이 빠지는 것 방지)
     if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position){
       if(OWN){ curOwn=OWNL.length; OWNL.push(o); }
       var mt=o.material; if(!(Array.isArray(mt)?false:(mt&&((mt.transparent&&mt.opacity<0.55)||mt.visible===false)))){
-        var g=o.geometry; if(!g.boundingBox) g.computeBoundingBox();
+        var g=o.geometry; if(!g.boundingBox) g.computeBoundingBox(); curLand=false; for(var an=o;an;an=an.parent){ if(an.name&&/^(chunk|terrain)/i.test(an.name)){ curLand=true; break; } }   // 지형 메시는 GH 보다 높아도 '떠 있는 것'이 아니다(산 기둥)
         if(o.isInstancedMesh){ var im=new T.Matrix4(); for(var q=0;q<o.count;q++){ o.getMatrixAt(q,im); m4.multiplyMatrices(o.matrixWorld,im); bakeGeom(g,m4,false); } cnt.inst++; }
         else bakeGeom(g,o.matrixWorld,true);
       }

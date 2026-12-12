@@ -98,13 +98,13 @@ G3.register('transit',{
       // 관제탑
       var tw=new T.Group(); tw.position.set(-47,0,281); ag.add(tw); cy(tw,M(0xe8e4da),0,3.2,0,0.7,6.4); cy(tw,M(0xe8453f),0,6.5,0,0.95,0.3); cy(tw,EM(0x9adcff,0.45),0,7.2,0,1.0,1.1); cy(tw,M(0xe8e4da),0,7.95,0,1.2,0.22); cy(tw,M(0x6a6a72),0,8.5,0,0.05,1.0); var beac=sp(tw,EM(0xff4040,1.0),0,9.05,0,0.14); root.userData.beacon=beac; COL.circle&&COL.circle(-47,281,1.0);
       // 격납고
-      var hg=new T.Group(); hg.position.set(-50.5,0,251); ag.add(hg); bx(hg,0x8a9098,0,1.4,0,6.2,2.8,5.0); cy(hg,M(0x7a8088),0,2.8,0,1,1).scale.set(3.1,2.5,2.5); hg.children[hg.children.length-1].rotation.x=PI/2; hg.children[hg.children.length-1].rotation.z=0; bx(hg,0x4a5058,0,1.2,-2.52,4.6,2.4,0.06); plate(hg,'격납고 HANGAR','',  '#8a2a2a',2.8,0.6,0,3.2,-2.6,PI); COL.box(-50.5,251,3.1,2.5);
+      var hg=new T.Group(); hg.position.set(-50.5,0,251); ag.add(hg); bx(hg,0x8a9098,0,1.4,0,6.2,2.8,5.0); cy(hg,M(0x7a8088),0,2.8,0,1,1).scale.set(3.1,2.5,2.5); hg.children[hg.children.length-1].rotation.x=PI/2; hg.children[hg.children.length-1].rotation.z=0; bx(hg,0x4a5058,0,1.2,-2.52,4.6,2.4,0.06); plate(hg,'격납고 HANGAR','',  '#8a2a2a',2.8,0.6,0,Math.max(3.2,(window.GH?GH(-50.5,248.4):0)+2.4),-2.6,PI); COL.box(-50.5,251,3.1,2.5);
       // 주기 비행기 + 지상 차량
       var p2=mkPlane(0xd04a3a,0xf6f4ee); p2.position.set(-52.5,0.05,268.4); p2.rotation.y=PI*0.7; ag.add(p2); var p3=mkPlane(0x3a7ad0,0xf6f4ee); p3.position.set(-53.0,0.05,274.5); p3.rotation.y=PI*0.45; ag.add(p3); root.userData.parked=[p2,p3];
       var ft=new T.Group(); ft.position.set(-55.2,0,271); bx(ft,0xe8e8e0,0,0.7,0,1.4,0.9,2.8); cy(ft,M(0xe0e0e0),0,1.2,-0.3,0.55,1.7,PI/2); bx(ft,0xe8453f,0,0.45,1.6,1.3,0.7,0.8); bx(ft,0x2a2a32,0,0.2,0,1.4,0.2,2.6); ft.rotation.y=-0.3; ag.add(ft);
       var bg=new T.Group(); bg.position.set(-52,0,258.5); for(i=0;i<3;i++){ bx(bg,0x6a7a8a,0,0.35,-i*1.1,0.7,0.35,0.9); bx(bg,0xc08a50,0,0.65,-i*1.1,0.5,0.25,0.5); } bx(bg,0xe8a02a,0,0.5,1.0,0.7,0.6,0.9); bg.rotation.y=0.1; ag.add(bg);
       // 탑승구 안내판 + 정류 패드
-      signPost(ag,'경비행기 관광','✈ 마을 하늘 한 바퀴 · 약 100초','#1f4f8a',PLANE_STOP.x+2.9,PLANE_STOP.z-1.2,0);
+      signPost(ag,'경비행기 관광','✈ 마을 하늘 한 바퀴 · 약 100초','#1f4f8a',PLANE_STOP.x+2.9,PLANE_STOP.z-1.2,GH(PLANE_STOP.x+2.9,PLANE_STOP.z-1.2));   /* y0=0 이면 산비탈 지면(GH 1.8) 속에 묻힌다 */
       T2.spot({id:'plane',x:PLANE_STOP.x+1.3,z:PLANE_STOP.z-1.6,r:2.4,label:function(){ return canFly()?'✈️ 경비행기 타기 (하늘 관광 약 100초)':'🌧️ 기상 악화로 결항 중'; },act:function(){ if(!canFly()){ toast('🌧️ 기상이 나빠 경비행기가 결항됐어요. 날씨가 좋아지면 다시 오세요!'); return; } board('plane'); }}); padRing(ag,PLANE_STOP.x+1.3,PLANE_STOP.z-1.6,0x4aa8e8,0.1);
       planeVeh=mkPlane(0xf0c040,0xf6f4ee); planeVeh.position.set(PLANE_STOP.x,0.05,PLANE_STOP.z); planeVeh.rotation.y=0; root.add(planeVeh); PL=buildPlanePath();
       RIDE.def('plane',{ambient:false,dur:PL.dur,cam:true,noExit:'✈️ 비행 중에는 내릴 수 없어요. 착륙하면 자동으로 내려요!',label:'✈️',end:{x:PLANE_STOP.x+1.3,z:PLANE_STOP.z-2.6},idle:{x:PLANE_STOP.x,y:0.05,z:PLANE_STOP.z,h:0},

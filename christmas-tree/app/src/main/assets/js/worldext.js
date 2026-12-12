@@ -43,7 +43,8 @@
       var T=G3.THREE, g=new T.Group(); g.name='terrain_ext'; G3.scene.add(g);
       // ── 산 메시: 위쪽 반구, 높이에 따라 정점색(잔디 → 바위 → 눈), 3단 테라스 느낌의 색띠 ──
       var cG1=new T.Color(0x8fd16b), cG2=new T.Color(0x6dbe57), cRock=new T.Color(0x9b7b5a), cRock2=new T.Color(0x7c5f45), cSnow=new T.Color(0xeef3f8), col=new T.Color();
-      ext.forEach(function(H,hi){
+      var mtBuilt=0, lkBuilt=0;
+      function mkMt(H,hi){
         var RING=26, SEG=44, pos=[], cs=[], idx=[];
         for(var ri=0;ri<=RING;ri++){ var rr=ri/RING; for(var si=0;si<=SEG;si++){ var an=si/SEG*PI*2, x=H.x+Math.cos(an)*rr*H.rx, z=H.z+Math.sin(an)*rr*H.rz;
             var y=Math.max(0,prof(H,x,z,rr))+0.012, t=Math.max(0,Math.min(1,y/H.h)); pos.push(x,y,z);
@@ -61,14 +62,58 @@
         var geo=new T.BufferGeometry(); geo.setAttribute('position',new T.Float32BufferAttribute(pos,3)); geo.setAttribute('color',new T.Float32BufferAttribute(cs,3)); geo.setIndex(idx); geo.computeVertexNormals();
         var m=G3.mat(0xffffff,{roughness:0.95}); m.vertexColors=true; m.side=T.DoubleSide;
         g.add(new T.Mesh(geo,m));
-      });
+      }
+      function mkMts(){ for(;mtBuilt<ext.length;mtBuilt++) mkMt(ext[mtBuilt],mtBuilt); }
+      mkMts();
       // ── 호수 + 모래 해안 ──
       var wm=G3.mat(0x5fc4e0,{transparent:true,opacity:0.82}), sm=G3.mat(0xf2e3a8);
-      LK.forEach(function(L){
+      function mkLk(L){
         var sand=new T.Mesh(new T.CircleGeometry(L[2]+1.8,36),sm); sand.rotation.x=-PI/2; sand.position.set(L[0],0.02,L[1]); g.add(sand);
         var w=new T.Mesh(new T.CircleGeometry(L[2],36),wm); w.rotation.x=-PI/2; w.position.set(L[0],0.05,L[1]); g.add(w);
         (function(L){ COL.water(function(x,z){ var dx=x-L[0], dz=z-L[1]; return dx*dx+dz*dz<(L[2]-0.4)*(L[2]-0.4); }); })(L);
-      });
+      }
+      function mkLks(){ for(;lkBuilt<LK.length;lkBuilt++) mkLk(LK[lkBuilt]); }
+      mkLks();
+      // 로더가 worldext 를 먼저 build 한 뒤 늦게 읽힌 파일(northland 등)이 WORLD_EXT 에 산·호수를 더하면 메시가 없어 GH 만 솟았다 → 뒤늦게 추가된 것도 만든다
+      var mt0=ext.length, lateDone=false, fr=0, info={lakes:[],deco:null};
+      window.WORLD_EXT.late=info;
+      function dRect(x,z,b){ return Math.hypot(Math.max(Math.abs(x-b.x)-(b.hw||1),0),Math.max(Math.abs(z-b.z)-(b.hd||1),0)); }
+      // 길·문·건물과 겹치지 않는 가장 큰 거리(이 안쪽은 비워야 함). pad: 여유
+      function clearR(x,z,cap){ var r=cap, RD=window.ROADS2||[], i, k;
+        for(i=0;i<RD.length;i++){ var rd=RD[i]; if(!rd.pts) continue; var hw=(rd.w||6)/2+1.5; for(k=0;k<rd.pts.length;k++){ var q=rd.pts[k], d=Math.hypot(q[0]-x,q[1]-z)-hw; if(d<r) r=d; } }
+        var DR=COL.doors(); for(i=0;i<DR.length;i++){ if(DR[i].dead) continue; var dd=Math.hypot(DR[i].x-x,DR[i].z-z)-4.5; if(dd<r) r=dd; }
+        var BR=window.BLD_REG||[]; for(i=0;i<BR.length;i++){ if(!isFinite(BR[i].x)) continue; var db=dRect(x,z,BR[i])-3; if(db<r) r=db; }
+        return r; }
+      // 늦게(northland) 더해진 호수: 길·문·건물을 피해 윤곽(반지름)을 줄여서 만든다 → 겹침 0
+      function lateLakes(){
+        for(;lkBuilt<LK.length;lkBuilt++){ var L=LK[lkBuilt], r0=L[2], r=Math.floor(Math.min(r0,clearR(L[0],L[1],r0))*2)/2, rec={x:L[0],z:L[1],r0:r0,r:r};
+          if(r<3||GH(L[0],L[1])>0.6){ rec.skipped=true; L[2]=0; } else { L[2]=r; mkLk(L); } info.lakes.push(rec); } }
+      // 늦게 더해진 산(northland 33개)의 정상 깃발·숲·꽃·바위: 기존 산과 같은 모양, InstancedMesh 로 합쳐 드로콜 5개만 늘린다
+      function lateDeco(){
+        var sd=4242; function RR(){ sd=(sd*1664525+1013904223)>>>0; return sd/4294967296; }
+        var trees=[], flw=[], rks=[], flags=[], i, j;
+        function free(x,z,m){ if(COL.inWater(x,z)) return false; var RS=window.WORLD_RESERVE||[]; for(var q=0;q<RS.length;q++){ var r=RS[q], dx=x-r[0], dz=z-r[1]; if(dx*dx+dz*dz<r[2]*r[2]) return false; }
+          var RD=window.ROADS2||[]; for(var a=0;a<RD.length;a++){ var rd=RD[a]; if(!rd.pts) continue; var hw=(rd.w||6)/2+m; for(var k=0;k<rd.pts.length;k++){ var p=rd.pts[k], ex=p[0]-x, ez=p[1]-z; if(ex*ex+ez*ez<hw*hw) return false; } }
+          var DR=COL.doors(); for(a=0;a<DR.length;a++){ if(DR[a].dead) continue; if(Math.hypot(DR[a].x-x,DR[a].z-z)<6+m) return false; }
+          var BR=window.BLD_REG||[]; for(a=0;a<BR.length;a++){ if(isFinite(BR[a].x)&&dRect(x,z,BR[a])<m+2) return false; }
+          for(a=0;a<LK.length;a++){ if(LK[a][2]>0&&Math.hypot(x-LK[a][0],z-LK[a][1])<LK[a][2]+m+2) return false; } return true; }
+        for(i=mt0;i<ext.length;i++){ var H=ext[i]; if(H.h>=12&&!H.t) flags.push([H.x,H.h,H.z]);
+          for(j=0;j<40&&trees.length<(i-mt0+1)*7;j++){ var an=RR()*PI*2, tt=0.75+RR()*0.3, x=H.x+Math.cos(an)*H.rx*tt, z=H.z+Math.sin(an)*H.rz*tt, gy=GH(x,z); if(gy>9||H.t) continue; if(!free(x,z,3)) continue; var ok=true; for(var q=0;q<trees.length;q++){ var dx=x-trees[q][0], dz=z-trees[q][1]; if(dx*dx+dz*dz<12){ ok=false; break; } } if(ok) trees.push([x,z,gy,0.8+RR()*0.7,RR()<0.3?1:0]); }
+          for(j=0;j<14&&flw.length<(i-mt0+1)*5;j++){ var a2=RR()*PI*2, t2=0.85+RR()*0.3, x2=H.x+Math.cos(a2)*H.rx*t2, z2=H.z+Math.sin(a2)*H.rz*t2, y2=GH(x2,z2); if(y2>3||!free(x2,z2,2)) continue; flw.push([x2,z2,y2]); }
+          for(j=0;j<6&&rks.length<(i-mt0+1)*2;j++){ var a3=RR()*PI*2, t3=0.8+RR()*0.3, x3=H.x+Math.cos(a3)*H.rx*t3, z3=H.z+Math.sin(a3)*H.rz*t3, y3=GH(x3,z3); if(!free(x3,z3,2.5)) continue; rks.push([x3,z3,y3,0.6+RR()*1.2]); } }
+        var d=new T.Object3D(), cc=new T.Color(), n=trees.length;
+        if(n){ var trunk=new T.InstancedMesh(new T.CylinderGeometry(0.12,0.17,1,6),G3.mat(0x8a5e3c),n), top1=new T.InstancedMesh(new T.ConeGeometry(0.85,1.5,7),G3.mat(0x4caf50),n), top2=new T.InstancedMesh(new T.ConeGeometry(0.62,1.2,7),G3.mat(0x5cbc5c),n);
+          trees.forEach(function(t,k){ var sc=t[3], y=t[2]; d.rotation.set(0,k,0); d.scale.set(sc,sc*0.9,sc); d.position.set(t[0],y+0.45*sc,t[1]); d.updateMatrix(); trunk.setMatrixAt(k,d.matrix);
+            d.scale.set(sc,sc,sc); d.position.set(t[0],y+1.5*sc,t[1]); d.updateMatrix(); top1.setMatrixAt(k,d.matrix); d.position.set(t[0],y+2.25*sc,t[1]); d.updateMatrix(); top2.setMatrixAt(k,d.matrix);
+            if(t[4]){ top1.setColorAt(k,cc.setHex(0xd9b050)); top2.setColorAt(k,cc.setHex(0xe8c868)); } else { top1.setColorAt(k,cc.setHex(0x4caf50)); top2.setColorAt(k,cc.setHex(0x5cbc5c)); } COL.circle(t[0],t[1],0.28*sc); });
+          [trunk,top1,top2].forEach(function(m){ m.frustumCulled=false; g.add(m); }); }
+        if(flw.length){ var fl=new T.InstancedMesh(new T.SphereGeometry(0.16,6,5),G3.mat(0xffffff),flw.length), fc=[0xe85d75,0xf7d44c,0xf5a3c7,0xffffff,0xb99be0]; flw.forEach(function(f,k){ d.rotation.set(0,0,0); d.scale.set(1,0.8,1); d.position.set(f[0],f[2]+0.12,f[1]); d.updateMatrix(); fl.setMatrixAt(k,d.matrix); fl.setColorAt(k,cc.setHex(fc[k%5])); }); fl.frustumCulled=false; g.add(fl); }
+        if(rks.length){ var rk=new T.InstancedMesh(new T.DodecahedronGeometry(0.45,0),G3.mat(0xa8a49a,{flat:true}),rks.length); rks.forEach(function(r,k){ var s2=r[3]; d.rotation.set(RR(),RR()*6,RR()); d.scale.set(s2,s2*0.8,s2); d.position.set(r[0],r[2]+0.2*s2,r[1]); d.updateMatrix(); rk.setMatrixAt(k,d.matrix); COL.circle(r[0],r[1],0.4*s2); }); rk.frustumCulled=false; g.add(rk); }
+        if(flags.length){ var pole=new T.InstancedMesh(new T.CylinderGeometry(0.05,0.05,2.2,6),G3.mat(0xdddddd),flags.length), fm=G3.mat(0xe85d75); fm.side=T.DoubleSide; var flag=new T.InstancedMesh(new T.PlaneGeometry(0.9,0.55),fm,flags.length);
+          flags.forEach(function(f,k){ d.rotation.set(0,0,0); d.scale.set(1,1,1); d.position.set(f[0],f[1]+1.1,f[2]); d.updateMatrix(); pole.setMatrixAt(k,d.matrix); d.position.set(f[0]+0.45,f[1]+1.95,f[2]); d.updateMatrix(); flag.setMatrixAt(k,d.matrix); }); pole.frustumCulled=false; flag.frustumCulled=false; g.add(pole); g.add(flag); }
+        info.deco={trees:trees.length,flowers:flw.length,rocks:rks.length,flags:flags.length}; }
+      this._late=function(){ if(mtBuilt<ext.length) mkMts(); fr++;
+        if(!lateDone&&(window.__loadDone||fr>900)&&window.ROADS2&&COL.doors().length){ lateDone=true; try{ lateLakes(); lateDeco(); }catch(e){ console.warn('[worldext] late',e); } } };
       // ── 숲(인스턴스) ──
       var trees=[], tries=0;
       function okTree(x,z){
@@ -111,6 +156,7 @@
       ext.forEach(function(H){ if(H.h<12||H.t) return; var f=new T.Group(); f.position.set(H.x,H.h*1.0,H.z);
         var pole=new T.Mesh(new T.CylinderGeometry(0.05,0.05,2.2,6),G3.mat(0xdddddd)); pole.position.y=1.1; f.add(pole);
         var flag=new T.Mesh(new T.PlaneGeometry(0.9,0.55),G3.mat(0xe85d75)); flag.material.side=T.DoubleSide; flag.position.set(0.45,1.95,0); f.add(flag); g.add(f); });
-    }
+    },
+    update:function(){ if(this._late) this._late(); }
   });
 })();

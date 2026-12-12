@@ -21,11 +21,62 @@ var DEFS=[
  {name:'마을 3번',col:0xe5683a,cx:0,cz:372,a:200,b:62},
  {name:'마을 4번',col:0x8a5ad0,cx:0,cz:538,a:190,b:48},
  {name:'마을 5번',col:0xd8a21c,cx:0,cz:680,a:170,b:36},
- {name:'마을 6번(남북)',col:0xd0407a,cx:0,cz:230,a:150,b:215}
+ {name:'마을 6번(남북)',col:0xd0407a,cx:0,cz:230,a:150,b:215},
+ // 셔틀버스: 옛 마을(x<300)과 신시가지(x>300)를 잇는 순환 2노선, 정류장 5~6개, 버스 1대씩(마을버스와 같은 정차·승하차·U턴 규칙)
+ {name:'셔틀 1',col:0xf2b01e,cx:330,cz:150,a:300,b:70,n:6,shuttle:true,fs:1},
+ {name:'셔틀 2',col:0x1ec2c8,cx:330,cz:420,a:300,b:90,n:6,shuttle:true,fs:1}
 ];
+/* ───────── 급회전 방지: 되접힘(U턴) → U턴 곡선, 곡률 제한 평활 ───────── */
+var BKM=0.14;   // 버스 최대 곡률(1/m) ≈ 최소 회전반경 7m
+var NU=0;
+function endsList(){ if(endsList.c) return endsList.c; var R=TR.routes, out=[]; R.forEach(function(rt,ri){ if(rt._ri==null) rt._ri=ri; if(rt.types.indexOf('car')<0||rt.L<10) return; [0,1].forEach(function(e){ var P=rt.pts, q=e?P[P.length-1]:P[0]; out.push({rt:rt,e:e,x:q[0],z:q[1]}); }); }); endsList.c=out; return out; }
+function fixHairpins(P){ var U=window.UTURN; if(!U||P.length<6) return P; var out=[], i=0, n=P.length, pos=new Array(n+1);
+  function hd(a,b){ return Math.atan2(b[0]-a[0],b[1]-a[1]); }
+  while(i<n){
+    pos[i]=out.length;
+    if(i>=2&&i<n-2){ var h1=hd(P[i-2],P[i]), h2=hd(P[i],P[i+2]), dh=Math.abs(wrap(h2-h1));
+      if(dh>1.9&&Math.hypot(P[i-2][0]-P[i+2][0],P[i-2][1]-P[i+2][1])<12){
+        // 되접힘 꼭짓점 i: 가장 가까운 도로 끝을 찾는다
+        var E=endsList(), best=null, bd=4.8; for(var k=0;k<E.length;k++){ var d=Math.hypot(E[k].x-P[i][0],E[k].z-P[i][1]); if(d<bd){ bd=d; best=E[k]; } }
+        if(best){ var rt=best.rt, lane=rt.nl?rt.med+1.45:1.0, cu=U.get(rt,best.e,lane,'bus'), soft=!!cu.soft, Dc=Math.abs((best.e?rt.L:0)-cu.s0)-0.5, ex=best.x, ez=best.z;
+          // 꼭짓점 주변에서 끝 중심까지 거리가 Dc 보다 작은 연속 구간을 곡선으로 바꾼다
+          var a=i, b=i; while(a>0&&Math.hypot(P[a-1][0]-ex,P[a-1][1]-ez)<Dc) a--; while(b<n-1&&Math.hypot(P[b+1][0]-ex,P[b+1][1]-ez)<Dc) b++;
+          var rl=0; for(var z=a;z<b;z++) rl+=Math.hypot(P[z+1][0]-P[z][0],P[z+1][1]-P[z][1]);
+          if(!soft&&rl<2.4*Dc+30&&a<=i&&b>=i&&a>0&&b<n-1){ var st0=pos[a]!=null?pos[a]:out.length; while(out.length>st0) out.pop(); for(var z2=i;z2<=b;z2++) pos[z2]=st0; for(var q=0;q<cu.pts.length;q++) out.push([cu.pts[q][0],cu.pts[q][1]]); NU++; i=b+1; continue; } }
+        else { // 도로 끝이 아닌 곳(연결로 반대 방향이 되는 곳)의 되접힘: 그 자리에 자유 U턴 곡선(지정 U턴 지점으로 등록)
+          var bc=null, ba=0, bb=0;
+          for(var m=2;m<=6;m++){ var a2=i-m, b2=i+m; if(a2<1||b2>n-2) break; var tx=P[a2+1][0]-P[a2][0], tz=P[a2+1][1]-P[a2][1], tl=Math.hypot(tx,tz)||1; tx/=tl; tz/=tl;
+            var c2=U.free(P[a2][0],P[a2][1],tx,tz,P[b2][0],P[b2][1],'bus'); if(!c2) continue; if(!bc||c2.bad<bc.bad){ bc=c2; ba=a2; bb=b2; } if(c2.bad===0) break; }
+          if(bc&&!bc.soft){ var st1=pos[ba]!=null?pos[ba]:out.length; while(out.length>st1) out.pop(); for(var z3=i;z3<=bb;z3++) pos[z3]=st1; for(var q2=0;q2<bc.pts.length;q2++) out.push([bc.pts[q2][0],bc.pts[q2][1]]); NU++; i=bb+1; continue; } } } }
+    out.push(P[i]); i++; }
+  return out; }
+function resample(P,ds,closed){ var out=[[P[0][0],P[0][1]]], acc=0, a=P[0], q, n=P.length;
+  for(q=1;q<n;q++){ var b=P[q], d=Math.hypot(b[0]-a[0],b[1]-a[1]); while(acc+d>=ds&&d>1e-9){ var f=(ds-acc)/d; a=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]; out.push(a); d=Math.hypot(b[0]-a[0],b[1]-a[1]); acc=0; } acc+=d; a=b; }
+  return out; }
+function despike(pts){ for(var round=0;round<300;round++){ var n=pts.length-1, hit=-1, i;
+    for(i=1;i<n;i++){ var a=pts[i-1], b=pts[i], c=pts[i+1]; if(Math.abs(wrap(Math.atan2(c[0]-b[0],c[1]-b[1])-Math.atan2(b[0]-a[0],b[1]-a[1])))>1.3){ hit=i; break; } }
+    if(hit<0) break;
+    // 되접힘이 남아 있으면(U턴 곡선으로 못 바꾼 막다른 곁길) 그 곁길을 통째로 건너뛴다: 양쪽 팔이 6m 안으로 나란한 만큼 잘라 낸다
+    var m=1; while(hit-m-1>=1&&hit+m+1<=pts.length-2&&m<400&&Math.hypot(pts[hit-m-1][0]-pts[hit+m+1][0],pts[hit-m-1][1]-pts[hit+m+1][1])<6) m++;
+    var lo=Math.max(1,hit-m), hi=Math.min(pts.length-2,hit+m); pts=pts.slice(0,lo).concat(pts.slice(hi+1)); }
+  return pts; }
+function relaxLoop(P,km){ var ds=1.5, pts=resample(P,ds), it, i, n;
+  // 순환 경로라 끝점을 시작점에 붙여 닫는다(마지막 점 = 처음 점)
+  pts=resample(pts.concat([[pts[0][0],pts[0][1]]]),ds); var f0=pts[0]; pts[pts.length-1]=[f0[0],f0[1]];
+  // 도로 연결 점 사이를 직선으로 잇다 물에 걸친 점은 가장 가까운 도로 차선 점으로 옮긴다
+  if(TR&&TR.nearestRoad){ for(i=0;i<pts.length-1;i++){ if(COL.inWater(pts[i][0],pts[i][1])){ var A=TR.nearestRoad(pts[i][0],pts[i][1],null,40); if(A&&!COL.inWater(A.x,A.z)){ pts[i][0]=A.x; pts[i][1]=A.z; }
+          else if(A){ var bx=null, bd=1e9; for(var rr=1.5;rr<=9&&!bx;rr+=1.5) for(var an=0;an<12;an++){ var cx2=A.x+Math.cos(an*0.5236)*rr, cz2=A.z+Math.sin(an*0.5236)*rr; if(!COL.inWater(cx2,cz2)){ var dd=Math.hypot(cx2-pts[i][0],cz2-pts[i][1]); if(dd<bd){ bd=dd; bx=[cx2,cz2]; } } } if(bx){ pts[i][0]=bx[0]; pts[i][1]=bx[1]; } } } } pts[pts.length-1]=[pts[0][0],pts[0][1]]; }
+  pts=despike(pts);
+  for(it=0;it<1500;it++){ n=pts.length-1; var moved=0, nxt=pts.map(function(q){ return [q[0],q[1]]; });
+    for(i=0;i<n;i++){ var a=pts[(i-1+n)%n], b=pts[i], c=pts[(i+1)%n], h1=Math.atan2(b[0]-a[0],b[1]-a[1]), h2=Math.atan2(c[0]-b[0],c[1]-b[1]), th=Math.abs(wrap(h2-h1));
+      if(th>km*ds*0.92){ var f=th>1?0.7:0.5; var nx=b[0]+((a[0]+c[0])/2-b[0])*f, nz=b[1]+((a[1]+c[1])/2-b[1])*f; if(COL.inWater(nx,nz)&&!COL.inWater(b[0],b[1])) continue; nxt[i][0]=nx; nxt[i][1]=nz; moved++; } }
+    nxt[n]=[nxt[0][0],nxt[0][1]]; pts=nxt; if(!moved) break; if(it%40===39){ pts=resample(pts,ds); var g=pts[0]; pts[pts.length-1]=[g[0],g[1]]; } }
+  pts=resample(pts,ds); var g2=pts[0]; pts[pts.length-1]=[g2[0],g2[1]];
+  var cum=[0], L=0; for(i=1;i<pts.length;i++){ L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); cum.push(L); }
+  return {pts:pts,cum:cum,L:L,iters:it,uturns:NU}; }
 function legOK(rp){ return rp&&rp.length>1; }
 function buildLine(def,idx){
-  var cands=[], n=10, i, A;
+  var cands=[], n=def.n||10, i, A;
   for(i=0;i<n;i++){ var an=i/n*PI*2+idx*0.3, x=def.cx+Math.cos(an)*def.a, z=def.cz+Math.sin(an)*def.b;
     A=TR.nearestRoad(x,z,null,42); if(!A) continue; var ok=true; for(var k=0;k<cands.length;k++){ if(Math.hypot(cands[k].x-A.x,cands[k].z-A.z)<45){ ok=false; break; } } if(ok) cands.push(A); }
   if(cands.length<3) return null;
@@ -39,14 +90,18 @@ function buildLine(def,idx){
     back=null; while(seq.length>=3){ back=TR.roadPath(seq[seq.length-1],seq[0]); if(legOK(back)) break; back=null; seq.pop(); legs.pop(); }
   }
   if(!back) return null; legs.push(back);
-  // 레그별로 부드럽게 다듬고 이어 붙임. 정류장 위치 s = 레그 끝까지의 누적 길이
-  var pts=[], stopS=[0], cum=[0], L=0;
-  legs.forEach(function(lg,li){ var P=chaikin(lg,2); if(li===0) pts.push([P[0][0],P[0][1]]); for(var q=1;q<P.length;q++){ var l=pts[pts.length-1]; var d=Math.hypot(P[q][0]-l[0],P[q][1]-l[1]); if(d<0.05) continue; pts.push([P[q][0],P[q][1]]); L+=d; cum.push(L); } stopS.push(L); });
-  stopS.pop();   // 마지막(=처음 정류장) 제거
-  var line={def:def,name:def.name,col:def.col,pts:pts,cum:cum,L:L,stopS:stopS,seq:seq,stops:[],buses:[]};
+  // 레그별로: ① 막다른 길 U턴(되접힘) 구간은 U턴 지점의 곡선(UTURN)으로 바꾸고 ② 부드럽게 다듬어 이어 붙인 뒤 ③ 1.5m 간격으로 다시 찍고 곡률 상한(버스 최소 회전반경)을 넘는 곳을 완만하게 편다.
+  // 정류장 위치 s = 각 레그 시작점에 가장 가까운 점의 누적 길이
+  var joints=[], all=[];
+  legs.forEach(function(lg,li){ var Pf=fixHairpins(lg), Pc=chaikin(Pf,2); joints.push(all.length); for(var q=(li===0?0:1);q<Pc.length;q++){ var l=all[all.length-1]; if(l&&Math.hypot(Pc[q][0]-l[0],Pc[q][1]-l[1])<0.05) continue; all.push([Pc[q][0],Pc[q][1]]); } });
+  var jpts=joints.map(function(j){ return [all[j][0],all[j][1]]; });
+  var path=relaxLoop(all,BKM), pts=path.pts, cum=path.cum, L=path.L, stopS=[];
+  jpts.forEach(function(jp){ var bi=0, bd=1e9; for(var q=0;q<pts.length-1;q++){ var d=Math.hypot(pts[q][0]-jp[0],pts[q][1]-jp[1]); if(d<bd){ bd=d; bi=q; } } stopS.push(cum[bi]); });
+  var line={def:def,name:def.name,col:def.col,pts:pts,cum:cum,L:L,stopS:stopS,seq:seq,stops:[],buses:[],uturns:path.uturns||0};
   return line;
 }
-function atLine(ln,s,o){ var L=ln.L; s=((s%L)+L)%L; var lo=0, hi=ln.cum.length-1; while(hi-lo>1){ var m=(lo+hi)>>1; if(ln.cum[m]<=s) lo=m; else hi=m; } var a=ln.pts[lo], b=ln.pts[hi], d=(ln.cum[hi]-ln.cum[lo])||1, f=(s-ln.cum[lo])/d; o.x=a[0]+(b[0]-a[0])*f; o.z=a[1]+(b[1]-a[1])*f; o.h=Math.atan2(b[0]-a[0],b[1]-a[1]); return o; }
+function atLine(ln,s,o){ var L=ln.L; s=((s%L)+L)%L; var lo=0, hi=ln.cum.length-1; while(hi-lo>1){ var m=(lo+hi)>>1; if(ln.cum[m]<=s) lo=m; else hi=m; } var a=ln.pts[lo], b=ln.pts[hi], d=(ln.cum[hi]-ln.cum[lo])||1, f=(s-ln.cum[lo])/d; o.x=a[0]+(b[0]-a[0])*f; o.z=a[1]+(b[1]-a[1])*f;
+  if(o.nh) return o; var q1=atLine(ln,s-1.4,{x:0,z:0,h:0,nh:1}), q2=atLine(ln,s+1.4,{x:0,z:0,h:0,nh:1}); o.h=Math.atan2(q2.x-q1.x,q2.z-q1.z); return o; }
 
 /* ───────── 모델 ───────── */
 var texCache={};
@@ -104,7 +159,7 @@ function makeLine(def,idx){ var ln=buildLine(def,idx); if(!ln) return; BUS.lines
   // 표지판 메시(공유 안 한 정류장만; 번호 칩은 나중에 모인 노선까지 반영)
   ln.stops.forEach(function(st){ if(st.shared||st.mesh) return; });
   // 버스 2대: 서로 반대편 정류장에서 정차 중으로 시작
-  var n=ln.stops.length, starts=[0,Math.floor(n/2)];
+  var n=ln.stops.length, starts=ln.def.shuttle?[0]:[0,Math.floor(n/2)];
   starts.forEach(function(k,bi){ var m=mkBus(ln); root.add(m.root); var b={line:ln,m:m,state:'dwell',k:k,next:(k+1)%n,s:ln.stopS[k],v:0,t:Math.random()*4,dwell:6,h:0,x:0,z:0,rider:false,wantOff:false,spin:0};
     var p=atLine(ln,b.s,{x:0,z:0,h:0}); b.x=p.x; b.z=p.z; b.h=p.h; ln.buses.push(b); BUS.buses.push(b); }); }
 function finishStops(){ // 정류장 표지판 메시 생성(공유 반영)
@@ -126,7 +181,7 @@ function stepBus(b,dt){ var ln=b.line, L=ln.L, o={x:0,z:0,h:0}, n=ln.stops.lengt
   if(d<0.4||(((tgt-b.s)%L+L)%L>L-1.0&&b.v<1.5)){ b.s=tgt; b.v=0; b.state='dwell'; b.t=0; b.k=b.next; b.next=(b.next+1)%n; b.dwell=6; if(b.rider){ toast('🚌 '+ln.stops[b.k].name+' 정류장 도착'+(b.wantOff?'':' · 내리려면 [내리기]')); } }
   wheelSpin(b,dt); }
 function wheelSpin(b,dt){ b.spin+=b.v*dt/0.4; for(var i=0;i<b.m.wheels.length;i++) b.m.wheels[i].rotation.x=b.spin; }
-function place(b,dt,P){ var o={x:0,z:0,h:0}; atLine(b.line,b.s,o); b.x=o.x; b.z=o.z; b.h+=wrap(o.h-b.h)*Math.min(1,dt*7); b.m.root.position.set(b.x,gy(b.x,b.z),b.z); b.m.root.rotation.y=b.h;
+function place(b,dt,P){ var o={x:0,z:0,h:0}; atLine(b.line,b.s,o); b.x=o.x; b.z=o.z; b.h=wrap(b.h+clamp(wrap(o.h-b.h),-1.2*dt,1.2*dt)); b.m.root.position.set(b.x,gy(b.x,b.z),b.z); b.m.root.rotation.y=b.h;
   var near=Math.abs(b.x-P.px)<150&&Math.abs(b.z-P.pz)<150; b.m.root.visible=near||b.rider; }
 
 /* ───────── 탑승/하차 ───────── */

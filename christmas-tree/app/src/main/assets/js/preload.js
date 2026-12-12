@@ -63,7 +63,7 @@ var STEPS=[
       var t0=now(); (function w(){ if(!window.ACT||ACT.ready) return next();
         if(now()-t0>3000&&!window.__renderGo){ window.__renderGo=true; P.info.renderEarly=true; }   // 3초 넘게 안 끝나면 프레임이 필요한 것으로 보고 렌더 시작
         setTimeout(w,40); })(); } },
-  { id:'warm', label:'마을 가꾸는 중…', from:95, to:98, max:10000, run:function(next,prog){
+  { id:'warm', label:'마을 가꾸는 중…', from:95, to:98, max:20000, run:function(next,prog){
       /* 구동 지연 초기화는 update 가 FRAMES 번 돌면 끝난다. 이 동안 실제 GPU 그리기는 생략해(메인 캔버스 한정) 빠르게 돌리고,
          셰이더·텍스처·버퍼 업로드는 다음 단계(compile/initTexture)와 settle 의 실제 그리기 프레임이 맡는다. */
       var R=window.G3&&G3.renderer, orig=R&&R.render, calls=0, t0=now();
@@ -71,7 +71,7 @@ var STEPS=[
         P.info.drawSkipped=true; }
       window.__renderGo=true;
       (function w(){ var fr=R&&orig?calls:frameNo()-0; prog(Math.min(1,fr/FRAMES));
-        var ok=fr>=FRAMES && (!window.BUS||!!BUS.ready) && (!window.TRAFFIC||!TRAFFIC.routes||!TRAFFIC.routes.length||!!(TRAFFIC.V&&TRAFFIC.V.length));   // 버스 노선·교통 시드 완료
+        var ok=fr>=FRAMES && (!window.BUS||!!BUS.ready) && (!window.TRAFFIC||!TRAFFIC.routes||!TRAFFIC.routes.length||!!(TRAFFIC.V&&TRAFFIC.V.length)) && (!window.WALKLIFT||WALKLIFT.ready||WALKLIFT.off);   // 버스 노선·교통 시드·걷는 높이 보정 굽기 완료
         if(ok){ P.info.warmFrames=fr; return next(); } setTimeout(w,30); })(); },
     cleanup:function(){ if(WARM.R&&WARM.orig){ WARM.R.render=WARM.orig; WARM.R=null; } } },
   { id:'gpu', label:'불 켜는 중…', from:98, to:99, max:8000, run:function(next,prog){

@@ -263,7 +263,7 @@ G3.register('characters', {
       // 🏊 수영: 엎드려서 접영(두 팔을 동시에 크게 돌리고 돌고래 발차기). 개는 개헤엄.
       if(s.swim && !s.carried){ s.swimPrev=true; var tt=performance.now()*0.001*(s.moving?1.0:0.45), ph=tt*(isDog?7:3.6), mv=s.moving?1:0.35;
         g.rotation.order='YXZ'; var yawS=this._yaw[k], sY=Math.sin(yawS), cY=Math.cos(yawS);
-        if(isDog){ g.rotation.x=-0.12+Math.sin(ph*0.5)*0.04; g.position.y=(window.GH?GH(s.px,s.pz):0)-0.2+Math.sin(ph)*0.015; c.legL.rotation.x=Math.sin(ph)*0.7; c.legR.rotation.x=-Math.sin(ph)*0.7; c.legBL.rotation.x=-Math.sin(ph)*0.7; c.legBR.rotation.x=Math.sin(ph)*0.7; continue; }
+        if(isDog){ g.rotation.x=-0.12+Math.sin(ph*0.5)*0.04; g.position.y=(window.SWIM?SWIM.surfaceY(s.px,s.pz):0.14)-0.24+Math.sin(ph)*0.015; c.legL.rotation.x=Math.sin(ph)*0.7; c.legR.rotation.x=-Math.sin(ph)*0.7; c.legBL.rotation.x=-Math.sin(ph)*0.7; c.legBR.rotation.x=Math.sin(ph)*0.7; continue; }
         var und=Math.sin(ph-0.9);                                   // 몸 물결(가슴→엉덩이)
         g.rotation.x=-1.38+und*0.16*mv; g.position.x+=sY*0.46; g.position.z+=cY*0.46;
         var rise=Math.max(0,Math.sin(ph+0.35));                      // 팔을 당길 때 상체가 솟음

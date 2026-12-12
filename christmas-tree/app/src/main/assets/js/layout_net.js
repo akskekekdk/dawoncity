@@ -24,11 +24,11 @@ function T3(z){ var d=damp(z); return 1092+d*(26*Math.sin(2*PI*z/330+4.1)); }
 var XE=1386;
 function T4(z){ var d=damp(z); return 1296+d*(22*Math.sin(2*PI*z/310+1.3)); }
 function W0(z){ return 300+9*Math.sin(z/52+0.9); }
-function Es(x){ return 17+5*Math.sin(x/68+0.3); }
+function Es(x){ return 17+5*Math.sin(x/31+0.3); }
 function E1(x){ return 122+26*Math.sin(2*PI*x/540+0.4)+6*Math.sin(x/37); }
 function E2(x){ return 256+30*Math.sin(2*PI*x/610+2.3)+5*Math.sin(x/41+1); }
 function E3(x){ return 372+22*Math.sin(2*PI*x/470+4.0)+5*Math.sin(x/33); }
-function En(x){ return 444+3*Math.sin(x/59); }
+function En(x){ return 442+5*Math.sin(x/33+0.8); }
 
 /* ───────── 하천(S0): 신갈천풍 굽이 ───────── */
 var RZ0=42, RZ1=459;
@@ -135,11 +135,11 @@ function build(){
     var lanes=[];
     if(h<76){ lanes.push((z0+z1)/2+(H(k)-0.5)*Math.max(0,h-44)*0.25); }
     else if(h>=108){ lanes.push(z0+14,(z0+z1)/2,z1-14); } else { lanes.push(z0+14, z1-14); }
-    var amp=Math.min(6,(h-30)/6);
-    lanes.forEach(function(zc,li){ var ph=H(k*3+li)*6.28; var g=function(x){ return zc+amp*Math.sin(x/(70+10*li)+ph); };
+    var ampOf=function(li){ if(h<76) return Math.max(1.5,Math.min(13,h/2-11)); return (li===0||li===lanes.length-1)?3.6:13; };   // 좁은 땅도 도로가 눈에 띄게 굽이치도록(물가·인도 여유만 남기고 진폭 확대; 바깥 줄은 물가라 작게)
+    lanes.forEach(function(zc,li){ var ph=H(k*3+li)*6.28, ph2=H(k*5+li+2)*6.28; var g=function(x){ return zc+ampOf(li)*(Math.sin(x/(27+3*li)+ph)+0.42*Math.sin(x/(12.5+li)+ph2))/1.2; };
       emitClipped(h<76?'L2':'L2',function(x){ return [x,g(x)]; },XW,1330,function(x,z){ return x<T4(z); },{tag:'S'+(si+1)+'e'+li},60,300); });
     if(lanes.length>=2){ // 사다리 가로대: 이웃한 두 E–W 도로 사이를 잇는 S 곡선(끝점은 도로 중심선 위)
-      var gzf=function(x,li){ var ph2=H(k*3+li)*6.28; return lanes[li]+amp*Math.sin(x/(70+10*li)+ph2); };
+      var gzf=function(x,li){ var ph=H(k*3+li)*6.28, ph2=H(k*5+li+2)*6.28; return lanes[li]+ampOf(li)*(Math.sin(x/(27+3*li)+ph)+0.42*Math.sin(x/(12.5+li)+ph2))/1.2; };
       for(var pi=0;pi<lanes.length-1;pi++) [330,420,545,640,745,880,960,1030].forEach(function(xc0,ri){ var xc=xc0+(pi%2)*34+(H(k*5+ri+pi*9)-0.5)*30, dx=(H(k*5+ri)-0.5)*70, dzz=lanes[pi+1]-lanes[pi], n=Math.max(6,Math.round(dzz/5)), Q=[];
         if(ri%2&&lanes.length===2) return;
         for(var i=0;i<=n;i++){ var t=i/n, xx=xc+dx*(2*sm(0,1,t)-1); Q.push([xx,S(gzf(xc-dx,pi),gzf(xc+dx,pi+1),t)]); }
@@ -169,9 +169,9 @@ function indexNet(NET){
   var C=[], SP=30, PACT=0.86, rank=NET.roads.map(function(_,ri){ return H(ri*17.7+3); });
   NET.roads.forEach(function(r,ri){ if(r.nofront) return; var P=r.pts, L=plen(P), w=NET.KH[r.kind]+NET.SWK;
     for(var sd=-1;sd<=1;sd+=2){ var acc=0, a=0, s=H(ri*13+5)*SP+(sd>0?0:SP/2);
-      for(;s<L-6;s+=SP){ while(a<P.length-2&&acc+Math.hypot(P[a+1][0]-P[a][0],P[a+1][1]-P[a][1])<s){ acc+=Math.hypot(P[a+1][0]-P[a][0],P[a+1][1]-P[a][1]); a++; }
+      for(;s<L-6;s+=SP+H(ri*7.3+s*0.173+sd)*1.2){ while(a<P.length-2&&acc+Math.hypot(P[a+1][0]-P[a][0],P[a+1][1]-P[a][1])<s){ acc+=Math.hypot(P[a+1][0]-P[a][0],P[a+1][1]-P[a][1]); a++; }
         var A=P[a], B=P[a+1], seg=Math.hypot(B[0]-A[0],B[1]-A[1])||1, f=(s-acc)/seg, x=A[0]+(B[0]-A[0])*f, z=A[1]+(B[1]-A[1])*f, tx=(B[0]-A[0])/seg, tz=(B[1]-A[1])/seg, nx=-tz*sd, nz=tx*sd, act=H(C.length*3.7+ri)<PACT;
-        for(var dp=0;dp<3;dp++) C.push({x:x,z:z,nx:nx,nz:nz,w:w,dp:dp,face:(nz>0.3?0:(nz>-0.3?1:2)),s:s,pass:dp*2+(act?0:1),rank:rank[ri],used:false,dead:false,road:ri}); } } });
+        for(var dp=0;dp<3;dp++) C.push({x:x,z:z,nx:nx,nz:nz,w:w,jit:H(C.length*1.93+ri)*0.7,dp:dp,face:(nz>0.3?0:(nz>-0.3?1:2)),s:s,pass:dp*2+(act?0:1),rank:rank[ri],used:false,dead:false,road:ri}); } } });
   C.sort(function(a,b){ return (a.dp-b.dp)||(Math.min(a.face,1)-Math.min(b.face,1))||(a.pass-b.pass)||(a.rank-b.rank)||(a.face-b.face)||(a.s-b.s); });   // 도로별로 차례로(1차원 빈틈없이) 채우되 문이 도로를 향하는 쪽 먼저
   NET.roadSouth=function(x,z){ var cx=Math.floor(x/CS), cz=Math.floor(z/CS), best=false; for(i=-2;i<=2&&!best;i++) for(j=-2;j<=1&&!best;j++){ var l=RH[(cx+i)+','+(cz+j)]; if(!l) continue; for(k=0;k<l.length;k++){ var q=l[k], vx=q[0]-x, vz=q[1]-(z-2), d=Math.hypot(vx,vz); if(d<26&&vz/d<-0.5){ best=true; break; } } } return best; };
   NET.cands=C;
@@ -206,17 +206,33 @@ function install(L,NET){
   L.canRot=function(id){ return /^(fm|fa|lux)_/.test(id||''); };
   function wsz(hw,hd,f){ return f[0]?[hd,hw]:[hw,hd]; }
   function rec(id,p,hw,hd,f,rot,face,dp,tag){ L.lotsUsed++; var w=wsz(hw,hd,f); L.pend.push({id:id||('pend_'+L.pend.length),x:p[0],z:p[1],hw:w[0],hd:w[1],tag:tag}); if(id) L.siteInfo[id]={face:face,dp:dp,f:f,rot:rot,sw:!!f[0],yaw:Math.atan2(-f[0],-f[1])}; return [p[0],p[1]]; }
-  L.annexSpot=function(hw,hd,tag,id){
+  /* 구역 선호(분산): L.PREF[id]=[x0,x1,z0,z1] 이면 그 상자 안의 후보를 먼저 찾고, 없으면 제한 없이 찾는다.
+   * 모듈(건물 단위가 아니라 거리/그룹 단위)마다 다른 구역에 서도록 하는 표 — 좌표는 필지 후보 탐색에서 정해지므로 문 방향·진입로 계획은 그대로 따라간다. */
+  L.PREF=L.PREF||{};
+  var annexSpot0=function(hw,hd,tag,id,box){   // box 가 있으면 문이 도로를 향하는(1차) 후보만, infill 은 건너뜀
     var C=NET.cands, rot=L.canRot(id), i, c, p, f, w, pass, tiny=[0.7,0.7];
-    for(pass=0;pass<2;pass++) for(i=0;i<C.length;i++){ c=C[i]; if(c.used||c.dead) continue; if(pass===0){ if(rot){ if((c.face===0&&c.dp===0)||Math.min(Math.abs(c.nx),Math.abs(c.nz))>0.5) continue; } else if(c.nz<0.7) continue; }
-      f=rot?NET.quant(c.nx,c.nz):[0,-1]; w=wsz(hw,hd,f); p=NET.place(c,w[0],w[1],0); if(rot&&c.dp>0){ var nd0=NET.nearDir(p[0],p[1]); if(nd0){ f=NET.quant(-nd0[0],-nd0[1]); w=wsz(hw,hd,f); } }
+    for(pass=0;pass<(box?1:2);pass++) for(i=0;i<C.length;i++){ c=C[i]; if(c.used||c.dead) continue; if(pass===0){ if(rot){ if((c.face===0&&c.dp===0)||Math.min(Math.abs(c.nx),Math.abs(c.nz))>0.5) continue; } else if(c.nz<0.7) continue; }
+      f=rot?NET.quant(c.nx,c.nz):[0,-1]; w=wsz(hw,hd,f); p=NET.place(c,w[0],w[1],c.jit); if(box&&(p[0]<box[0]||p[0]>=box[1]||p[1]<box[2]||p[1]>=box[3])) continue; if(rot&&c.dp>0){ var nd0=NET.nearDir(p[0],p[1]); if(nd0){ f=NET.quant(-nd0[0],-nd0[1]); w=wsz(hw,hd,f); } }
       if(!NET.siteOK(p[0],p[1],w[0],w[1],f)){ if(!NET.siteOK(p[0],p[1],1,1,f)) c.dead=true; continue; }
       if(L.near(p[0],p[1],w[0],w[1],id)){ if(L.near(p[0],p[1],0.7,0.7,id)) c.dead=true; continue; }
       c.used=true; return rec(id,p,hw,hd,f,rot,c.face,c.dp,tag); }
-    var F=infill(); for(i=0;i<F.length;i++){ c=F[i]; if(c.used||c.dead) continue; f=[0,-1]; if(rot){ var nd=NET.nearDir(c.x,c.z); if(nd) f=NET.quant(-nd[0],-nd[1]); } w=wsz(hw,hd,f);
+    if(box) return null;
+    var F=infill(); for(i=0;i<F.length;i++){ c=F[i]; if(c.used||c.dead) continue; if(box&&(c.x<box[0]||c.x>=box[1]||c.z<box[2]||c.z>=box[3])) continue; f=[0,-1]; if(rot){ var nd=NET.nearDir(c.x,c.z); if(nd) f=NET.quant(-nd[0],-nd[1]); } w=wsz(hw,hd,f);
       if(!NET.siteOK(c.x,c.z,w[0],w[1],f)) continue; if(L.near(c.x,c.z,w[0],w[1],id)){ if(L.near(c.x,c.z,0.7,0.7,id)) c.dead=true; continue; }
       c.used=true; L.infillUsed=(L.infillUsed||0)+1; return rec(id,[c.x,c.z],hw,hd,f,rot,3,9,tag); }
-    L.annexFull=(L.annexFull||0)+1; return null; };
+    return null; };
+  L.annexSpot=function(hw,hd,tag,id){ var box=id&&L.PREF[id], r=null; if(box){ r=annexSpot0(hw,hd,tag,id,box); if(r) L.prefHit=(L.prefHit||0)+1; else L.prefMiss=(L.prefMiss||[]).concat([id]); } if(!r) r=annexSpot0(hw,hd,tag,id,null); if(!r) L.annexFull=(L.annexFull||0)+1; return r; };
+  /* 분산 표: 테마별로 서로 다른 구역(x 4칸 × z 3칸)에 나눠 세운다. 주거는 옛 마을 서쪽에 몰려 있어 15채를 신시가지 12구역에 돌려 놓고,
+   * 항구·해변은 물길 앞 줄에 붙여 두고, 캠핑 텐트는 동쪽·북쪽으로 흩는다. 키는 건물 id, 값은 [x0,x1,z0,z1]. */
+  (function(){ var XB=[[300,570],[570,840],[840,1110],[1110,1390]], ZB=[[0,350],[350,700],[700,1060]];
+    function bx(xi,zi,z0,z1){ return [XB[xi][0],XB[xi][1],z0==null?ZB[zi][0]:z0,z1==null?ZB[zi][1]:z1]; }
+    var HOMES=['home1','home4','home6','home7','home9','home11','home17','home19','home22','home26','home29','home33','home35','home24','home28'],
+        HC=[[0,0],[1,1],[2,2],[3,0],[0,1],[1,2],[2,0],[3,1],[0,2],[1,0],[2,1],[3,2],[0,0],[1,1],[2,2]];
+    var HZ=[[70,350],[515,590],[985,1040]];   // 항구(z≈450)·포차 거리(z≈880)·남쪽 가장자리 야시장 줄(z≈25)의 물가 필지를 빼앗지 않도록 z 범위를 좁힌다
+    HOMES.forEach(function(id,j){ var zi=HC[j][1]; L.PREF[id]=bx(HC[j][0],zi,HZ[zi][0],HZ[zi][1]); });
+    ['lighthouse','pier','fish','crane','beachcafe','surfshop','boathouse','boat1','boat2'].forEach(function(id){ L.PREF[id]=[650,1390,444,457]; });   // 남쪽 항구: 물길(z 457~472) 바로 앞 줄에 붙인다(물가에서 12 이내)
+    L.PREF.tent6=bx(3,0); L.PREF.tent7=bx(2,2); L.PREF.tent8=bx(3,2);
+  })();
   /* 문 위치·방향(월드): build 좌표의 문 오프셋(dxo,-hd-.75)을 방향 f 로 돌린다 */
   L.doorOf=function(id,x,z,hw,hd,dxo){ var si=L.siteInfo[id]||null, f=si?si.f:[0,-1], th=si?si.yaw:0, rx=(dxo||0), rz=-hd-0.75, c=Math.cos(th), s=Math.sin(th); return {x:x+rx*c+rz*s,z:z-rx*s+rz*c,fx:f[0],fz:f[1],sw:si?si.sw:false,yaw:th}; };
   L.roadLines=function(){ return NET.roads.map(function(r){ return {kind:r.kind,art:r.art,pts:r.pts,cul:!!r.cul,tag:r.tag,ramp:!!r.ramp}; }); };

@@ -1025,6 +1025,8 @@
           var dx = x-IS.x, dz = z-IS.z; if(dx*dx+dz*dz < 9.0) return false;   // 섬은 걸을 수 있다
           return lakeD(x,z) < -0.2; });
         COLL.water(function(x,z){ if(x < -8 || x > 32 || z < 22 || z > 52) return false; return riverD(x,z) < 1.1; });
+        if(COLL.bridge) COLL.bridge(68.75, 164.0, 1.25, 9.7);   // 하천 다리 구간(z 155~173) 다리판 사이 폭 0.5m 물 조각(바다 경계선) 정리 — 하천 자체(COL.carve)는 그대로 물
+        if(COLL.bridge) COLL.bridge(52.8, 173.1, 15.4, 1.3);   // 같은 모양의 폭 2m 물 조각(z≈172~174, x 38~67)
       }
 
       G3.scene.add(group);
@@ -1068,4 +1070,86 @@
       }
     }
   });
+})();
+
+/* ═════════════ 걷는 높이 보정(WALKLIFT) ═════════════
+ * 문제: 캐릭터 발은 GH(x,z)(=게임 로직 높이)에 놓이는데, 실제로 화면에 그려지는 바닥(신시가지 땅판 0.13, 옛 마을 풀/도로 판,
+ *       다리 상판 0.3~0.45, 공원 판 …)은 그보다 높아서 다리·하반신이 바닥에 묻혀 보였다.
+ * 해법: 모든 모듈이 build 를 마친 뒤(첫 update) 씬의 '걸을 수 있는 넓은 윗면'(도로·보도·땅판·다리 상판·공원 판)만 골라
+ *       1m 격자에 최고 높이로 굽고(프레임당 시간 예산으로 나눠서), GH 를 한 번 감싸 (그 높이 − 기존 GH) 만큼 더한다.
+ *       → 플레이어·NPC·차·카메라가 모두 렌더된 지면을 그대로 따른다(단일 진실 소스 = 렌더 메시).
+ *       다른 파일(layout*·citynet 등)이 바닥 높이를 바꿔도 자동으로 따라간다. 단차는 완만한 경사로(≤0.4)로 번지게 한다. */
+(function(){
+'use strict';
+if(!window.G3||!window.THREE) return;
+var T=window.THREE, CS=1.0, X0=-340, Z0=-60, NX=Math.ceil((1480-X0)/CS), NZ=Math.ceil((1120-Z0)/CS);
+var ROOTS=/^(layout_annex|citynet|layout_roads|worldfix|northland|bigmap|hangang|dongtan|suwon|seoul|terrain_more|terrain|landmarks_world|bld_kit|buildings|annex_.*)$/;
+var PROPY=/^(terrain_more|terrain|landmarks_world|seoul|suwon|dongtan|hangang|bigmap|bld_kit|buildings)$/, SKIP=/(water|sea|lake|pond|rail|fence|wall|curb|roof|cave)/i, MAXD=1.0, MIND=0.02, SLOPE=0.9;
+var S=null, G0=null, L=null, state=0, tasks=null, ti=0, tj=0, stat={meshes:0,tris:0,cells:0,ms:0,max:0};
+function cellOf(x,z){ var i=Math.floor((x-X0)/CS), j=Math.floor((z-Z0)/CS); return (i<0||j<0||i>=NX||j>=NZ)?-1:j*NX+i; }
+var LG=null, LW=0;   // 4칸(4m) 간격 격자의 GH: 네 모서리가 거의 같은(평평한) 곳은 보간값을 쓰고, 아니면 정확히 계산 → GH 호출 수 대폭 감소
+function lg(i,j){ var k=j*LW+i, v=LG[k]; if(v!==v) v=LG[k]=window.GH_PRE(X0+(i*4+0.5)*CS, Z0+(j*4+0.5)*CS); return v; }
+function g0at(c){ var v=G0[c]; if(v!==v){ var i=c%NX, j=(c-i)/NX, i0=i>>2, j0=j>>2, a=lg(i0,j0), b=lg(i0+1,j0), d=lg(i0,j0+1), e=lg(i0+1,j0+1), mx=Math.max(a,b,d,e), mn=Math.min(a,b,d,e);
+    if(mx-mn<0.004) v=(a+b+d+e)*0.25; else v=window.GH_PRE(X0+(i+0.5)*CS, Z0+(j+0.5)*CS); G0[c]=v; } return v; }
+var curMax=MAXD, A=new T.Vector3(), B=new T.Vector3(), C=new T.Vector3(), E1=new T.Vector3(), E2=new T.Vector3(), NN=new T.Vector3();
+// 삼각형이 덮는 격자 '중심점'에서 표면 높이를 구해, 기존 GH 보다 MIND~MAXD 만큼 높은 칸에 (표면−GH)의 최댓값을 남긴다
+function tri(a,b,c,dbl){
+  E1.subVectors(b,a); E2.subVectors(c,a); NN.crossVectors(E1,E2); var ar=NN.length()*0.5; if(ar<1.0) return; NN.normalize();
+  if(dbl? Math.abs(NN.y)<0.7 : NN.y<0.7) return;
+  var l1=a.distanceTo(b), l2=b.distanceTo(c), l3=c.distanceTo(a), lm=Math.max(l1,l2,l3); if(2*ar/lm<0.5) return; stat.tris++;
+  var i0=Math.max(0,Math.floor((Math.min(a.x,b.x,c.x)-X0)/CS-0.5)), i1=Math.min(NX-1,Math.ceil((Math.max(a.x,b.x,c.x)-X0)/CS-0.5)),
+      j0=Math.max(0,Math.floor((Math.min(a.z,b.z,c.z)-Z0)/CS-0.5)), j1=Math.min(NZ-1,Math.ceil((Math.max(a.z,b.z,c.z)-Z0)/CS-0.5));
+  var den=(b.z-c.z)*(a.x-c.x)+(c.x-b.x)*(a.z-c.z); if(Math.abs(den)<1e-9) return; var eps=-1e-4;
+  for(var j=j0;j<=j1;j++){ var pz=Z0+(j+0.5)*CS; for(var i=i0;i<=i1;i++){ var px=X0+(i+0.5)*CS;
+    var w1=((b.z-c.z)*(px-c.x)+(c.x-b.x)*(pz-c.z))/den, w2=((c.z-a.z)*(px-c.x)+(a.x-c.x)*(pz-c.z))/den, w3=1-w1-w2;
+    if(w1<eps||w2<eps||w3<eps) continue;
+    var y=a.y*w1+b.y*w2+c.y*w3, k=j*NX+i, d=y-g0at(k); if(d<MIND||d>curMax) continue; if(d>S[k]) S[k]=d; } }
+}
+function meshTask(m){
+  var g=m.geometry, pos=g.attributes&&g.attributes.position; if(!pos) return null; var idx=g.index, n=idx?idx.count:pos.count, dbl=m.material&&m.material.side===T.DoubleSide;
+  return {m:m,pos:pos,idx:idx,n:n,dbl:dbl,k:0,mx:MAXD}; }
+function collect(){
+  var G=window.G3; G.scene.updateMatrixWorld(true); tasks=[];
+  G.scene.traverse(function(o){ if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.geometry) return; var mt=o.material; if(!mt||Array.isArray(mt)) { if(!mt) return; mt=mt[0]; }
+    if(mt.transparent&&mt.opacity<0.99) return; if(SKIP.test(o.name||'')) return;
+    var q=o, root=null, nm=[]; while(q&&q.parent){ if(q.parent.type==='Scene'){ root=q; break; } q=q.parent; } if(!root) return; if(!ROOTS.test(root.name||'')) return;
+    var t=meshTask(o); if(t){ if(PROPY.test(root.name||'')) t.mx=0.5; tasks.push(t); stat.meshes++; } });
+}
+function work(ms){
+  var t0=performance.now();
+  while(ti<tasks.length){ var t=tasks[ti], pos=t.pos, idx=t.idx, M=t.m.matrixWorld; curMax=t.mx;
+    while(t.k<t.n){ var a=idx?idx.getX(t.k):t.k, b=idx?idx.getX(t.k+1):t.k+1, c=idx?idx.getX(t.k+2):t.k+2; t.k+=3;
+      A.fromBufferAttribute(pos,a).applyMatrix4(M); B.fromBufferAttribute(pos,b).applyMatrix4(M); C.fromBufferAttribute(pos,c).applyMatrix4(M); tri(A,B,C,t.dbl);
+      if((t.k&63)===0 && performance.now()-t0>ms) return false; }
+    ti++; t.pos=null; t.idx=null; if(performance.now()-t0>ms) return false; }
+  return true;
+}
+function finish(){
+  var n=NX*NZ, c, i, j, mx=0; L=new Float32Array(n);
+  for(c=0;c<n;c++){ if(S[c]>-1e8){ L[c]=S[c]; stat.cells++; } }
+  // 단차를 완만한 경사로로 번지게(2패스 챔퍼): 이웃 − SLOPE·거리
+  var s1=SLOPE*CS, s2=SLOPE*CS*1.4142;
+  for(j=0;j<NZ;j++) for(i=0;i<NX;i++){ c=j*NX+i; var v=L[c];
+    if(i>0&&L[c-1]-s1>v) v=L[c-1]-s1; if(j>0){ if(L[c-NX]-s1>v) v=L[c-NX]-s1; if(i>0&&L[c-NX-1]-s2>v) v=L[c-NX-1]-s2; if(i<NX-1&&L[c-NX+1]-s2>v) v=L[c-NX+1]-s2; } L[c]=v; }
+  for(j=NZ-1;j>=0;j--) for(i=NX-1;i>=0;i--){ c=j*NX+i; var w=L[c];
+    if(i<NX-1&&L[c+1]-s1>w) w=L[c+1]-s1; if(j<NZ-1){ if(L[c+NX]-s1>w) w=L[c+NX]-s1; if(i<NX-1&&L[c+NX+1]-s2>w) w=L[c+NX+1]-s2; if(i>0&&L[c+NX-1]-s2>w) w=L[c+NX-1]-s2; } L[c]=w; if(w>mx) mx=w; }
+  stat.max=mx; S=null; G0=null; LG=null; state=3; window.WALKLIFT.ready=true;
+}
+function lift(x,z){
+  if(!L) return 0; var fx=(x-X0)/CS-0.5, fz=(z-Z0)/CS-0.5, i=Math.floor(fx), j=Math.floor(fz); if(i<0||j<0||i>=NX-1||j>=NZ-1) return 0;
+  var u=fx-i, v=fz-j, c=j*NX+i; return (L[c]*(1-u)+L[c+1]*u)*(1-v)+(L[c+NX]*(1-u)+L[c+NX+1]*u)*v;
+}
+window.WALKLIFT={ lift:lift, ready:false, stat:stat, off:false };
+function step(budget){
+  if(state===3||window.WALKLIFT.off) return; var t0=performance.now();
+  if(state===0){ if(!window.GH) return; window.GH_PRE=window.GH; var pre=window.GH_PRE;
+    S=new Float32Array(NX*NZ); S.fill(-1e9); G0=new Float32Array(NX*NZ); G0.fill(NaN); LW=(NX>>2)+3; LG=new Float32Array(LW*((NZ>>2)+3)); LG.fill(NaN);
+    window.GH=function(x,z){ return pre(x,z)+lift(x,z); }; window.GH.__wl=1; state=1; collect(); stat.ms+=performance.now()-t0; return; }
+  if(state===1){ if(work(budget)){ state=2; } stat.ms+=performance.now()-t0; return; }
+  if(state===2){ finish(); stat.ms+=performance.now()-t0; }
+}
+// 첫 update 이후에는 프레임 속도와 무관하게 타이머로도 구워, 로딩 오버레이가 걷히기 전에 끝나게 한다(WALKLIFT.ready 로 확인 가능)
+function pump(){ if(state===3||window.WALKLIFT.off) return; step(30); if(state!==3) setTimeout(pump,0); }
+var pumping=false;
+window.G3.register('walklift',{ update:function(dt){ step(40); if(!pumping&&state>=1&&state<3){ pumping=true; setTimeout(pump,0); } } });
 })();

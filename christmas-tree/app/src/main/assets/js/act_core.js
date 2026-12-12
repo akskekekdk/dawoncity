@@ -141,11 +141,12 @@ ACT.start=function(id,arg){ var d=ACT.defs[id]; if(!d||!ACT.canStart()) return f
   ACT.audioPrime(); ACT.vx=ACT.vz=0; ACT._t=0; ACT.cur=d; ACT.riding=true; ACT._ended=false; st.P.vx=st.P.vz=0; st.P.moving=st.M3.moving=st.D3.moving=false;
   var ok=true; try{ ok=d.start(st.P,st.M3,st.D3,arg)!==false; }catch(e){ console.warn('[ACT] start',id,e); ok=false; }
   if(!ok){ ACT.riding=false; ACT.cur=null; ACT.hudHide(); ACT.loopsOff(); try{ setCarUI(); }catch(e){} return false; }
+  try{ if(window.GFX&&GFX.hideClouds) GFX.hideClouds('act',true); }catch(e){}   // 탑승 즉시 구름 숨김(폴링을 기다리지 않음)
   try{ setCarUI(); }catch(e){} try{ popBubble(d.emoji,'hero'); }catch(e){} return true; };
 ACT.drive=function(dt,joy,P,M3,D3){ var d=ACT.cur; if(!d||!ACT.riding) return; if(dt>0.1) dt=0.1; ACT._t+=dt; if(warnT>0){ warnT-=dt; if(warnT<=0&&warnEl) warnEl.style.display='none'; }
   try{ d.step(dt,joy,P,M3,D3); }catch(e){ console.warn('[ACT] step',d.id,e); ACT.abort(); } };
 /* 정상 종료/중단 공통 정리 (결과 화면은 ACT.finish 가 띄운다) */
-ACT.end=function(){ var d=ACT.cur; if(!d||ACT._ended) return; ACT._ended=true; ACT.riding=false; ACT.vx=ACT.vz=0; var st=G3.state(); st.P.seat=st.M3.seat=st.D3.seat=null; window.CAM_Y=0; ACT.hudHide(); ACT.loopsOff(); try{ if(d.cleanup) d.cleanup(); }catch(e){}
+ACT.end=function(){ var d=ACT.cur; if(!d||ACT._ended) return; ACT._ended=true; ACT.riding=false; try{ if(window.GFX&&GFX.hideClouds) GFX.hideClouds('act',false); }catch(e){} ACT.vx=ACT.vz=0; var st=G3.state(); st.P.seat=st.M3.seat=st.D3.seat=null; window.CAM_Y=0; ACT.hudHide(); ACT.loopsOff(); try{ if(d.cleanup) d.cleanup(); }catch(e){}
   ACT.cur=null; try{ setCarUI(); }catch(e){} };
 ACT.abort=function(){ var d=ACT.cur; if(!d) return; var st=G3.state(), x=st.P.px, z=st.P.pz; var ex=(d.exit&&d.exit())||[x,z]; ACT.end(); ACT.dismount(ex[0],ex[1]); toast('체험을 마쳤어요'); };
 /* '내리기' 버튼 */

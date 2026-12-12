@@ -7,7 +7,7 @@
 'use strict';
 if(!window.G3||!window.COL||!window.COL.overrideWater) return;
 var COL=window.COL, ST=2, X0=-306, Z0=-20, NX=307, NZ=546;
-var W=null, F=null, A=null, MOD=null, info={comps:0,lakes:0,rivers:0,skipped:0};
+var W=null, F=null, A=null, MOD=null, DEEP=null, info={comps:0,lakes:0,rivers:0,skipped:0};
 
 function idx(ix,iz){ return iz*NX+ix; }
 function boxBlur(src,w,h,r){ // 분리형 박스 블러(Float32)
@@ -22,22 +22,30 @@ function compute(){
   // 지역 사이 물길(fillmap)은 아직 등록 전이므로 먼저 등록해 둔다
   [[743,759],[901,917],[458,467]].forEach(function(g){ COL.water(function(x,z){ return z>g[0]&&z<g[1]; }); });
   W=new Uint8Array(NX*NZ); for(j=0;j<NZ;j++) for(i=0;i<NX;i++) W[idx(i,j)]=COL.rawWater(X0+i*ST,Z0+j*ST)?1:0;
-  F=new Uint8Array(W); A=new Uint8Array(NX*NZ); MOD=new Uint8Array(NX*NZ);
+  F=new Uint8Array(W); A=new Uint8Array(NX*NZ); MOD=new Uint8Array(NX*NZ); DEEP=new Float32Array(NX*NZ);
   // 수정 대상(알려진 직사각형 물): 호수 박스와 지역 사이 강 띠
   var ANCH=[[-40,799],[-52,797],[-10,961],[-5,912],[27,299],[23,380]];   // 선착장·유람선 정류장 주변은 강을 옮기지 않음
   function taper(xw,z0,z1){ var t=Math.min(1,Math.max(0,(288-Math.abs(xw))/50)); for(var an=0;an<ANCH.length;an++){ if(ANCH[an][1]>z0-24&&ANCH[an][1]<z1+24) t=Math.min(t,Math.min(1,Math.max(0,(Math.abs(xw-ANCH[an][0])-12)/40))); } return t; }
-  var LAKES=[[2,150,330,457],[146,212,56,124]], BANDS=[[457,472],[602,623],[739,763],[797,839],[897,921],[957,975]];
+  var LAKES=[[2,150,330,457],[146,212,56,124]], LAKE_MOUTH=[null,[181,104,183,121,5.4]], BUSYL=function(x,z){ var q=COL.resolve(x,z,0.8); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.05) return true; var B=window.BLD_REG||[]; for(var i=0;i<B.length;i++){ var b=B[i]; if(isFinite(b.hw)&&Math.abs(x-b.x)<b.hw+3&&Math.abs(z-b.z)<b.hd+3) return true; } return false; }, BANDS=[[457,472],[602,623],[739,763],[797,839],[897,921],[957,975]];
   function boxCells(x0,x1,z0,z1){ var out=[]; for(var jz=Math.max(0,Math.floor((z0-Z0)/ST));jz<=Math.min(NZ-1,Math.ceil((z1-Z0)/ST));jz++) for(var ix=Math.max(0,Math.floor((x0-X0)/ST));ix<=Math.min(NX-1,Math.ceil((x1-X0)/ST));ix++) out.push(idx(ix,jz)); return out; }
   var owned=new Uint8Array(NX*NZ);
   function mark(cells,pad){ cells.forEach(function(c){ owned[c]=1; }); }
   LAKES.forEach(function(L,li){
-    var cells=boxCells(L[0],L[1],L[2],L[3]), mx0=1e9,mx1=-1,mz0=1e9,mz1=-1, nW=0; cells.forEach(function(c){ if(W[c]){ nW++; var cx=c%NX, cz=(c-cx)/NX; if(cx<mx0)mx0=cx; if(cx>mx1)mx1=cx; if(cz<mz0)mz0=cz; if(cz>mz1)mz1=cz; } }); if(nW<200) return;
-    var w=mx1-mx0+1, h=mz1-mz0+1, pad=26, bx0=Math.max(0,mx0-pad), bx1=Math.min(NX-1,mx1+pad), bz0=Math.max(0,mz0-pad), bz1=Math.min(NZ-1,mz1+pad), bw=bx1-bx0+1, bh=bz1-bz0+1, loc=new Float32Array(bw*bh);
-    cells.forEach(function(c){ if(W[c]){ var cx=c%NX, cz=(c-cx)/NX; loc[(cz-bz0)*bw+(cx-bx0)]=1; } });
-    // 뭍으로 가로지르는 다리·부두 줄(좁은 육지 틈)은 메워서 한 덩어리 호수로 취급
-    var fill=boxBlur(boxBlur(loc,bw,bh,2),bw,bh,2); for(var q=0;q<loc.length;q++) if(fill[q]>0.45) loc[q]=1;
-    var r=Math.max(3,Math.round(Math.min(w,h)*0.28)); var S=blur3(loc,bw,bh,r);
-    for(var z=0;z<bh;z++) for(var x=0;x<bw;x++){ var gi=idx(bx0+x,bz0+z), v=S[z*bw+x]; if(owned[gi]) continue; var av=Math.max(0,Math.min(255,Math.round(128+(v-0.5)*600))); if(av>0){ A[gi]=Math.max(A[gi],av); MOD[gi]=1; } }
+    var cells=boxCells(L[0],L[1],L[2],L[3]), mx0=1e9,mx1=-1,mz0=1e9,mz1=-1, nW=0; var WB={}; cells.forEach(function(c){ var cx0=c%NX, cz0=(c-cx0)/NX; if(W[c]&&!COL.onBridge(X0+cx0*ST,Z0+cz0*ST)) WB[c]=1; });   // 다리판(땅 타일·부두) 위는 호수가 아니다
+    cells.forEach(function(c){ if(WB[c]){ nW++; var cx=c%NX, cz=(c-cx)/NX; if(cx<mx0)mx0=cx; if(cx>mx1)mx1=cx; if(cz<mz0)mz0=cz; if(cz>mz1)mz1=cz; } }); if(nW<200) return;
+    // 호수 윤곽: 원래 물 상자에 내접하는 타원 + 부드러운 반경 변화(2·3·5차 조화) → 직각 모서리 없이 동그란 호숫가.
+    // 상자 안의 원래 육지(다리·부두 줄, 섬)는 그대로 육지로 두고, 상자 모서리 물만 걷어낸다(호수는 줄어들기만 함).
+    var w=mx1-mx0+1, h=mz1-mz0+1, ccx=(mx0+mx1)/2, ccz=(mz0+mz1)/2, ea=w/2, eb=h/2, ph=li*1.7+0.4, minR=Math.min(ea,eb);
+    function radF(th){ return 0.945+0.032*Math.sin(2*th+ph)+0.02*Math.sin(3*th+ph*2.3)+0.011*Math.sin(5*th+ph*0.7); }
+    (window.WATERROUND_LAKES=window.WATERROUND_LAKES||[]).push({cx:X0+ccx*ST,cz:Z0+ccz*ST,ea:ea*ST,eb:eb*ST,ph:ph,rad:radF,mouth:LAKE_MOUTH[li]||null});   // 호안 장식(lakeshore)이 윤곽을 따라가도록 공개
+    var mouth=LAKE_MOUTH[li];   // 하천이 들어오는 입구(작은 물길로 호수와 잇는다)
+    var mxc=mouth?(mouth[0]-X0)/ST:0, mzc=mouth?(mouth[1]-Z0)/ST:0, mxe=mouth?(mouth[2]-X0)/ST:0, mze=mouth?(mouth[3]-Z0)/ST:0, mhw=mouth?mouth[4]/ST:0;
+    cells.forEach(function(c){ var cx=c%NX, cz=(c-cx)/NX; if(owned[c]||!WB[c]) return;
+      var dx=(cx-ccx)/ea, dz=(cz-ccz)/eb, rho=Math.hypot(dx,dz)||1e-6, th=Math.atan2(dz,dx), dm=(radF(th)-rho)*Math.hypot(dx*ea,dz*eb)/rho*ST;   // 경계까지 거리(m, 안쪽 +)
+      if(mouth){ var vx=mxe-mxc, vz=mze-mzc, tt=Math.max(0,Math.min(1,((cx-mxc)*vx+(cz-mzc)*vz)/(vx*vx+vz*vz))), dd=(mhw-Math.hypot(cx-mxc-tt*vx,cz-mzc-tt*vz))*ST; if(dd>dm) dm=dd; }
+      var av=Math.max(0,Math.min(255,Math.round(128+dm*70))); if(av>0){ A[c]=Math.max(A[c],av); MOD[c]=1; DEEP[c]=Math.max(DEEP[c],Math.max(0,dm)/Math.max(6,minR*ST*0.55)); } });
+    if(mouth){ var mc0=Math.floor(Math.min(mxc,mxe)-mhw-2), mc1=Math.ceil(Math.max(mxc,mxe)+mhw+2), mz0b=Math.floor(Math.min(mzc,mze)-mhw-2), mz1b=Math.ceil(Math.max(mzc,mze)+mhw+2);
+      for(var jz=Math.max(0,mz0b); jz<=Math.min(NZ-1,mz1b); jz++) for(var ix=Math.max(0,mc0); ix<=Math.min(NX-1,mc1); ix++){ var gi2=idx(ix,jz); if(owned[gi2]||A[gi2]>128) continue; var vx2=mxe-mxc, vz2=mze-mzc, t2=Math.max(0,Math.min(1,((ix-mxc)*vx2+(jz-mzc)*vz2)/(vx2*vx2+vz2*vz2))), d2=(mhw-Math.hypot(ix-mxc-t2*vx2,jz-mzc-t2*vz2))*ST; if(d2<=-1.5) continue; var av2=Math.max(0,Math.min(255,Math.round(128+d2*70))); if(av2>0&&(W[gi2]||!COL.rawWater(X0+ix*ST,Z0+jz*ST)&&!BUSYL(X0+ix*ST,Z0+jz*ST))){ A[gi2]=Math.max(A[gi2],av2); MOD[gi2]=1; DEEP[gi2]=Math.max(DEEP[gi2],0.15); } } }
     cells.forEach(function(c){ owned[c]=1; MOD[c]=1; if(W[c]) F[c]=0; }); info.lakes++; });
   BANDS.forEach(function(Bd,bi){
     var z0=Bd[0], z1=Bd[1], ph=bi*1.9+0.7, amp=6, pad=14, bz0=Math.max(0,Math.floor((z0-Z0)/ST)-pad), bz1=Math.min(NZ-1,Math.ceil((z1-Z0)/ST)+pad), bw=NX, bh=bz1-bz0+1, loc=new Float32Array(bw*bh), any=false;
@@ -55,7 +63,7 @@ var made=false;
 function mesh(G){
   if(made||!W) return; made=true; var T=G.THREE, y;
   var any=false; for(var i=0;i<A.length;i++) if(A[i]){ any=true; break; } if(!any) return;
-  var data=new Uint8Array(NX*NZ*4); for(var iz=0;iz<NZ;iz++) for(var ix=0;ix<NX;ix++){ var r=(NZ-1-iz)*NX+ix, a=A[iz*NX+ix]; data[r*4]=255; data[r*4+1]=255; data[r*4+2]=255; data[r*4+3]=a; }
+  var data=new Uint8Array(NX*NZ*4); for(var iz=0;iz<NZ;iz++) for(var ix=0;ix<NX;ix++){ var r=(NZ-1-iz)*NX+ix, a=A[iz*NX+ix]; var dp=Math.min(1,DEEP[iz*NX+ix]); dp=dp*dp*(3-2*dp); data[r*4]=Math.round(255*(1-0.30*dp)); data[r*4+1]=Math.round(255*(1-0.20*dp)); data[r*4+2]=Math.round(255*(1-0.08*dp)); data[r*4+3]=a; }
   var tex=new T.DataTexture(data,NX,NZ,T.RGBAFormat); tex.magFilter=T.LinearFilter; tex.minFilter=T.LinearFilter; tex.generateMipmaps=false; tex.needsUpdate=true;
   var wd=NX*ST, hd=NZ*ST, geo=new T.PlaneGeometry(wd,hd,40,80), mat=G.mat(0x4a8ac8,{roughness:0.2,metalness:0.1});
   mat.map=tex; mat.alphaTest=0.5; mat.polygonOffset=true; mat.polygonOffsetFactor=-20; mat.polygonOffsetUnits=-20; mat.side=T.DoubleSide; mat.needsUpdate=true;

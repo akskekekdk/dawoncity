@@ -80,6 +80,8 @@ var POCHA=[
 var PX=[30,42], PZ=[229,234,239,244,249], POCHA_POS=[];
 for(var pi=0;pi<10;pi++){ var side=pi<5?0:1, zz=PZ[pi%5]; POCHA_POS.push({id:'yeosu_pocha'+(pi+1),i:pi,cx:PX[side],cz:zz,face:side===0?1:-1}); }
 if(window.LAYOUT){ LAYOUT.remap(BL,{tag:'yeosu',kx:'cx',kz:'cz'}); LAYOUT.remap(POCHA_POS,{tag:'yeosu_pocha',kx:'cx',kz:'cz',hw:1.7,hd:1.7}); }   // 배치 규칙
+/* 포차 천막의 정면(입구)은 필지 법선(가장 가까운 도로 쪽, LAYOUT.siteInfo)을 따른다. 정보가 없으면 옛 방향(±x) */
+POCHA_POS.forEach(function(pc){ var si=window.LAYOUT&&LAYOUT.siteInfo&&LAYOUT.siteInfo[pc.id]; pc.fx=si&&si.f?si.f[0]:pc.face; pc.fz=si&&si.f?si.f[1]:0; pc.yaw=Math.atan2(-pc.fx,-pc.fz); });
 
 /* ── 이순신포차거리 호객 상인: events.js 가 이 목록으로 상인 NPC 를 만들어 플레이어에게 다가와 호객한다 ── */
 function vLines(i,nm){ var st=nm[0], ow=nm[1], mn=nm[2];
@@ -149,7 +151,7 @@ function building(def){
 }
 function pochaTent(pc,nm){
   var b=new Bld(), gl=new Bld(), g=new T.Group(); var hw=1.7, hd=1.7;
-  g.position.set(pc.cx,0,pc.cz); g.rotation.y=pc.face>0?-PI/2:PI/2;
+  g.position.set(pc.cx,0,pc.cz); g.rotation.y=pc.yaw;
   b.bx(0x8a6a48,0,.08,0,hw*2,.16,hd*2);
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){ b.cy(0x6a4a30,q[0]*(hw-.1),1.2,q[1]*(hd-.1),.06,2.4); });
   b.bx(0xe8782a,0,2.62,0,hw*2+.4,.1,hd*2+.4,0,0,0); for(var i=0;i<7;i++) b.bx(i%2?0xffffff:0xe8782a,-hw+.25+i*.5,2.7,-.9,.5,.06,1.9,0,.28,0), b.bx(i%2?0xffffff:0xe8782a,-hw+.25+i*.5,2.7,.9,.5,.06,1.9,0,-.28,0);
@@ -361,10 +363,10 @@ G3.register('yeosu',{
       window.BLD_REG=window.BLD_REG||[]; window.BLD_REG.push({id:def.id,name:def.name,x:def.cx,z:def.cz,hw:def.hw,hd:def.hd,door:{x:def.cx,z:dz},theme:'landmark'});
     });
     POCHA_POS.forEach(function(pc){ var nm=POCHA[pc.i], g=pochaTent(pc,nm); root.add(g); groups.push({g:g,x:pc.cx,z:pc.cz});
-      var dx=pc.cx+pc.face*(1.7+.9), dz=pc.cz; COL.box(pc.cx,pc.cz,1.65,1.65); COL.door({id:pc.id,room:pc.id,x:dx,z:dz,r:.6});
+      var dx=pc.cx+pc.fx*(1.7+.9), dz=pc.cz+pc.fz*(1.7+.9); COL.box(pc.cx,pc.cz,1.65,1.65); COL.door({id:pc.id,room:pc.id,x:dx,z:dz,r:.6});
       window.BLD_REG=window.BLD_REG||[]; window.BLD_REG.push({id:pc.id,name:nm[0]+' (이순신포차거리)',x:pc.cx,z:pc.cz,hw:1.7,hd:1.7,door:{x:dx,z:dz},theme:'landmark'}); });
     // 전구 줄(포차 거리 위): 인스턴스
-    var n=0, pts=[]; POCHA_POS.forEach(function(pc){ for(var s2=0;s2<=10;s2++){ var u=s2/10; pts.push([pc.cx-2.0+u*4.0,3.0-Math.sin(u*PI)*.35,pc.cz-2.3]); pts.push([pc.cx-2.0+u*4.0,3.1-Math.sin(u*PI)*.3,pc.cz+2.3]); } });   // 포차마다 전구 줄(신시가지 이전 후)
+    var n=0, pts=[]; POCHA_POS.forEach(function(pc){ var cs=Math.cos(pc.yaw), sn=Math.sin(pc.yaw); function W(lx,lz){ return [pc.cx+lx*cs+lz*sn, pc.cz-lx*sn+lz*cs]; } for(var s2=0;s2<=10;s2++){ var u=s2/10, a=W(-2.3,-2.0+u*4.0), b=W(2.3,-2.0+u*4.0); pts.push([a[0],3.0-Math.sin(u*PI)*.35,a[1]]); pts.push([b[0],3.1-Math.sin(u*PI)*.3,b[1]]); } });   // 포차마다 전구 줄(신시가지 이전 후)
     bulbs=new T.InstancedMesh(new T.SphereGeometry(.09,6,5),(ext.bulbMat=G.mat(0xffe8b0,{roughness:.4})),pts.length); ext.bulbMat.emissive=new T.Color(0xffd070); ext.bulbMat.emissiveIntensity=.5; bulbs.frustumCulled=false;
     var cc=new T.Color(); pts.forEach(function(p,i){ setI(bulbs,i,p[0],p[1],p[2],0,0,0,1); bulbs.setColorAt(i,cc.setHex([0xfff0c0,0xffb070,0xff8a8a,0xc0e8ff][i%4])); }); root.add(bulbs);
     // 내 보트

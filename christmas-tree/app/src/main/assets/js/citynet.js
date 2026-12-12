@@ -16,6 +16,7 @@ function half(k){ return k.med+k.nl*LW; }
 var LINES=[];
 function rh(n){ var x=Math.sin(n*127.1+311.7)*43758.5453; return x-Math.floor(x); }
 function wiggle(a,seed,amp){ return amp*(Math.sin(a/95+seed*2.1)*0.7+Math.sin(a/41+seed*5.3)*0.3); }
+function wig2(a,seed,amp){ return amp*(Math.sin(a/52+seed*2.1)*0.62+Math.sin(a/27+seed*5.3)*0.38); }   // 짧은 파장 섞인 굽이(촘촘한 격자가 직각으로 보이지 않게)
 function polyOf(pts){ var out=[], i; for(i=0;i<pts.length-1;i++){ var A=pts[i], B=pts[i+1], L=Math.hypot(B[0]-A[0],B[1]-A[1]), n=Math.max(1,Math.round(L/STEP)); for(var k=(i?1:0);k<=n;k++){ var f=k/n; out.push([A[0]+(B[0]-A[0])*f, A[1]+(B[1]-A[1])*f]); } } return out; }
 (function(){ var x, z, i, sd=1;
   // 격자형 이면/간선: 간격과 선형에 변화를 줌 (실제 도시처럼 휘어지고 불규칙)
@@ -26,12 +27,13 @@ function polyOf(pts){ var out=[], i; for(i=0;i<pts.length-1;i++){ var A=pts[i], 
   // 대각선 연결로(2~4차선) — 격자 사이를 가로지름
   for(i=0;i<11;i++){ var sx=-240+rh(i*3+1)*480, sz=40+rh(i*3+2)*980, ang=(rh(i*3+3)*Math.PI), len=170+rh(i*5+9)*200, pts3=[], n3=Math.round(len/20);
     for(var q=0;q<=n3;q++){ var t=q*20, wob=wiggle(t,i+7,14); pts3.push([sx+Math.cos(ang)*t-Math.sin(ang)*wob, sz+Math.sin(ang)*t+Math.cos(ang)*wob]); }
-    LINES.push({k:(i%4===0)?KIND.L4:KIND.L2,P0:polyOf(pts3)}); }
+    (function(){ var best=[], run=[]; pts3.forEach(function(q){ if(q[0]>=-288&&q[0]<=288&&q[1]>=10&&q[1]<=1046) run.push(q); else { if(run.length>best.length) best=run; run=[]; } }); if(run.length>best.length) best=run;   // 월드 밖으로 나간 부분은 자른다
+      if(best.length>=4) LINES.push({k:(i%4===0)?KIND.L4:KIND.L2,P0:polyOf(best)}); })(); }
   // 중앙 남북 대로(6차선, 완만한 곡선) — 옆으로 철도가 나란히 달림(동탄역 풍)
   (function(){ var pts4=[]; for(var a4=Z0;a4<=Z1;a4+=20) pts4.push([-4+wiggle(a4,3.3,9),a4]); LINES.push({k:KIND.L6,P0:polyOf(pts4),art:true,trunk:true}); })();
   // 중앙부 촘촘한 격자(아파트 단지 블록): 가는 골목 + 중간 도로
-  (function(){ var xs=-140, j2=0, sd2=200; while(xs<=140){ sd2++; if(Math.abs(xs)>22){ var p5=[]; for(var a5=Z0;a5<=Z1;a5+=20) p5.push([xs+wiggle(a5,sd2,5),a5]); LINES.push({k:(j2%3===0)?KIND.L4:KIND.L2,P0:polyOf(p5),art:j2%3===0}); } xs+=34+rh(sd2)*10; j2++; }
-    var zz=60; j2=0; while(zz<1040){ sd2++; var p6=[]; for(var a6=-150;a6<=150;a6+=20) p6.push([a6,zz+wiggle(a6,sd2,4)]); LINES.push({k:(j2%3===1)?KIND.L4:KIND.L2,P0:polyOf(p6),art:j2%3===1}); zz+=34+rh(sd2+70)*10; j2++; } })();
+  (function(){ var xs=-140, j2=0, sd2=237; while(xs<=140){ sd2++; if(Math.abs(xs)>22){ var p5=[]; for(var a5=Z0;a5<=Z1;a5+=20) p5.push([xs+wig2(a5,sd2,5),a5]); LINES.push({k:(j2%3===0)?KIND.L4:KIND.L2,P0:polyOf(p5),art:j2%3===0}); } xs+=34+rh(sd2)*10; j2++; }
+    var zz=60; j2=0; while(zz<1040){ sd2++; var p6=[]; for(var a6=-150;a6<=150;a6+=20) p6.push([a6,zz+wig2(a6,sd2,5)]); LINES.push({k:(j2%3===1)?KIND.L4:KIND.L2,P0:polyOf(p6),art:j2%3===1}); zz+=34+rh(sd2+70)*10; j2++; } })();
   // 동쪽 신시가지(LAYOUT.annex) 도로망: layout_net.js 가 설계한 곡선 대로·방사/원호 중로·순환로·골목
   if(window.LAYOUT&&LAYOUT.roadLines) LAYOUT.roadLines().forEach(function(l){ LINES.push({k:KIND[l.kind]||KIND.L4,P0:polyOf(l.pts),art:!!l.art,cul:!!l.cul,net:1}); });
   // 순환로(링) — 호수·광장 둘레처럼
@@ -84,12 +86,11 @@ function planLine(L){
 /* ── 메시 빌더(청크별 병합) ── */
 var CH=150;
 function mkAcc(){ return {pos:[],idx:[]}; }
-function strip(acc,P,off,hw,y,from,to){   // P 의 [from,to] 구간 리본
-  var base=acc.pos.length/3, n=0;
-  for(var i=from;i<=to;i++){ var a=P[Math.max(0,i-1)], b=P[Math.min(P.length-1,i+1)], dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz)||1, nx=-dz/l, nz=dx/l, cx=P[i][0]+nx*off, cz=P[i][1]+nz*off;
-    var x1=cx+nx*hw, z1=cz+nz*hw, x2=cx-nx*hw, z2=cz-nz*hw;
-    acc.pos.push(x1,gy(x1,z1)+y+0.105,z1, x2,gy(x2,z2)+y+0.105,z2); n++; }
-  for(i=0;i<n-1;i++){ var q=base+i*2; acc.idx.push(q,q+1,q+2, q+1,q+3,q+2); } }
+function strip(acc,P,off,hw,y,from,to){   // P 의 [from,to] 구간 리본(넓은 띠는 가로로 잘게 나눠 지면을 따라간다)
+  var base=acc.pos.length/3, n=0, M=hw>=2.4?Math.ceil(hw*2/1.8):1, i, m;
+  for(i=from;i<=to;i++){ var a=P[Math.max(0,i-1)], b=P[Math.min(P.length-1,i+1)], dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz)||1, nx=-dz/l, nz=dx/l, cx=P[i][0]+nx*off, cz=P[i][1]+nz*off;
+    for(m=0;m<=M;m++){ var t=hw-2*hw*m/M, x1=cx+nx*t, z1=cz+nz*t; acc.pos.push(x1,gy(x1,z1)+y+0.105,z1); } n++; }
+  var R=M+1; for(i=0;i<n-1;i++) for(m=0;m<M;m++){ var q=base+i*R+m; acc.idx.push(q,q+1,q+R, q+1,q+R+1,q+R); } }
 
 G3.register('citynet',{ build:function(G){
   var T=G.THREE, g=new T.Group(); g.name='citynet'; G.scene.add(g); this._g=g;
@@ -225,6 +226,13 @@ G3.register('citynet',{ build:function(G){
       for(it=0;it<14;it++){ var chg=false; for(i=1;i<P.length-1;i++){ var a=P[i-1], b=P[i], c=P[i+1], h1=Math.atan2(b[0]-a[0],b[1]-a[1]), h2=Math.atan2(c[0]-b[0],c[1]-b[1]), d=h2-h1; while(d>Math.PI) d-=Math.PI*2; while(d<-Math.PI) d+=Math.PI*2;
           if(Math.abs(d)>0.22){ var nx=(a[0]+b[0]*2+c[0])/4, nz=(a[1]+b[1]*2+c[1])/4; if(Math.hypot(nx-O[i][0],nz-O[i][1])<=2.4){ b[0]=nx; b[1]=nz; chg=true; } } } if(!chg) break; } }
     pl.P=P; });
+  /* 도로 폭(+인도)보다 급하게 꺾이는 곳은 리본이 접혀 소용돌이처럼 보인다 → 그 점 주변만 더 둥글게 편다(이동 ≤6m, 끝점 고정). 끝내 못 펴는 짧은 토막은 버린다 */
+  (function(){ var RSf=window.__rs=window.__rs||{}; RSf.foldBefore=0; RSf.foldAfter=0; RSf.foldDropped=0;
+    function folds(P,R){ var out=[], i; for(i=1;i<P.length-1;i++){ var a=P[i-1], b=P[i], c=P[i+1], h1=Math.atan2(b[0]-a[0],b[1]-a[1]), h2=Math.atan2(c[0]-b[0],c[1]-b[1]), d=Math.abs(h2-h1); if(d>Math.PI) d=Math.PI*2-d; var l=(Math.hypot(b[0]-a[0],b[1]-a[1])+Math.hypot(c[0]-b[0],c[1]-b[1]))/2; if(d>l/R*0.95+0.02) out.push(i); } return out; }
+    plans.forEach(function(pl){ var P=pl.P, R=half(pl.L.k)+SW; if(P.length<3) return; var f=folds(P,R); if(!f.length) return; RSf.foldBefore+=f.length; var O=P.map(function(q){ return q.slice(); });
+      for(var it=0;it<60&&f.length;it++){ var Q=P.map(function(q){ return q.slice(); }); f.forEach(function(i){ for(var d=-2;d<=2;d++){ var j=i+d; if(j<1||j>=P.length-1) continue; var nx=(P[j-1][0]+P[j][0]*2+P[j+1][0])/4, nz=(P[j-1][1]+P[j][1]*2+P[j+1][1])/4; if(Math.hypot(nx-O[j][0],nz-O[j][1])>6||COL.inWater(nx,nz)) continue; Q[j]=[nx,nz]; } }); P=Q; f=folds(P,R); }
+      pl.P=P; RSf.foldAfter+=f.length; if(f.length&&P.length*3<70){ pl.drop=1; RSf.foldDropped++; } });
+    plans=plans.filter(function(pl){ return !pl.drop; }); })();
   plans.forEach(function(pl){ pl.P.forEach(function(p){ var key=Math.floor(p[0]/HS)+','+Math.floor(p[1]/HS); (hash[key]||(hash[key]=[])).push([p[0],p[1],pl.L]); }); });
   function nearOther(x,z,L,pad){ var cx=Math.floor(x/HS), cz=Math.floor(z/HS);
     for(var i=-1;i<=1;i++) for(var j=-1;j<=1;j++){ var l=hash[(cx+i)+','+(cz+j)]; if(!l) continue; for(var k=0;k<l.length;k++){ var q=l[k]; if(q[2]===L) continue; if(Math.hypot(x-q[0],z-q[1])<half(q[2].k)+pad) return true; } }
@@ -237,7 +245,9 @@ G3.register('citynet',{ build:function(G){
       // 인도(교차로에서는 끊음)
       for(var side=-1;side<=1;side+=2){ var a0=-1; for(var i=s;i<=e;i++){ var ok=!nearOther(P[i][0],P[i][1],L,SW+1.0); if(ok&&a0<0) a0=i; if((!ok||i===e)&&a0>=0){ var b0=ok?i:i-1; if(b0>a0){ strip(acc(key,'walk'),P,side*(W+SW/2),SW/2,0.07,a0,b0); strip(acc(key,'curb'),P,side*(W+0.06),0.07,0.075,a0,b0); } a0=-1; } } }
       // 가장자리 실선
-      strip(acc(key,'wht'),P,W-0.3,0.07,0.058,s,e); strip(acc(key,'wht'),P,-W+0.3,0.07,0.058,s,e);
+      (function(){ var RSx=window.__rs=window.__rs||{}; RSx.edgeSamples=(RSx.edgeSamples||0)+(e-s+1); var a0=-1, i2;   // 교차로 안(다른 도로 아스팔트 위)에서는 가장자리선을 끊는다 → 다른 도로 위로 튀지 않음
+        for(i2=s;i2<=e;i2++){ if(nearOther(P[i2][0],P[i2][1],L,-0.05)) RSx.edgeFloatBefore=(RSx.edgeFloatBefore||0)+1; }
+        for(i2=s;i2<=e+1;i2++){ var okE=i2<=e&&!nearOther(P[i2][0],P[i2][1],L,0.15); if(okE&&a0<0) a0=i2; if(!okE&&a0>=0){ var b2=i2-1; if(b2>a0){ for(var i3=a0;i3<=b2;i3++){ if(nearOther(P[i3][0],P[i3][1],L,-0.05)) RSx.edgeFloatAfter=(RSx.edgeFloatAfter||0)+1; } strip(acc(key,'wht'),P,W-0.3,0.07,0.058,a0,b2); strip(acc(key,'wht'),P,-W+0.3,0.07,0.058,a0,b2); } a0=-1; } } })();
       // 중앙: 분리대/이중 황색선, 차선 점선
       var runs=[]; var r0=-1; for(i=s;i<=e;i++){ var ok2=!nearOther(P[i][0],P[i][1],L,half(k)*0+1.2+0); var okc=!nearOther(P[i][0],P[i][1],L,0.9); if(okc&&r0<0) r0=i; if((!okc||i===e)&&r0>=0){ var b1=okc?i:i-1; if(b1>r0) runs.push([r0,b1]); r0=-1; } }
       runs.forEach(function(rr){ if(k.med>0.5) strip(acc(key,'med'),P,0,k.med,0.07,rr[0],rr[1]);
@@ -281,7 +291,7 @@ G3.register('citynet',{ build:function(G){
   /* ── 아파트 단지: 도로 사이 빈 블록에 판상형 동을 나란히 세우고 단지 이름표를 붙임 ── */
   var APT=[], aptG=[], aptNames=[];
   (function(){ var PRE=['푸른숲','햇살가득','은하수','늘푸른','한빛','새솔','다온','별빛','초록마을','하늘채','가온','나루','솔빛','꿈에그린','아름다운','청솔','미래','시온','한울','보람','수정','백송','샛별','이음'], SUF=['아파트','마을','단지','타운'];
-    function rectBusy(cx,cz,hw,hd){ var px=[-hw,0,hw], pz=[-hd,-hd/2,0,hd/2,hd], i,j; for(i=0;i<3;i++) for(j=0;j<pz.length;j++){ var x=cx+px[i], z=cz+pz[j]; if(COL.inWater(x,z)){ DBG.w++; return true; } if(resClear(x,z,3)<-0.3){ DBG.r++; return true; } for(var p=0;p<parks.length;p++) if(Math.hypot(x-parks[p].x,z-parks[p].z)<parks[p].r+3) return true; var q=COL.resolve(x,z,1.2); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.05){ DBG.c++; return true; } if(Math.abs(gy(x,z)-gy(cx,cz))>0.8){ DBG.g++; return true; } } return false; }
+    function rectBusy(cx,cz,hw,hd){ var px=[-hw,0,hw], pz=[-hd,-hd/2,0,hd/2,hd], i,j; for(i=0;i<3;i++) for(j=0;j<pz.length;j++){ var x=cx+px[i], z=cz+pz[j]; if(COL.inWater(x,z)){ DBG.w++; return true; } if(resClear(x,z,3)<-0.3){ DBG.r++; return true; } for(var p=0;p<parks.length;p++) if(Math.hypot(x-parks[p].x,z-parks[p].z)<parks[p].r+3) return true; var q=COL.resolve(x,z,1.2); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.05){ DBG.c++; return true; } if(Math.abs(gy(x,z)-gy(cx,cz))>0.8){ DBG.g++; return true; } }  var DR=(window.BLD_REG||[]).concat(window.__aptDoors||[]); for(var di=0;di<DR.length;di++){ var dd=DR[di].door; if(!dd) continue; var ex=Math.max(Math.abs(dd.x-cx)-hw,0), ez=Math.max(Math.abs(dd.z-cz)-hd,0); if(Math.hypot(ex,ez)<4.5){ DBG.d=(DBG.d||0)+1; return true; } } return false; }
     var DBG=window.__aptDbg={w:0,r:0,c:0,g:0}; var cells=[], x, z, k=0; for(x=-160;x<=160;x+=7) for(z=40;z<=1040;z+=7){ cells.push([x+(rh(k*3+1)-.5)*8,z+(rh(k*5+2)-.5)*8,rh(k*7+3)]); k++; }
     cells.sort(function(a,b){ return (a[2]+Math.abs(a[0])/400)-(b[2]+Math.abs(b[0])/400); });
     var cname=0, nslab=0;

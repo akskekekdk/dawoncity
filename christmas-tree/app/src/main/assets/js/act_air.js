@@ -18,9 +18,10 @@ function deflect(S,o,dt){ if(!o.hit||o.floor) return; var hx=o.hx||0, hz=o.hz||0
 /* 정지에 갇힘 감지: 가려는 속도(ix,iz) 대비 실제 이동(ox,oz)이 거의 없는 상태가 1.6초 이어지면 자동 탈출.
  *  이미 장애물 안이면 가장 가까운 빈 자리로 살짝 옮기고, 벽에 막힌 것이면 climb() 로 고도를 올려 넘어가게 한다. */
 function stuckWatch(S,dt,ix,iz,ox,oz,r,hb,floor,climb){ var want=Math.hypot(ix,iz)*dt, got=Math.hypot(ox,oz);
+  if(AC.blocked3(S.x,S.y,S.z,r,hb)){ S._in=(S._in||0)+dt; if(S._in>0.8){ S._in=0; var e0=AC.unstick(S.x,S.y,S.z,r,hb); if(e0){ S.x=e0.x; S.y=e0.y; S.z=e0.z; ACT.toast('🌬️ 바람이 살짝 밀어줬어요'); return true; } } } else S._in=0;   // 이미 장애물 안이면 바닥 보정과 상관없이 빈 자리로
   if(floor||want<0.02||got>=want*0.25){ S._stk=Math.max(0,(S._stk||0)-dt*2); return false; } S._stk=(S._stk||0)+dt; if(S._stk<1.6) return false; S._stk=0;
   var e=AC.unstick(S.x,S.y,S.z,r,hb); if(e){ S.x=e.x; S.y=e.y; S.z=e.z; ACT.toast('🌬️ 바람이 살짝 밀어줬어요'); ACT.burst(S.x,S.y+0.5,S.z,6,[0.9,0.95,1],2); return true; }
-  if(climb){ climb(); ACT.toast('🌬️ 위로 올라 넘어가요'); } return false; }
+  if(climb&&AC.inTown(S.x,S.z,10)){ climb(); ACT.toast('🌬️ 위로 올라 넘어가요'); } return false; }   // 월드 가장자리에서 계속 밀 때는 올라가지 않는다
 /* 진행 방향 앞 장애물 미리 경고 */
 function aheadWarn(S,dx,dz,r,hb,dist){ var L=Math.hypot(dx,dz); if(L<0.1) return; var t=S._wt||0; if(ACT._t-t<0.5) return; S._wt=ACT._t; var d=dist||10, nx=S.x+dx/L*d, nz=S.z+dz/L*d; if(AC.top(nx,nz,r)>S.y-hb){ ACT.warn('⚠ 앞에 장애물이 있어요!',0.8); ACT.sfx('warn'); } }
 function dirFromJoy(joy){ var mag=joy.active?Math.hypot(joy.dx,joy.dy):0; return {mag:mag,dx:mag>0.1?-joy.dx:0,dz:mag>0.1?-joy.dy:0}; }
@@ -84,7 +85,7 @@ function mkParaModel(root){ var g=new T.Group(); g.name='act_para';
   bx(g,0x3a3a46,0,-0.12,0,0.9,0.08,0.7); bx(g,0xe8453f,0,0.35,-0.34,0.7,0.5,0.1); g.userData.pilots=true; g.scale.setScalar(0.55); root.add(g); return g; }
 function pgSite(){ var best=null, c=[]; var t=AC.town(); for(var x=HUBX-420;x<=HUBX+420;x+=14) for(var z=HUBZ-300;z<=HUBZ+420;z+=14){ if(!AC.inTown(x,z,40)) continue; c.push([GHf(x,z),x,z]); }
   c.sort(function(a,b){ return b[0]-a[0]; }); var tried=0; for(var i=0;i<c.length&&tried<160;i++){ if(c[i][0]<2.5) break; tried++; var s=AC.findLand(c[i][1],c[i][2],{R:3.2,maxR:10,step:3,minB:[16,9],slope:0.9}); if(s&&!AC.sites.some(function(q){ return Math.hypot(q[0]-s.x,q[1]-s.z)<20; })) return s; }
-  return AC.findLand(HUBX+40,HUBZ+40,{R:3.2,maxR:300}); }
+  return AC.findLand(HUBX+40,HUBZ+40,{R:3.2,maxR:300})||AC.findLand(HUBX+40,HUBZ+40,{R:3.2,maxR:600,minB:[9,4],minRoad:1,slope:1.2})||AC.findLand(HUBX,HUBZ,{R:2.4,maxR:900,minB:[4],minRoad:0,slope:2}); }   // 지도가 바뀌어도 이륙장이 항상 생기도록 단계적으로 조건을 낮춘다
 var PGK=[1.3,0.95,0.78];
 function pgPlan(lv){ var L=PGL[lv-1], s=PG.site, best=null;
   for(var k=0;k<24;k++){ var a=k/24*PI*2+0.3; for(var f=1;f>=0.55;f-=0.15){ var D=L.D*f, ex=s.x+Math.sin(a)*D, ez=s.z+Math.cos(a)*D, tl=AC.findLand(ex,ez,{R:Math.min(L.R,5)+0.5,maxR:16,step:3,minB:[25,16,9],minRoad:2,slope:0.5}); if(!tl) continue;
@@ -202,10 +203,10 @@ ACT.define({id:'heli',emoji:'🚁',name:'헬리콥터 하늘 관광',kind:'air',
     HC.beacons.forEach(function(b,i){ var t=HC.tour[i]; b.visible=!!t; if(t) b.position.set(t.x,t.y,t.z); }); ACT.altUI(true,HC.ad); ACT.sfx('whoosh'); ACT.loop('rotor',0.8,0.3); ACT.toast('🚁 이륙! 파란 고리 위에서 3초 떠 있으면 📸 촬영돼요 (▲▼ 높이)'); return true; },
   step:function(dt,joy,P,M3,D3){ var S=HC.S, j=dirFromJoy(joy), SPD=17; S.t+=dt; var gP=AC.top(S.x,S.z,2), tvx=0, tvz=0;
     if(HC.landing){ var ar=autoReturn(S,dt,HC.pad,SPD*0.7,2.4,0.4,170); tvx=ar.tvx; tvz=ar.tvz; HC.tgtY=ar.ty; if(ar.d<1.8&&S.y-(AC.top(S.x,S.z,2.3)+0.37)<0.35){ endHeli(); return; } }
-    else { if(j.mag>0.1){ tvx=j.dx*SPD*Math.min(1,j.mag*1.1); tvz=j.dz*SPD*Math.min(1,j.mag*1.1); } if(HC.ad.dir){ HC.tgtY=clamp(S.y+HC.ad.dir*8,gP+4,130); HC.lift=false; } else if(HC.lift&&S.y>HC.site.gh+22) HC.lift=false; }
+    else { if(j.mag>0.1){ tvx=j.dx*SPD*Math.min(1,j.mag*1.1); tvz=j.dz*SPD*Math.min(1,j.mag*1.1); } if(HC.ad.dir){ HC.tgtY=clamp(S.y+HC.ad.dir*8,gP+4,130); HC.lift=false; } else if(HC.lift&&S.y>HC.site.gh+22&&!(HC._esc>S.t)) HC.lift=false; }
     var k=Math.min(1,dt*1.5); S.vx+=(tvx-S.vx)*k; S.vz+=(tvz-S.vz)*k; var vyT=clamp((HC.tgtY-S.y)*1.4,-6.5,7); if(!HC.landing&&!HC.ad.dir&&!HC.lift) vyT=0; S.vy+=(vyT-S.vy)*Math.min(1,dt*3);
     var nx=S.x+S.vx*dt, nz=S.z+S.vz*dt, ny=S.y+S.vy*dt, b=inBounds(nx,nz,6); nx=b.x; nz=b.z; var o=AC.slide(S,nx,ny,nz,2.3,0.35);
-    if(stuckWatch(S,dt,tvx,tvz,o.x-S.x,o.z-S.z,2.3,0.35,o.floor,function(){ HC.lift=true; HC.tgtY=clamp(S.y+10,gP+4,130); })){ o.x=S.x; o.y=S.y; o.z=S.z; }
+    if(stuckWatch(S,dt,tvx,tvz,o.x-S.x,o.z-S.z,2.3,0.35,o.floor,function(){ HC.lift=true; HC._esc=S.t+3; HC.tgtY=clamp(S.y+10,gP+4,130); })){ o.x=S.x; o.y=S.y; o.z=S.z; }
     if(o.hit&&!o.floor){ bumpReact(S,o); S.stuck+=dt; } else S.stuck=Math.max(0,S.stuck-dt); var mv=Math.hypot(o.x-S.x,o.z-S.z)/Math.max(dt,1e-4); if(HC.landing&&mv<0.4) S.stuck+=dt; S.x=o.x; S.y=o.y; S.z=o.z; if(o.x!==nx) S.vx*=0.3; if(o.z!==nz) S.vz*=0.3; if(o.floor&&S.vy<0) S.vy=0;
     var sp2=Math.hypot(S.vx,S.vz); if(sp2>1.5) S.h+=wrap(Math.atan2(S.vx,S.vz)-S.h)*Math.min(1,dt*2.2); S.tilt+=(clamp(sp2/SPD,0,1)*0.25-S.tilt)*Math.min(1,dt*3); ACT.vx=S.vx; ACT.vz=S.vz;
     var m=HC.model; m.position.set(S.x,S.y,S.z); m.rotation.set(S.tilt,S.h,0,'YXZ'); HC.rotor.rotation.y+=dt*30; m.userData.tr.rotation.x+=dt*40;

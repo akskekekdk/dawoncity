@@ -57,7 +57,7 @@ G3.register('northland',{ build:function(G){
   var caves=[], ci=0, mts=WORLD_EXT.mountains;
   var CG0=grp(root); CG0.name='cave_mouths';
   mts.forEach(function(H,mi){ if(H.t||H.h<9) return; if(typeof GH!=='function') return;
-    var ang0=-PI/2, pick=null;
+    var CAVE_FACE={1:PI,9:PI,12:PI,16:0,19:PI/2,23:0}, ang0=(CAVE_FACE[ci+1]!=null?CAVE_FACE[ci+1]:-PI/2), pick=null;   /* 입구가 가장 가까운 도로(측정값) 쪽을 향하도록 그 방향 산비탈부터 찾는다 */
     for(var k=0;k<8&&!pick;k++){ var a=ang0+((k%2)?1:-1)*Math.ceil(k/2)*.5, t=.8, px=H.x+Math.cos(a)*H.rx*t, pz=H.z+Math.sin(a)*H.rz*t;
       if(COL.inWater(px,pz)||COL.inWater(px,pz-2.5)||COL.inWater(px,pz+2.5)) continue; var tooNear=false; for(var cq=0;cq<caves.length;cq++){ var cdx=Math.max(0,Math.abs(px-caves[cq].x)-2.4), cdz=Math.max(0,Math.abs(pz-caves[cq].z)-2); if(Math.hypot(cdx,cdz)<26) tooNear=true; } if(tooNear) continue; /* 배치 규칙: 동굴 사이도 25 이상 */ var busy=false, R=window.WORLD_RESERVE||[]; for(var ri=0;ri<R.length;ri++){ if(Math.hypot(px-R[ri][0],pz-R[ri][1])<R[ri][2]+2.6){ busy=true; break; } } if(busy) continue; pick=[px,pz,a]; }
     if(!pick) return; var px=pick[0], pz=pick[1], a=pick[2], gy=GH(px,pz), kd=KIND[ci%KIND.length], id='cave_'+(++ci), cvn=window.BLDVAR?BLDVAR.name(kd[0],ci*17+1):kd[0];
