@@ -22,7 +22,7 @@
   var ext=MT.map(function(a){ return {x:a[0],z:a[1],rx:a[2],rz:a[3],h:a[4],t:a[5]||0}; });
   // 코사인 종 모양: 가장자리 경사 0 → 완만하게 걸어 올라감(최대 경사 ≈ 1.57·h/R)
   function eh(x,z){ var hh=0; for(var i=0;i<ext.length;i++){ var H=ext[i], dx=(x-H.x)/H.rx, dz=(z-H.z)/H.rz, r2=dx*dx+dz*dz;
-    if(r2<1){ var v=prof(H,x,z,Math.sqrt(r2)); if(v>hh) hh=v; } } return hh; }
+    if(r2<1){ var v=prof(H,x,z,Math.sqrt(r2)); if(v>hh) hh=v; } } if(hh>0&&x>-112&&x<6&&z>198&&z<340){ var fx=Math.max(Math.abs(x+53)-14,0), fz=Math.max(Math.abs(z-269)-30,0), q=Math.min(1,Math.hypot(fx,fz)/32); hh*=q*q*(3-2*q); } return hh; }   // 여수공항 부지(x -67~-39, z 239~299)는 산이 덮지 않게 평탄화
   function sm(a,b,x){ var t=Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); }
   function prof(H,x,z,t){            // 종류별 높이 곡선(t=0 중심 → 1 가장자리). 가장자리 경사 0 이라 걸어서 오를 수 있음
     var b=0.5*(1+Math.cos(PI*t)), k=H.t;

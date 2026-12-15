@@ -175,7 +175,7 @@ G3.register('layout_roads',{ build:function(G){
   this._late=function(){ try{ this._lateClear(); this._doorFix(); netFix(true); if(!window.__noFL) this._finalLink(); }catch(e){ console.warn('[layout_roads] netfix late',e); } };
   function netFix(late){
     var NF={pieces:0,comps0:0,comps1:0,mainPct0:0,mainPct1:0,conn:0,connFail:0,dead0:0,dead1:0,deadFix:0,deadFail:0,ms:0,len:0}, NFMESH=[]; if(late) window.__netfix2=NF; else window.__netfix=NF;
-    var t0=Date.now(), BUDGET=16000, BND=[-296,1396,12,1044], LN=1.0, PCS=[], i, k;
+    var t0=Date.now(), BUDGET=1e12, BND=[-296,1396,12,1044], LN=1.0, PCS=[], i, k;
     function blockedAt(x,z){ var q=COL.resolve(x,z,0.8); return Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.06||COL.inWater(x,z); }
     function cumOf(P){ var c=[0]; for(var q=1;q<P.length;q++) c.push(c[q-1]+Math.hypot(P[q][0]-P[q-1][0],P[q][1]-P[q-1][1])); return c; }
     function at(P,cum,s,lane){ var q=1; while(q<P.length-1&&cum[q]<s) q++; var a=P[q-1], b=P[q], seg=cum[q]-cum[q-1]||1, f=(s-cum[q-1])/seg, tx=(b[0]-a[0])/seg, tz=(b[1]-a[1])/seg; return [a[0]+(b[0]-a[0])*f-tz*lane,a[1]+(b[1]-a[1])*f+tx*lane]; }
@@ -255,7 +255,17 @@ G3.register('layout_roads',{ build:function(G){
         var near=function(q,self){ var cx=Math.floor(q[0]/C2), cz=Math.floor(q[1]/C2), b=1e9; for(var a=-1;a<=1;a++) for(var c=-1;c<=1;c++){ var l=H2[(cx+a)+','+(cz+c)]; if(l) for(var o=0;o<l.length;o++){ if(l[o][2]===self) continue; var d=Math.hypot(q[0]-l[o][0],q[1]-l[o][1]); if(d<b) b=d; } } return b; };
         var orph=[]; R2.slice().forEach(function(r){ if(!r.spur||!r.bid||!/^cn_/.test(r.bid)||r._hid||!r.pts) return; var P=r.pts, Lr=0; for(var u=1;u<P.length;u++) Lr+=Math.hypot(P[u][0]-P[u-1][0],P[u][1]-P[u-1][1]); if(Lr>60) return;
           var ok=false; for(var u2=0;u2<P.length&&!ok;u2++) if(near(P[u2],r)<4.5) ok=true; if(!ok) orph.push(r); });
-        orph.forEach(function(r){ r._hid=1; hideSpur(r.bid); var ix=R2.indexOf(r); if(ix>=0) R2.splice(ix,1); LY.spurs=LY.spurs.filter(function(q){ return q.id!==r.bid; }); }); NF.orphanHidden=orph.map(function(r){ return r.bid; }); }catch(e){ console.warn('[layout_roads] orphan',e); }
+        orph.forEach(function(r){ r._hid=1; hideSpur(r.bid); var ix=R2.indexOf(r); if(ix>=0) R2.splice(ix,1); LY.spurs=LY.spurs.filter(function(q){ return q.id!==r.bid; }); }); NF.orphanHidden=orph.map(function(r){ return r.bid; });         if(late){ NF.orphanLinked=[]; var ox=0; R2.slice().forEach(function(r){ if(!r.spur||!r.bid||/^c[nlx]_/.test(r.bid)||r._hid||!r.pts||r.pts.length<2) return; var P=r.pts, Lr=0, u; for(u=1;u<P.length;u++) Lr+=Math.hypot(P[u][0]-P[u-1][0],P[u][1]-P[u-1][1]); if(Lr>60) return;
+          var okk=false; for(u=0;u<P.length&&!okk;u++) if(near(P[u],r)<4.5) okk=true; if(okk) return;
+          var best=null; [1,0].forEach(function(e){ var q=e?P[P.length-1]:P[0], cx=Math.floor(q[0]/C2), cz=Math.floor(q[1]/C2); for(var a=-4;a<=4;a++) for(var c=-4;c<=4;c++){ var l=H2[(cx+a)+','+(cz+c)]; if(!l) continue; for(var o=0;o<l.length;o++){ if(l[o][2]===r) continue; var d=Math.hypot(q[0]-l[o][0],q[1]-l[o][1]); if(d>=3.5&&d<=45&&(!best||d<best[0])) best=[d,e,q,l[o]]; } } });
+          if(!best) return; var q=best[2], tg=best[3], d=best[0], dx=(tg[0]-q[0])/d, dz=(tg[1]-q[1])/d, nn=Math.max(1,Math.round(d/3.03)), D=[], j, clear=true;
+          for(j=0;j<=nn;j++) D.push([q[0]+dx*3.03*j,q[1]+dz*3.03*j]);
+          for(var t=0;t<=nn*3.03&&clear;t+=0.8){ var px=q[0]+dx*t, pz=q[1]+dz*t; if(COL.inWater(px,pz)){ clear=false; break; } var rr=COL.resolve(px,pz,0.9); if(Math.abs(rr[0]-px)+Math.abs(rr[1]-pz)>0.06){ var hard=false, ks=[]; (COL._at?COL._at(px,pz,1.9):[]).forEach(function(o){ if(o.dead) return; if(o.t===0&&o.r<=1.0) ks.push(o); else hard=true; }); if(hard){ clear=false; break; } ks.forEach(function(o){ o.dead=true; }); } }
+          if(!clear) return; var id='cx_'+(ox++), R={w:4.8,nl:0,med:0,lw:2.9,pts:D,spur:true,bid:id,cn:true,half:2.4}; R2.push(R); LY.spurs.push({id:id,pts:D,w:4.8,reg:1,cn:1,half:2.4}); mkMesh([{pts:D,half:2.4,id:id}],'lr_cx_');
+          var full=(best[1]?P.slice():P.slice().reverse()).concat(D.slice(1)), cm=[0], LL=0, z9; for(z9=1;z9<full.length;z9++){ LL+=Math.hypot(full[z9][0]-full[z9-1][0],full[z9][1]-full[z9-1][1]); cm.push(LL); }
+          if(window.TRAFFIC&&TRAFFIC.routes) TRAFFIC.routes.push({pts:full,cum:cm,L:LL,types:['car','car','car','bike','kick'],w:4.8,nl:0,med:0,grid:true}); (window.WORLD_RESERVE=window.WORLD_RESERVE||[]).push([D[0][0],D[0][1],3.5]); if(window.__lyLiftAdd) window.__lyLiftAdd(D); NF.orphanLinked.push(r.bid); }); }
+        
+      }catch(e){ console.warn('[layout_roads] orphan',e); }
   }
   /* ── 도로 조각 접합부 보정 ──
    *  같은 방향으로 이어져야 하지만 끝점이 떨어져 있거나(≤6m) 접선이 어긋난 두 도로 조각(끝과 끝)은 에르미트 곡선 띠(아스팔트·인도·가장자리선·중앙선)로 이어 붙인다.
@@ -272,7 +282,7 @@ G3.register('layout_roads',{ build:function(G){
     function rib(a,pts,nrm,wf,of,y){ var base=a.p.length/3, M=1, k, m; for(k=0;k<pts.length;k++){ var h0=wf(k); if(h0>=2.4) M=Math.max(M,Math.ceil(h0*2/2.4)); }
       for(k=0;k<pts.length;k++){ var cx=pts[k][0]+nrm[k][0]*of(k), cz=pts[k][1]+nrm[k][1]*of(k), hw=wf(k); for(m=0;m<=M;m++){ var t=hw-2*hw*m/M, x1=cx+nrm[k][0]*t, z1=cz+nrm[k][1]*t; a.p.push(x1,gy(x1,z1)+y+0.105,z1); } }
       var R=M+1; for(k=0;k<pts.length-1;k++) for(m=0;m<M;m++){ var q=base+k*R+m; a.i.push(q,q+1,q+R, q+1,q+R+1,q+R); } }
-    function discAt(cx0,cz0,rr){ var A=AC.asp, base=A.p.length/3, NR=3, NS2=12, r, k; A.p.push(cx0,gy(cx0,cz0)+0.045+0.105,cz0); for(r=1;r<=NR;r++) for(k=0;k<NS2;k++){ var th=k/NS2*Math.PI*2, px=cx0+Math.cos(th)*rr*r/NR, pz=cz0+Math.sin(th)*rr*r/NR; A.p.push(px,gy(px,pz)+0.045+0.105,pz); }
+    function discAt(cx0,cz0,rr){ var A=AC.asp, base=A.p.length/3, NR=Math.max(3,Math.ceil(rr/1.5)), NS2=16, r, k; A.p.push(cx0,gy(cx0,cz0)+0.045+0.105,cz0); for(r=1;r<=NR;r++) for(k=0;k<NS2;k++){ var th=k/NS2*Math.PI*2, px=cx0+Math.cos(th)*rr*r/NR, pz=cz0+Math.sin(th)*rr*r/NR; A.p.push(px,gy(px,pz)+0.045+0.105,pz); }
       for(k=0;k<NS2;k++) A.i.push(base,base+1+k,base+1+(k+1)%NS2);
       for(r=1;r<NR;r++) for(k=0;k<NS2;k++){ var a0=base+1+(r-1)*NS2+k, a1=base+1+(r-1)*NS2+(k+1)%NS2, b0=base+1+r*NS2+k, b1=base+1+r*NS2+(k+1)%NS2; A.i.push(a0,b0,a1, a1,b0,b1); } }
     JP.zebra=0; JP.disc2=0; JP.pos=[];

@@ -2139,13 +2139,15 @@ function drawMapInto(R,full,lv){
   if(window.BOAT && BOAT.x!=null && !BOAT.riding){ const c=mp(BOAT.x,BOAT.z); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(c[0],c[1],2.5,0,6.2832); ctx.fill(); }
   if(lv>=1){
     // 큰 분류 지역 이름 (x는 월드 좌표: 지도에서는 +x가 왼쪽)
-    const LB=[['마을',0,8],['신도시 중심',0,70],['성균관대',-30,118],['동탄 호수공원',52,128],['삼성 DSR·A·B·C',13,184],['여수',34,262],['산악 지대',-30,265],
+    const LB=[['마을',0,8],['산악 지대',-30,265],
       ['🍄 버섯 숲',-250,60],['서쪽 대자연',-150,40],['🏕️ 호숫가 캠핑',-166,112],['🏺 고대 유적',-230,180],['🔭 천문대',-130,250],
       ['🏇 경마장',230,60],['⚓ 항구',178,90],['♨️ 온천 마을',190,170],['🐪 오아시스',262,262],['동쪽 대평원',150,30],
       ['🌊 동쪽 바다',105,400],['⛰️ 서북 산지',-190,400],['⛰️ 동북 산지',200,420],
       ['🏯 수원',0,515],['🌆 서울',0,665],['🌉 한강공원',0,830],['🇳🇱 네덜란드',0,990],
       ['북서 초원',-190,640],['북동 초원',190,640],['북서 고원',-190,880],['북동 고원',190,880],['서쪽 끝 숲',-215,1000],['동쪽 끝 숲',215,1000]];
     (window.LM_PINS||[]).forEach(function(p){ LB.push([p[0],p[1],p[2]]); });
+    { const BR=window.BLD_REG||[]; if(!window.__mapNamed||window.__mapNamed.n!==BR.length){ const M={}; BR.forEach(function(q){ if(q&&q.id&&isFinite(q.x)) M[q.id]=q; }); window.__mapNamed={n:BR.length,L:(window.MAP_NAMED||[]).map(function(e){ const q=M[e[1]]; return q?[e[0],q.x,q.z]:null; }).filter(Boolean)}; }
+      window.__mapNamed.L.forEach(function(l){ LB.push(l); }); }   // 건물을 따라가는 이름표(옮겨진 건물의 현재 좌표)
     const EMO=/[\u{1F000}-\u{1FFFF}\u2600-\u27BF\uFE0F\u200D]/gu, base=Math.max(8,Math.min(11,R.w*0.05))*(full?1.15:1);
     ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineWidth=3; ctx.strokeStyle='rgba(255,255,255,0.92)'; ctx.fillStyle='#2a3a4a';
     const placed=[], hit=(x0,y0,x1,y1)=>placed.some(p=>x0<p[2]&&x1>p[0]&&y0<p[3]&&y1>p[1]);

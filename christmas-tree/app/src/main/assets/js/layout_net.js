@@ -221,6 +221,7 @@ function install(L,NET){
       if(!NET.siteOK(c.x,c.z,w[0],w[1],f)) continue; if(L.near(c.x,c.z,w[0],w[1],id)){ if(L.near(c.x,c.z,0.7,0.7,id)) c.dead=true; continue; }
       c.used=true; L.infillUsed=(L.infillUsed||0)+1; return rec(id,[c.x,c.z],hw,hd,f,rot,3,9,tag); }
     return null; };
+  L.annexSpotIn=function(hw,hd,tag,id,box){ return annexSpot0(hw,hd,tag,id,box); };   // 상자 안에서만 찾는다(없으면 null, 상자 밖으로 새지 않음)
   L.annexSpot=function(hw,hd,tag,id){ var box=id&&L.PREF[id], r=null; if(box){ r=annexSpot0(hw,hd,tag,id,box); if(r) L.prefHit=(L.prefHit||0)+1; else L.prefMiss=(L.prefMiss||[]).concat([id]); } if(!r) r=annexSpot0(hw,hd,tag,id,null); if(!r) L.annexFull=(L.annexFull||0)+1; return r; };
   /* 분산 표: 테마별로 서로 다른 구역(x 4칸 × z 3칸)에 나눠 세운다. 주거는 옛 마을 서쪽에 몰려 있어 15채를 신시가지 12구역에 돌려 놓고,
    * 항구·해변은 물길 앞 줄에 붙여 두고, 캠핑 텐트는 동쪽·북쪽으로 흩는다. 키는 건물 id, 값은 [x0,x1,z0,z1]. */
@@ -232,6 +233,7 @@ function install(L,NET){
     HOMES.forEach(function(id,j){ var zi=HC[j][1]; L.PREF[id]=bx(HC[j][0],zi,HZ[zi][0],HZ[zi][1]); });
     ['lighthouse','pier','fish','crane','beachcafe','surfshop','boathouse','boat1','boat2'].forEach(function(id){ L.PREF[id]=[650,1390,444,457]; });   // 남쪽 항구: 물길(z 457~472) 바로 앞 줄에 붙인다(물가에서 12 이내)
     L.PREF.tent6=bx(3,0); L.PREF.tent7=bx(2,2); L.PREF.tent8=bx(3,2);
+    (window.WORLD_RESERVE=window.WORLD_RESERVE||[]).push([-172,988,18.5,'nlake']);   // 북쪽 호수(northland LK 14m): 옛 땅 건물(fm_*)이 호수 자리를 먼저 차지하지 않게 비워 둔다
   })();
   /* 문 위치·방향(월드): build 좌표의 문 오프셋(dxo,-hd-.75)을 방향 f 로 돌린다 */
   L.doorOf=function(id,x,z,hw,hd,dxo){ var si=L.siteInfo[id]||null, f=si?si.f:[0,-1], th=si?si.yaw:0, rx=(dxo||0), rz=-hd-0.75, c=Math.cos(th), s=Math.sin(th); return {x:x+rx*c+rz*s,z:z-rx*s+rz*c,fx:f[0],fz:f[1],sw:si?si.sw:false,yaw:th}; };

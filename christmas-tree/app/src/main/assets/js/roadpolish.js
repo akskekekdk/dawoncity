@@ -40,7 +40,7 @@ G3.register('roadpolish',{
       var sp=new T.Mesh(new T.CylinderGeometry(0.035,0.035,2.2,6),pole); sp.position.set(1.25,1.1,0.1); gg.add(sp);
       var st=new T.Mesh(new T.PlaneGeometry(0.5,0.5),new T.MeshBasicMaterial({map:signTex('bus'),side:T.DoubleSide})); st.position.set(1.25,2.0,0.1); gg.add(st);
       var lamp=new T.Mesh(new T.BoxGeometry(1.7,0.04,0.2),white); lamp.position.set(0,1.84,-0.25); lamp.material=new T.MeshBasicMaterial({color:0xfff2c0}); lamp.userData.lampy=1; gg.add(lamp); eyes.push(lamp);
-      g.add(gg); COL.circle(x-0.55,z,0.5); COL.circle(x+0.55,z,0.5); /* COL.box 는 (x,z,반폭,반깊이) — 예전엔 모서리 좌표를 넣어 거대한 벽이 생겼음 */ }
+      g.add(gg); (window.__RP_STOPS=window.__RP_STOPS||[]).push(gg); COL.circle(x-0.55,z,0.5); COL.circle(x+0.55,z,0.5); /* COL.box 는 (x,z,반폭,반깊이) — 예전엔 모서리 좌표를 넣어 거대한 벽이 생겼음 */ }
     function zebra(x,z,dx,dz,w){ // 도로 진행방향 (dx,dz)에 수직으로 줄무늬
       var nx=-dz, nz=dx, n=Math.floor(w/0.7);
       for(var i=-n/2;i<=n/2;i++){ var o=i*0.6, px=x+nx*o, pz=z+nz*o; var s=new T.Mesh(new T.PlaneGeometry(0.34,1.6),new T.MeshBasicMaterial({color:0xf0f0ea,transparent:true,opacity:0.92,polygonOffset:true,polygonOffsetFactor:-3}));
@@ -80,7 +80,9 @@ G3.register('roadpolish',{
   function wyaw(m){ m.updateWorldMatrix(true,false); var e=m.matrixWorld.elements; return Math.atan2(e[8],e[10]); }
   function shift(t,dx,dy,dz){ var p=wpos(t), v=new T.Vector3(p[0]+dx,p[1]+dy,p[2]+dz); t.parent.worldToLocal(v); t.position.copy(v); t.updateWorldMatrix(true,true); }
   function turnTo(t,m,W){ var C=wyaw(m), d=W-C; d=Math.atan2(Math.sin(d),Math.cos(d)); t.rotation.y+=d; t.updateWorldMatrix(true,true); }
-  function fixSigns(st){
+  /* 물 깎기(waterround)가 정류장 건립 뒤에 끝나므로, 물 위에 선 정류장은 가까운 마른 자리(3m 안)로 옮기고 없으면 숨긴다 */
+  function dryStops(){ (window.__RP_STOPS||[]).forEach(function(gg){ try{ if(gg.userData.dryChk) return; gg.userData.dryChk=1; var x=gg.position.x, z=gg.position.z; if(!COL.inWater(x,z)) return; for(var r=.5;r<=3;r+=.5) for(var a=0;a<360;a+=30){ var nx=x+Math.cos(a*Math.PI/180)*r, nz=z+Math.sin(a*Math.PI/180)*r; if(!COL.inWater(nx,nz)&&!COL.inWater(nx+1.3,nz)&&!COL.inWater(nx-1.3,nz)){ gg.position.x=nx; gg.position.z=nz; gg.position.y=GH(nx,nz); return; } } gg.visible=false; }catch(e){} }); }
+  function fixSigns(st){ dryStops();
     var REG=window.SIGN_REG||[]; if(!REG.length||!window.COL) return; buildRoads(); var GHf=window.GH||function(){return 0;};
     G3.scene.updateMatrixWorld(true);
     REG.forEach(function(r){ try{ fixOne(r); }catch(e){ st.err=(st.err||0)+1; st.lastErr=String(e&&e.message||e); } });

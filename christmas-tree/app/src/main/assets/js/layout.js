@@ -176,4 +176,16 @@ L.moveDoor=function(id,x,z){ var d=findDef(id), rg=findReg(id); if(!d||!rg||!rg.
   var ux=x-rg.x, uz=z-rg.z, ul=Math.hypot(ux,uz)||1, sp=-1; for(var i=0;i<L.spurs.length;i++) if(L.spurs[i].id===id){ sp=i; break; } if(sp>=0){ L.spurs.splice(sp,1); RH=null; }
   var path=L.planSpur({x:x,z:z,fx:ux/ul,fz:uz/ul},{rect:{x:rg.x,z:rg.z,hw:(rg.hw||1)+.3,hd:(rg.hd||1)+.3}}); if(path&&path.length>=2) L.commitSpur(id,path); return true; };
 
+/* 산 동굴 입구(northland.js NL_CAVES): 위치는 산비탈에 고정이므로 입구 그룹만 제자리에서 돌려 문이 가장 가까운 도로 쪽(±0.6rad 안에서 문 앞이 비는 각)을 보게 한다 */
+L.faceCaves=function(){ var C=window.NL_CAVES||[], log=[], fails=[];
+  C.forEach(function(c){ var d=findDef(c.id), rg=findReg(c.id); if(!d||!rg||!rg.door||!c.g) return;
+    var cs0=Math.cos(c.ry), sn0=Math.sin(c.ry), al0=L.doorAlign(rg.door.x,rg.door.z,-sn0,-cs0); if(al0>=0.76) return;
+    var n=L.mainRoadNear(c.px,c.pz); if(!n){ fails.push([c.id,'noroad']); return; } var ux=n.q[0]-c.px, uz=n.q[1]-c.pz, ul=Math.hypot(ux,uz)||1; ux/=ul; uz/=ul; var base=Math.atan2(-ux,-uz), best=null;
+    [0,.15,-.15,.3,-.3,.45,-.45,.6,-.6].forEach(function(off){ if(best) return; var ry=base+off, cs=Math.cos(ry), sn=Math.sin(ry), dx=c.px-1.3*sn, dz=c.pz-1.3*cs, a=L.doorAlign(dx,dz,-sn,-cs); if(a<0.76) return;
+      c.sol.forEach(function(q){ q[0].dead=true; }); var ok=frontClear(dx,dz,-sn,-cs); c.sol.forEach(function(q){ q[0].dead=false; }); if(ok) best={ry:ry,dx:dx,dz:dz,cs:cs,sn:sn,a:a}; });
+    if(!best){ fails.push([c.id,'blocked']); return; }
+    c.g.rotation.y=best.ry; c.ry=best.ry; c.sol.forEach(function(q){ q[0].dead=true; var lx=q[1], lz=q[2], x=c.px+lx*best.cs+lz*best.sn, z=c.pz-lx*best.sn+lz*best.cs, s2=COL.circle(x,z,q[3]); if(s2) q[0]=s2; });
+    var ok2=L.moveDoor(c.id,best.dx,best.dz); log.push({id:c.id,ry:+best.ry.toFixed(2),a:+best.a.toFixed(2),door:ok2}); if(!ok2) fails.push([c.id,'door']); });
+  L.caveStat={rotated:log.length,log:log,fail:fails}; return L.caveStat; };
+
 })();

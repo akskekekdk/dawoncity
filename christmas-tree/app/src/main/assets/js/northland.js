@@ -71,14 +71,13 @@ G3.register('northland',{ build:function(G){
     /* 횃불 */ cy(g,M(0x5a3a22),-1.0,1.5,-.55,.06,1.2); sp(g,EM(0xff8a2a,1.3),-1.0,2.2,-.55,.2,.28,.2); cy(g,M(0x5a3a22),1.0,1.5,-.55,.06,1.2); sp(g,EM(0xff8a2a,1.3),1.0,2.2,-.55,.2,.28,.2);
     plate(g,kd[1]+' '+cvn,'산굴 입구','#3a3a4a',3.2,.7,0,4.8,-.3,PI);
     var door=wp(0,-1.3); try{ T2.reserve(px,pz,4.2); }catch(e){}
-    [[-1.9,.5],[1.9,.5],[0,1.6]].forEach(function(q){ var w=wp(q[0],q[1]); COL.circle(w[0],w[1],q[1]>1?1.6:.8); });
+    var cvSol=[]; [[-1.9,.5],[1.9,.5],[0,1.6]].forEach(function(q){ var w=wp(q[0],q[1]); var sc_=COL.circle(w[0],w[1],q[1]>1?1.6:.8); if(sc_) cvSol.push([sc_,q[0],q[1],q[1]>1?1.6:.8]); });
     var d={id:id,name:cvn,e:kd[1],x:px,z:pz,hw:2.4,hd:2,exists:true,door:door,theme:'cave',sub:'산 속 신비한 동굴',f:0x4a4658,w:kd[4],b:0x2a2832,r:0x3a3642,mt:kd[3],
       story:[cvn,'산 깊숙이 이어진 동굴이에요. 천장에서 물방울이 똑, 똑 떨어지고 벽에서 은은한 빛이 나요.'],st:[]};
     var sts=ED.stFor('market',['rest','quiz']); sts.forEach(function(s){ if(s.k==='whack'){ s.l='⛏️ 광물 캐기'; s.e='⛏️'; s.cfg={title:'광물 캐기',emoji:'💎',mole:'💎',bombs:true,secs:20}; } else if(s.k==='eat'){ s.l='🍲 모닥불 스튜'; s.e='🍲'; } else if(s.k==='quiz'){ s.l='🪨 동굴 퀴즈'; s.title='동굴 퀴즈'; } else if(s.k==='watch'){ s.l='🌌 동굴 벽 별빛'; s.e='🌌'; } });
     d.st=sts.slice(0,4); d.sign=[kd[1]+' '+cvn,'','#2a2838'];
-    BL.add(d); caves.push(d);
+    BL.add(d); caves.push(d); try{ CG.bake(g); }catch(e){} (window.NL_CAVES=window.NL_CAVES||[]).push({id:id,g:g,px:px,pz:pz,ry:ry,gy:gy,sol:cvSol});   /* 입구 방향은 도로가 깔린 뒤 LAYOUT.faceCaves 가 돌린다(동굴마다 그룹을 따로 굽는다) */
   });
-  try{ CG.bake(CG0); }catch(e){}
   window.__caves=caves.length;
 }, update:function(dt,G){ if(this._r) this._r.visible=G.state().MODE==='hub'; } });
 })();

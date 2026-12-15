@@ -92,7 +92,7 @@ G3.register('transit',{
       var ws=new T.Group(); ws.position.set(rx+5.2,0,AP.z0+10); cy(ws,M(0xcfcfcf),0,1.4,0,0.04,2.8); var sock=new T.Group(); sock.position.set(0,2.7,0); var cone=cn(sock,M(0xff7a2a),0.6,0,0,0.28,1.2,0,-PI/2); cone.rotation.z=-PI/2; cone.position.x=0.6; var stripe=cy(sock,M(0xffffff),0.55,0,0,0.2,0.2,0,PI/2); ws.add(sock); ag.add(ws); root.userData.sock=sock;
       // 터미널
       var tg=new T.Group(); tg.position.set(AP.tx,0,AP.tz); ag.add(tg); bx(tg,0xf3f1ea,0,1.5,0,8.4,3.0,5.0); bx(tg,0x2a6aa0,0,3.15,0,8.8,0.3,5.4); bx(tg,0xe8453f,0,3.38,0,9.0,0.14,5.6); for(var i=-3;i<=3;i++) bx(tg,EM(0x9adcff,0.35),i*1.12,1.6,-2.52,0.9,1.5,0.06); bx(tg,0x4a3020,0,1.0,-2.53,1.4,2.0,0.08); bx(tg,0xd8d4c8,0,0.15,-3.4,9.4,0.3,1.6);
-      plate(tg,'여수공항','YEOSU AIRPORT  ✈','#1f4f8a',5.4,1.1,0,4.2,-2.6,PI); bx(tg,0x2a2a32,0,3.75,-2.7,5.6,1.2,0.12); bx(tg,0xcfcfcf,-2.6,3.6,-2.6,0.1,0.8,0.1); bx(tg,0xcfcfcf,2.6,3.6,-2.6,0.1,0.8,0.1);
+      plate(tg,'여수공항','YEOSU AIRPORT  ✈','#1f4f8a',5.4,1.1,0,4.2,-2.6,PI); bx(tg,0x2a2a32,0,3.75,-2.5,5.6,1.2,0.12); bx(tg,0xcfcfcf,-2.6,3.6,-2.6,0.1,0.8,0.1); bx(tg,0xcfcfcf,2.6,3.6,-2.6,0.1,0.8,0.1);
       for(i=0;i<5;i++){ bx(tg,0xb7905c,-3.4+i*1.7,0.35,-4.2,1.0,0.5,0.5); }
       COL.box(AP.tx,AP.tz,4.1,2.4);
       // 관제탑

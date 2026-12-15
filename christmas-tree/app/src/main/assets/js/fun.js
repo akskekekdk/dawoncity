@@ -137,7 +137,7 @@ G3.register('fun',{
       var cb=bx(g,0x3a7ad0,-1.2,0.3,3.6,0.9,0.6,0.5); bx(g,0xf6f4ee,-1.2,0.62,3.6,0.92,0.06,0.52); [[-0.6,1.8],[1.4,2.2]].forEach(function(c){ bx(g,0xe8a02a,c[0],0.35,c[1],0.6,0.1,0.6); bx(g,0xe8a02a,c[0],0.65,c[1]-0.28,0.6,0.55,0.08); });
       // 줄전구 & 랜턴 기둥
       [[-5,-5],[5,-5],[5,5],[-5,5]].forEach(function(q){ cy(g,M(0x6a4a30),q[0],1.4,q[1],0.06,2.8); }); [[[-5,-5],[5,-5]],[[5,-5],[5,5]],[[5,5],[-5,5]],[[-5,5],[-5,-5]]].forEach(function(sg){ for(var k=0;k<=10;k++){ var u=k/10, bxx=sg[0][0]+(sg[1][0]-sg[0][0])*u, bzz=sg[0][1]+(sg[1][1]-sg[0][1])*u; sp(g,EM([0xffd27a,0xff9ac8,0x9adcff,0xffffff][k%4],0.9),bxx,2.7-Math.sin(u*PI)*0.35,bzz,0.07); } });
-      plate(g,'⛺ 호숫가 캠핑장','CAMPING · 모닥불 · 바비큐','#2a6a4a',3.6,0.8,0,3.4,-6.2,PI);
+      plate(g,'⛺ 호숫가 캠핑장','CAMPING · 모닥불 · 바비큐','#2a6a4a',3.6,0.8,0,5.6,-6.2,PI);   /* 앞 가로수 수관(dongtan)에 가려져 위로 올림 */
       var amber=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({color:0xffb050,size:0.12,transparent:true,opacity:0.9,fog:false,depthWrite:false,blending:T.AdditiveBlending})); amber.geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(40*3),3)); amber.frustumCulled=false; amber.userData.p=[]; for(i=0;i<40;i++) amber.userData.p.push([Math.random(),Math.random()*4,Math.random()*PI*2]); g.add(amber); embers=amber;
       spotAt('campfire',cxx+1.8,czz-2.2,1.9,'🔥 모닥불 앞에 앉기',campChat,0xff8a2a); spotAt('bbq',cxx+2.6,czz+1.8,1.6,'🍖 바비큐 굽기 (45초 도전)',bbqGame,0xe8453f); spotAt('tent',cxx-3.6,czz+0.2,1.6,'⛺ 텐트에서 쉬기',tentRest,0x3fa0e8); campFire={x:cxx,z:czz,gy:gy}; T2.camp=campFire; })();
     // 수첩 탭 보조(도감은 위에서 등록)

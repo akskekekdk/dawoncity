@@ -435,23 +435,25 @@ G3.register('buildings', {
        * 필지 법선(가장 가까운 도로 쪽)을 향하는 회전(th)을 갖는다. 앵커 중심 기준으로 프레임 전체를 같이 돌려 소품도 함께 따라간다. */
       /* 옛 마을 자리에 그대로 서는 건물의 문 방향(가장 가까운 도로 쪽 90° 단위, 측정값). 신시가지로 옮겨지면 필지 법선(siteInfo)이 우선 */
       var FACE_TAB={home2:[1,0],home5:[0,1],home14:[-1,0],home16:[1,0],home26:[1,0],home27:[0,-1],home31:[-1,0],home33:[-1,0],watertower:[-1,0],tailor:[-1,0]};
+      var FACE_OVR={boat1:[0,1],boat3:[-1,0],home21:[0,1],tent9:[0,1]};   // 최종 도로(측정값) 쪽으로 문을 돌린다(우선). 도로가 23~35m 떨어진 소형 건물
+      var XO_NUDGE={jai:[3,-3],tailor:[0,-1.2],home21:[0,-5.5]};                                          // 도로 옆(문이 도로 3.5m 안)으로 살짝 붙인다
       var DOORBACK=/^stall\d+$/;     // 노점은 손님 쪽이 앞이고 출입문은 뒤(+z)라 문이 도로를 향하려면 뒤집어 세운다
       function xoAnchor(x,z){
         if(!XO_ON) return null;
         var best=null,bd=1e9;
         for(var i=0;i<XO_TAB.length;i++){ var a=XO_TAB[i], dx=x-a[1], dz=z-a[2], d=Math.sqrt(dx*dx+dz*dz), R=Math.max(a[3],a[4])+4.5;
           if(d<R && d<bd){ bd=d; best=a; } }
-        if(!best||(!best[5]&&!FACE_TAB[best[0]])) return null;
-        if(!best.off){ var p=best[5]?LAYOUT.annexSpot(best[3],best[4],'core',best[0]):null; best.off=p?[p[0]-best[1],p[1]-best[2]]:[0,0]; }
+        if(!best||(!best[5]&&!FACE_TAB[best[0]]&&!FACE_OVR[best[0]])) return null;
+        if(!best.off){ var p=best[5]?LAYOUT.annexSpot(best[3],best[4],'core',best[0]):null; best.off=p?[p[0]-best[1],p[1]-best[2]]:[0,0]; if(XO_NUDGE[best[0]]){ best.off[0]+=XO_NUDGE[best[0]][0]; best.off[1]+=XO_NUDGE[best[0]][1]; } }
         best._d=bd; return best;
       }
       function xoOff(x,z){ var a=xoAnchor(x,z); return a?a.off:null; }
       function begin(x,z,ry,y,sc){
         var A=xoAnchor(x,z), th=0;
         if(A){
-          if(A.ryNat==null&&A._d<0.4) A.ryNat=ry||0;                      // 앵커 본 건물(중심 프레임)의 원래 방향
+          if(A.ryNat==null&&(A._d<0.4||(FACE_OVR[A[0]]&&A._d<1.2))) A.ryNat=ry||0;                      // 앵커 본 건물(중심 프레임)의 원래 방향
           if(A.th===undefined&&A.ryNat!=null){ var rel=!!(A.off[0]||A.off[1]), si=rel&&window.LAYOUT&&LAYOUT.siteInfo&&LAYOUT.siteInfo[A[0]], yw=null;
-            if(si&&si.yaw!=null&&LAYOUT.rotRE&&LAYOUT.rotRE.test(A[0])) yw=si.yaw; else if(!rel&&FACE_TAB[A[0]]) yw=Math.atan2(-FACE_TAB[A[0]][0],-FACE_TAB[A[0]][1]);
+            if(FACE_OVR[A[0]]) yw=Math.atan2(-FACE_OVR[A[0]][0],-FACE_OVR[A[0]][1]); else if(si&&si.yaw!=null&&LAYOUT.rotRE&&LAYOUT.rotRE.test(A[0])) yw=si.yaw; else if((!rel||XO_NUDGE[A[0]])&&FACE_TAB[A[0]]) yw=Math.atan2(-FACE_TAB[A[0]][0],-FACE_TAB[A[0]][1]);
             if(yw!=null&&DOORBACK.test(A[0])) yw+=Math.PI;
             A.th=yw==null?0:(yw-A.ryNat); }
           th=A.th||0;
@@ -750,10 +752,11 @@ G3.register('buildings', {
           for(var ru=0;ru<REG.length;ru++){ var re=REG[ru]; if(re.hw==null) continue; var rdx=Math.max(0,Math.abs(nx-re.x)-re.hw), rdz=Math.max(0,Math.abs(nz-re.z)-re.hd), qdx=Math.max(0,Math.abs(nx-re.x)-1.4), qdz=Math.max(0,Math.abs(nz-re.z)-1.4); if(Math.hypot(rdx,rdz)<26.5||Math.hypot(qdx,qdz)<26.5) bad=true; } if(!bad&&window.LAYOUT&&LAYOUT.near(nx,nz,1.4,1.4,null)) bad=true; if(bad) continue;   // 배치 규칙: 중심 반경 25m 안에 다른 건물 발자국 금지(LAYOUT)
           SC_USED.push([nx,nz]); SC_N++; return [nx,nz]; }
         return null; }
-      var FACE_HOME={home2:[1,0],home26:[1,0],home27:[0,-1],home33:[-1,0]};
+      var FACE_HOME={home2:[1,0],home26:[1,0],home27:[0,-1],home33:[-1,0],home20:[0,1],home32:[0,1]}, NUDGE_HOME={home20:[0,-3.8]};   // home20: 흩뿌린 자리 위로 나중에 도로가 지나가 도로 밖으로 3.8m 물리고 도로(+z) 쪽을 보게 함
       function cottage(x,z,seed,to){
         { var sc_=scat(x,z); if(sc_){ x=sc_[0]; z=sc_[1]; to=null; } }
         var hn=++HOME_N, htheme=HOME_THEMES[(hn-1)%HOME_THEMES.length];
+        { var nd_=NUDGE_HOME['home'+hn]; if(nd_){ x+=nd_[0]; z+=nd_[1]; } }
         { var fh_=FACE_HOME['home'+hn]; if(fh_) to=[x+fh_[0]*7,z+fh_[1]*7]; }   // 흩뿌려 세운 집: 가장 가까운 도로 쪽(측정값)으로 문을 돌린다
         var r=rng(Math.floor(Math.abs(x*13+z*7+(seed||0)*31))+3);
         var kinds=['gable','gable','hip','thatch','mansard','gable','flat'];

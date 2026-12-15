@@ -65,13 +65,14 @@ G3.register('home',{
     // 날개 이름패
     [['다윤방',4.0,'#f9dccf','#8a4a3a'],['상원방',-4.0,'#dbe5f0','#34506f']].forEach(function(n){ var m=HF.signMat(n[0],n[2],n[3]); var pl=new T.Mesh(new T.PlaneGeometry(1.2,.45),m); pl.position.set(n[1],2.95,-3.62); pl.rotation.y=PI; g.add(pl); });
     // 문 표시(다른 건물과 같은 방식)
-    var dx=P.x, dz=P.z-HD-.95;
+    /* 문 방향: 가장 가까운 도로(측정값)는 서쪽(-70,27)이라 90° 돌려 현관이 서쪽을 보게 한다(외관 그룹만 회전, 실내·방 배치는 그대로) */
+    var YAW=PI/2, fx=-Math.sin(YAW), fz=-Math.cos(YAW), dx=P.x+fx*(HD+.95), dz=P.z+fz*(HD+.95); g.rotation.y=YAW;
     if(window.T2){ var pg=new T.Group(); G3b.scene.add(pg); ext.pg=pg; try{ T2.padRing(pg,dx,dz,0xffb84a,HOME.y+.04); }catch(e){} }
     // 충돌·등록
-    COL.box(P.x,P.z,HW-.1,BODY_HD-.05); COL.box(P.x,P.z-4.0,1.7,.55);
+    COL.box(P.x,P.z,BODY_HD-.05,HW-.1); COL.box(P.x-4.0,P.z,.55,1.7);
     COL.door({id:'home',room:'home',x:dx,z:dz,r:.6});
     HOME.door={x:dx,z:dz};
-    window.BLD_REG=window.BLD_REG||[]; window.BLD_REG.push({id:'home',name:'우리집',x:P.x,z:P.z,hw:HW,hd:HD,door:{x:dx,z:dz},theme:'landmark'});
+    window.BLD_REG=window.BLD_REG||[]; window.BLD_REG.push({id:'home',name:'우리집',x:P.x,z:P.z,hw:HD,hd:HW,yaw:YAW,door:{x:dx,z:dz},theme:'landmark'}); try{ (window.LAYOUT&&LAYOUT.pend||[]).forEach(function(q){ if(q.id==='home'){ q.hw=HD; q.hd=HW; } }); }catch(e){}
     G3b.scene.add(g); HOME.ready=true;
   },
   update:function(dt,G3b){ var g=ext.g; if(!g) return; var Pp=G3b.state().P, d=Math.hypot(Pp.px-HOME.x,Pp.pz-HOME.z); g.visible=d<200; if(ext.pg) ext.pg.visible=g.visible; if(!g.visible) return;

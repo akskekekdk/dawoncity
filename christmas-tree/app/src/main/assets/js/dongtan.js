@@ -209,14 +209,14 @@ var DT_DEF={
     })();
 
     /* ── 나무(버드나무·벚나무) ── */
-    (function(){ var pts=[], tries=0, willow=[], cherry=[];
+    (function(){ var pts=[], tries=0, willow=[], cherry=[], _sd=0x5eed77; function SR(){ _sd=(_sd+0x6D2B79F5)|0; var t=Math.imul(_sd^(_sd>>>15),1|_sd); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; }   // 시드 고정: 로드마다 건물 배치가 달라지지 않게
       function free(x,z){ if(x<X0+1||x>X1-.8||z<Z0+1||z>Z1-.8) return false; if(lakeD(x,z)<5.9) return false; if(blocked(x,z,1.6)) return false; for(var i=0;i<pts.length;i++){ if(Math.hypot(pts[i][0]-x,pts[i][1]-z)<5.5) return false; } return true; }
       // 호안 버드나무(모래 가장자리 바로 바깥)
       var wp=off(1.0); for(var i=0;i<wp.length;i+=16){ var q=wp[i]; if(q[0]<X0+1||q[0]>X1-.8||q[1]<Z0+1||q[1]>Z1-.8) continue; if(blocked(q[0],q[1],.6)||nearDeck(q[0],q[1])) continue; pts.push(q); willow.push(q); }
-      while(cherry.length<14&&tries<2500){ tries++; var x=X0+Math.random()*(X1-X0), z=Z0+Math.random()*(Z1-Z0); if(!free(x,z)) continue; pts.push([x,z]); cherry.push([x,z]); }
+      while(cherry.length<14&&tries<2500){ tries++; var x=X0+SR()*(X1-X0), z=Z0+SR()*(Z1-Z0); if(!free(x,z)) continue; pts.push([x,z]); cherry.push([x,z]); }
       var all=willow.map(function(q){ return {q:q,w:1}; }).concat(cherry.map(function(q){ return {q:q,w:0}; })), n=all.length;
       var tr=new T.InstancedMesh(new T.CylinderGeometry(.12,.18,1,6),G.mat(0x8a5e3c),n), c1=new T.InstancedMesh(new T.SphereGeometry(1,10,8),G.mat(0xffffff),n), c2=new T.InstancedMesh(new T.SphereGeometry(1,10,8),G.mat(0xffffff),n), d=new T.Object3D(), col=new T.Color();
-      all.forEach(function(o,i){ var x=o.q[0],z=o.q[1],s=.9+Math.random()*.5; d.rotation.set(0,0,0); d.scale.set(s,1.1*s,s); d.position.set(x,YL+.55*s,z); d.updateMatrix(); tr.setMatrixAt(i,d.matrix);
+      all.forEach(function(o,i){ var x=o.q[0],z=o.q[1],s=.9+SR()*.5; d.rotation.set(0,0,0); d.scale.set(s,1.1*s,s); d.position.set(x,YL+.55*s,z); d.updateMatrix(); tr.setMatrixAt(i,d.matrix);
         if(o.w){ d.scale.set(1.5*s,1.0*s,1.5*s); d.position.set(x,YL+1.9*s,z); d.updateMatrix(); c1.setMatrixAt(i,d.matrix); c1.setColorAt(i,col.setHex(0x9ccf70)); d.scale.set(1.2*s,.8*s,1.2*s); d.position.set(x,YL+1.1*s,z); d.updateMatrix(); c2.setMatrixAt(i,d.matrix); c2.setColorAt(i,col.setHex(0xb4dc8a)); }
         else { d.scale.set(1.2*s,1.0*s,1.2*s); d.position.set(x,YL+2.0*s,z); d.updateMatrix(); c1.setMatrixAt(i,d.matrix); c1.setColorAt(i,col.setHex(i%2?0xf6bccd:0xf9cfdc)); d.scale.set(.85*s,.7*s,.85*s); d.position.set(x+.35*s,YL+2.5*s,z); d.updateMatrix(); c2.setMatrixAt(i,d.matrix); c2.setColorAt(i,col.setHex(0xf4a8c0)); }
         COL.circle(x,z,.3*s); });
