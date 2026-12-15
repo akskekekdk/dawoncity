@@ -22,7 +22,9 @@
   var ext=MT.map(function(a){ return {x:a[0],z:a[1],rx:a[2],rz:a[3],h:a[4],t:a[5]||0}; });
   // 코사인 종 모양: 가장자리 경사 0 → 완만하게 걸어 올라감(최대 경사 ≈ 1.57·h/R)
   function eh(x,z){ var hh=0; for(var i=0;i<ext.length;i++){ var H=ext[i], dx=(x-H.x)/H.rx, dz=(z-H.z)/H.rz, r2=dx*dx+dz*dz;
-    if(r2<1){ var v=prof(H,x,z,Math.sqrt(r2)); if(v>hh) hh=v; } } if(hh>0&&x>-112&&x<6&&z>198&&z<340){ var fx=Math.max(Math.abs(x+53)-14,0), fz=Math.max(Math.abs(z-269)-30,0), q=Math.min(1,Math.hypot(fx,fz)/32); hh*=q*q*(3-2*q); } return hh; }   // 여수공항 부지(x -67~-39, z 239~299)는 산이 덮지 않게 평탄화
+    if(r2<1){ var v=prof(H,x,z,Math.sqrt(r2)); if(v>hh) hh=v; } } return flat(x,z,hh); }
+  // 여수공항 부지 평탄화 — GH(eh)와 산 메시가 같은 식을 써야 메시가 캐릭터 위로 솟아 가리지 않는다
+  function flat(x,z,hh){ if(hh>0&&x>-112&&x<6&&z>198&&z<340){ var fx=Math.max(Math.abs(x+53)-14,0), fz=Math.max(Math.abs(z-269)-30,0), q=Math.min(1,Math.hypot(fx,fz)/32); hh*=q*q*(3-2*q); } return hh; }   // 여수공항 부지(x -67~-39, z 239~299)는 산이 덮지 않게 평탄화
   function sm(a,b,x){ var t=Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); }
   function prof(H,x,z,t){            // 종류별 높이 곡선(t=0 중심 → 1 가장자리). 가장자리 경사 0 이라 걸어서 오를 수 있음
     var b=0.5*(1+Math.cos(PI*t)), k=H.t;
@@ -47,7 +49,7 @@
       function mkMt(H,hi){
         var RING=26, SEG=44, pos=[], cs=[], idx=[];
         for(var ri=0;ri<=RING;ri++){ var rr=ri/RING; for(var si=0;si<=SEG;si++){ var an=si/SEG*PI*2, x=H.x+Math.cos(an)*rr*H.rx, z=H.z+Math.sin(an)*rr*H.rz;
-            var y=Math.max(0,prof(H,x,z,rr))+0.012, t=Math.max(0,Math.min(1,y/H.h)); pos.push(x,y,z);
+            var y=Math.max(0,flat(x,z,prof(H,x,z,rr)))+0.012, t=Math.max(0,Math.min(1,y/H.h)); pos.push(x,y,z);
             var band=(t*3)%1;
             if(t<0.34) col.copy(cG1).lerp(cG2,Math.sin(x*0.7+z*0.5+hi)*0.5+0.5);
             else if(t<0.7){ col.copy(cG2).lerp(cRock,Math.min(1,(t-0.34)/0.2)); if(band>0.82) col.copy(cRock2); }

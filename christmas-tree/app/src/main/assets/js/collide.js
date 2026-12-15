@@ -57,7 +57,7 @@
   }
   var _over=null;
   var carves=[];   // 다리/섬 사각 영역 위라도 물로 취급하는 하천(COL.carve) — 동쪽 평원처럼 바다 위 '땅'에 하천을 팔 때 사용
-  function inWater(x,z){
+  function inWater0(x,z){
     for(var ci=0;ci<carves.length;ci++){ if(carves[ci](x,z)) return true; }
     if(waters.length===0) return false;
     if(onBridge(x,z)) return false;
@@ -66,6 +66,8 @@
     return false;
   }
 
+  // 물 판정이 true 여도 그 자리의 걷는 높이(GH)가 물면(0.14)보다 0.3m 이상 높으면(산·언덕이 바다/호수 가장자리를 덮은 곳) 땅이다 → 산비탈에서 수영으로 잘못 전환·묻힘 방지
+  function inWater(x,z){ var w=inWater0(x,z); if(w&&window.GH){ var g=window.GH(x,z); if(g>0.3) return false; } return w; }
   window.COL={
     circle:function(x,z,r){ var s={t:0,x:x,z:z,r:r}; put(s, x-r,x+r,z-r,z+r); return s; },
     box:function(x,z,hw,hd){ var s={t:1,x:x,z:z,hw:hw,hd:hd}; put(s, x-hw,x+hw,z-hd,z+hd); return s; },

@@ -1,5 +1,5 @@
 /* luxury.js — 💎 명품·보석 상점가: 명품 의류·가방·시계·향수·구두·선글라스 + 반지·목걸이·귀걸이·진주·금은방·커플링
- *  (실제 브랜드명 · 색/형태로 연상되는 외관). 빈터를 찾아 건물(내부 포함)로 세운다 — fillmap 보다 먼저 실행해 자리를 차지한다. */
+ *  (실제 브랜드 상호 + BRANDMARK(fashion.js) 마크: 벽 로고·매트·쇼핑백). 빈터를 찾아 건물(내부 포함)로 세운다 — fillmap 보다 먼저 실행해 자리를 차지한다. */
 (function(){
 'use strict';
 if(!window.G3||!window.T2||!window.T2.bld||!window.T2.bld.edit) return;
@@ -30,7 +30,15 @@ var BRANDC={'샤넬':[0xf4f4f0,0x1a1a1e],'루이비통':[0x8a5a36,0x3a2412],'롤
 /* 종류별 실내 소품: X.bx(g,w,h,d,color,x,y,z) X.cy(g,rt,rb,h,color,x,y,z) X.sp(g,r,color,x,y,z,sx,sy,sz) */
 var KIND={'샤넬':'cloth','갤러리아 명품관':'cloth','에르메스 청담':'bag','루이비통':'bag','롤렉스':'watch','디올 뷰티':'perfume','크리스찬 루부탱':'shoe','레이밴 선글라스':'glass'};
 function glassCase(g,X,x,z,w,col){ X.bx(g,w,.7,.6,0x2a2a32,x,.35,z); X.bx(g,w-.1,.08,.5,col||0xffe7a8,x,.74,z); X.bx(g,w-.1,.5,.5,0xcfe8f0,x,1.02,z); X.bx(g,w,.05,.6,0xc9a64a,x,1.29,z); }
-function deco(name,jewel){ var k=KIND[name]||(jewel?'jewel':'bag'); return function(g,X){
+var BMKEY={'샤넬':'chanel','루이비통':'lv','롤렉스':'rolex','디올 뷰티':'dior','크리스찬 루부탱':'louboutin','레이밴 선글라스':'rayban','갤러리아 명품관':'galleria','티파니':'tiffanyco','드비어스':'debeers','판도라':'pandorab','반클리프 아펠':'vca','불가리':'bvlgari','해리 윈스턴':'hw','미키모토':'mikimoto','주대복(周大福)':'ctf','에르메스 청담':'hermes','까르띠에 청담':'cartier'};
+/* 실내 브랜드 마크: 뒷벽 대형 로고 · 쇼케이스 앞 브랜드 매트 · 쇼핑백(같은 마크) */
+function brandIn(g,X,key,col){ var BM=window.BRANDMARK; if(!BM||!key||!BM.has(key)||!window.G3||!window.THREE) return; var T=THREE, sp=BM.spec(key);
+  function pl(tex,w,h,x,y,z,ry,rx){ var m=new T.Mesh(new T.PlaneGeometry(w,h),G3.curveMat(new T.MeshStandardMaterial({map:tex,roughness:.8,side:T.DoubleSide,emissive:new T.Color(0xffffff),emissiveMap:tex,emissiveIntensity:.3}))); m.position.set(x,y,z); m.rotation.set(rx||0,ry||0,0); g.add(m); return m; }
+  X.bx(g,3.12,.74,.04,0xc9a64a,0,2.5,3.34); pl(BM.tex(key,'sign',1024,256),3.0,.75,0,2.5,3.31,PI);
+  var mt=pl(BM.tex(key,'tile',128,128),.9,.9,0,.04,.55,0,-PI/2); mt.scale.set(1,.6,1);
+  function bag(x,z,c,hx){ X.bx(g,.22,.3,.1,c,x,.15,z); X.bx(g,.1,.014,.012,0xf4f4f0,x,.31,z); var d=pl(BM.patch(key,hx),.17,.17,x,.16,z-.0515,PI); d.material.transparent=true; }
+  var bg=parseInt(sp.bg.replace('#','').length===3?sp.bg.replace('#','').replace(/(.)/g,'$1$1'):sp.bg.slice(1),16); bag(-2.1,.9,bg,bg); bag(-1.8,.95,0xf4f4f0,0xf4f4f0); bag(2.1,.9,bg,bg); }
+function deco(name,jewel){ var k=KIND[name]||(jewel?'jewel':'bag'); return function(g,X){ try{ brandIn(g,X,BMKEY[name]); }catch(e){}
   X.bx(g,5.2,.02,2.2,0x7a1a2a,0,.02,1.0); // 레드카펫
   X.bx(g,.5,.04,5,0xc9a64a,-1.5,.03,1.3); X.bx(g,.5,.04,5,0xc9a64a,1.5,.03,1.3);
   if(k==='cloth'){ [-2,-1,0,1,2].forEach(function(x){ X.bx(g,.5,.05,.05,0xc9a64a,x*.9,1.75,3.3); X.bx(g,.38,.9,.1,[0x1a1a1e,0xf4f4f0,0xd8b8a8,0x1a1a1e,0xf4f4f0][x+2],x*.9,1.25,3.3); }); X.cy(g,.05,.05,1.6,0xc9a64a,-2.3,.8,2.2); X.sp(g,.2,0xf0e4d4,-2.3,1.75,2.2,.8,1.2,.8); X.bx(g,.5,.9,.3,0x1a1a1e,-2.3,1.1,2.2); X.cy(g,.05,.05,1.6,0xc9a64a,2.3,.8,2.2); X.sp(g,.2,0xf0e4d4,2.3,1.75,2.2,.8,1.2,.8); X.bx(g,.5,.9,.3,0xf4f4f0,2.3,1.1,2.2); }

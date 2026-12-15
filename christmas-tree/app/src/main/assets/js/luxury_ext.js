@@ -1,5 +1,5 @@
 /* luxury_ext.js — 💎 명품·보석 상점 외관: 가게 성격마다 건물 위·앞에 상징 조형물(거대한 시계·향수병·하이힐·반지·보석 …), 전용 로고 간판,
- *  레드카펫·기둥·조명을 얹는다. 로고·상호는 모두 이 게임 고유의 가상 디자인이다(실제 브랜드의 로고·상표는 사용하지 않음).
+ *  레드카펫·기둥·조명을 얹는다. 상호는 실제 브랜드를 그대로 쓰고, 마크·간판은 BRANDMARK(fashion.js, 직접 그린 캔버스 벡터)로 그린다.
  *  밤에는 간판·조형물이 은은하게 빛난다. */
 (function(){
 'use strict';
@@ -17,7 +17,7 @@ function sph(g,r,c,x,y,z,sx,sy,sz,o){ var m=add(g,new T.SphereGeometry(r,16,12),
 function torus(g,r,t,c,x,y,z,rx,ry,rz){ return add(g,new T.TorusGeometry(r,t,10,28),typeof c==='object'?c:M(c),x,y,z,rx,ry,rz); }
 function cone(g,r,h,c,x,y,z,seg){ return add(g,new T.ConeGeometry(r,h,seg||8),typeof c==='object'?c:M(c),x,y,z); }
 function cv(w,h,draw){ var c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); var t=new T.CanvasTexture(c); t.anisotropy=4; return t; }
-function planeTex(g,tex,w,h,x,y,z,ry){ var m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,transparent:true})); m.position.set(x,y,z); if(ry) m.rotation.y=ry; g.add(m); return m; }
+function planeTex(g,tex,w,h,x,y,z,ry){ var m=new T.Mesh(new T.PlaneGeometry(w,h),G3.curveMat(new T.MeshBasicMaterial({map:tex,transparent:true}))); m.position.set(x,y,z); if(ry) m.rotation.y=ry; g.add(m); return m; }
 var FONT='"Noto Serif KR","Noto Sans KR","Apple SD Gothic Neo",serif';
 /* 로고 간판 텍스처: 상호 + 부제 + 고유 엠블럼 */
 function logoTex(name,sub,bg,fg,emblem){ return cv(512,160,function(g,w,h){ g.fillStyle=bg; g.fillRect(0,0,w,h); g.strokeStyle=fg; g.lineWidth=5; g.strokeRect(8,8,w-16,h-16); g.lineWidth=1.5; g.strokeRect(16,16,w-32,h-32);
@@ -47,7 +47,7 @@ var EMB={
 
 /* ── 공통 외관: 로고 간판 · 기둥 · 레드카펫 · 조명 ── */
 function common(g,B,o){ var hw=B.hw, hd=B.hd, H=B.H;
-  var tex=logoTex(o.name,o.sub,o.bg,o.fg,EMB[o.emb]); planeTex(g,tex,Math.min(2*hw+0.4,5.4),1.7,0,2.9,hd+0.06,0);   // 로고 간판
+  var BM=window.BRANDMARK, tex=(BM&&o.bk&&BM.has(o.bk))?BM.tex(o.bk,'sign',1024,320):logoTex(o.name,o.sub,o.bg,o.fg,EMB[o.emb]); planeTex(g,tex,Math.min(2*hw+0.4,5.4),1.7,0,2.9,hd+0.06,0);   // 로고 간판
   box(g,Math.min(2*hw+0.5,5.6),0.12,0.35,o.trim,0,2.02,hd+0.18); box(g,Math.min(2*hw+0.5,5.6),0.12,0.35,o.trim,0,3.78,hd+0.18);                 // 간판 테두리
   [-1,1].forEach(function(s){ cyl(g,0.12,0.14,3.7,o.trim,s*(hw-0.1),1.85,hd+0.45,12); sph(g,0.17,o.trim,s*(hw-0.1),3.75,hd+0.45); box(g,0.34,0.14,0.34,o.trim,s*(hw-0.1),0.07,hd+0.45); });  // 기둥
   box(g,1.3,0.03,3.2,o.carpet,0,0.05,hd+2.0);                                                                                                  // 카펫
@@ -55,7 +55,7 @@ function common(g,B,o){ var hw=B.hw, hd=B.hd, H=B.H;
   var lamp=GLOW(0xfff0c8,0.9); [-1,1].forEach(function(s){ add(g,new T.SphereGeometry(0.13,10,8),lamp,s*(hw-0.1),3.98,hd+0.45); }); }
 
 /* ── 측면·후면 장식: 브랜드 패턴 패널 · 창 조명 · 지붕 난간/조명 띠 · 정면 클래딩 ── */
-function sides(g,B,o,bhw,bhd){ var H=B.H, pat=cv(256,256,function(c,w,h){ c.fillStyle=o.bg; c.fillRect(0,0,w,h); c.strokeStyle=o.fg; c.globalAlpha=0.35; c.lineWidth=2; for(var i=-4;i<8;i++){ c.beginPath(); c.moveTo(i*40,0); c.lineTo(i*40+h,h); c.stroke(); c.beginPath(); c.moveTo(i*40+h,0); c.lineTo(i*40,h); c.stroke(); } c.globalAlpha=0.7; c.fillStyle=o.fg; c.font='900 30px serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText((o.name||'').charAt(0),64,64); c.fillText((o.name||'').charAt(0),192,192); }); pat.wrapS=pat.wrapT=T.RepeatWrapping; pat.repeat.set(2,1.5);
+function sides(g,B,o,bhw,bhd){ var H=B.H, pat=cv(256,256,function(c,w,h){ c.fillStyle=o.bg; c.fillRect(0,0,w,h); c.strokeStyle=o.fg; c.globalAlpha=0.35; c.lineWidth=2; for(var i=-4;i<8;i++){ c.beginPath(); c.moveTo(i*40,0); c.lineTo(i*40+h,h); c.stroke(); c.beginPath(); c.moveTo(i*40+h,0); c.lineTo(i*40,h); c.stroke(); } c.globalAlpha=0.7; c.fillStyle=o.fg; c.font='900 30px serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText((o.name||'').charAt(0),64,64); c.fillText((o.name||'').charAt(0),192,192); }); if(window.BRANDMARK&&o.bk&&BRANDMARK.has(o.bk)){ pat=BRANDMARK.pat(o.bk).clone(); pat.needsUpdate=true; } pat.wrapS=pat.wrapT=T.RepeatWrapping; pat.repeat.set(2,1.5);
   var pm=new T.MeshBasicMaterial({map:pat}); function panel(w,h,x,y,z,ry){ var m=new T.Mesh(new T.PlaneGeometry(w,h),pm); m.position.set(x,y,z); m.rotation.y=ry; g.add(m); }
   var ph=Math.min(H*0.55,2.4), ex=o.ext||[bhw,bhw,bhd]; [-1,1].forEach(function(sd){ panel(2*bhd-0.6,ph,sd*(ex[sd>0?0:1]+0.04),ph/2+0.3,0,sd*PI/2); });  panel(2*bhw-0.6,ph,0,ph/2+0.3,-(ex[2]+0.04),PI);   /* ex: 실제 외벽까지(건물 메시 레이캐스트) — REG 상자보다 벽이 바깥이면 패널이 벽 속에 묻혀 안 보였다 */
   // 창 조명(측면 쇼윈도)
@@ -74,7 +74,7 @@ var ART={
    var cc=new T.Group(); cc.position.set(0,H+1.7,0); g.add(cc); [-1,1].forEach(function(sd){ var gm=new T.TorusGeometry(1.0,0.2,10,32,PI*1.5); var m=new T.Mesh(gm,GLOW(0xf4f0e8,0.35)); m.position.x=sd*0.5; m.rotation.z=sd<0?PI*0.25:-PI*1.25; cc.add(m); }); anim.push(function(t){ cc.rotation.y=Math.sin(t*0.6)*0.5; });
    cyl(g,0.12,0.12,1.2,0xc9a640,0,H+0.5,0,8); },
  lux_2:function(g,B){ // 루이비통: 모노그램 체커 패널 + 지붕 위 거대한 트렁크
-   var H=B.H, hw=B.hw, hd=B.hd; var pat=cv(128,128,function(c,w,h){ c.fillStyle='#6b4226'; c.fillRect(0,0,w,h); c.fillStyle='#c9a15a'; c.font='900 38px serif'; c.textAlign='center'; c.textBaseline='middle'; for(var y=0;y<2;y++) for(var x=0;x<2;x++){ c.fillText(['L','V','◆','✦'][(x+y*2)%4],x*64+32,y*64+32); } }); pat.wrapS=pat.wrapT=T.RepeatWrapping; pat.repeat.set(4,3);
+   var H=B.H, hw=B.hw, hd=B.hd; var pat=cv(128,128,function(c,w,h){ c.fillStyle='#6b4226'; c.fillRect(0,0,w,h); c.fillStyle='#c9a15a'; c.font='900 38px serif'; c.textAlign='center'; c.textBaseline='middle'; for(var y=0;y<2;y++) for(var x=0;x<2;x++){ c.fillText(['L','V','◆','✦'][(x+y*2)%4],x*64+32,y*64+32); } }); if(window.BRANDMARK){ pat=BRANDMARK.pat('lv').clone(); pat.needsUpdate=true; } pat.wrapS=pat.wrapT=T.RepeatWrapping; pat.repeat.set(4,3);
    [-1,1].forEach(function(s){ var p=new T.Mesh(new T.PlaneGeometry(1.2,H*0.7),new T.MeshBasicMaterial({map:pat})); p.position.set(s*(hw-0.55),H*0.4,hd+0.04); g.add(p); });
    var tr=new T.Group(); tr.position.set(0,H+0.6,0); g.add(tr); box(tr,2.6,1.0,1.4,0x6b4226,0,0,0); box(tr,2.7,0.12,1.5,0xc9a640,0,0.52,0); [-1,1].forEach(function(s){ box(tr,0.12,1.05,1.5,0xc9a640,s*0.9,0,0); }); box(tr,0.3,0.25,0.12,0xf0d060,0,0.1,0.75); torus(tr,0.32,0.05,0xc9a640,0,0.78,0,PI/2,0,0); },
  lux_3:function(g,B){ // 롤렉스: 건물 정면 거대한 시계 (실제로 시간이 감)
@@ -121,11 +121,13 @@ var ART={
 };
 
 /* ── 진열장(쇼케이스): 입구 양옆에 유리 진열장 + 대표 상품 (가게 종류별) ── */
-function item(g,kind,y){ var gold=M(0xe0b030,{roughness:0.3,metalness:0.4});
+var BAGC={lux_1:[0x15151a,'chanel'],lux_2:[0x6b4226,'lv'],lux_7:[0x6a1a2a,'galleria'],lux_16:[0xf37a22,'hermes']};
+function mk2(g,key,hex,w,h,x,y,z,rx){ var BM=window.BRANDMARK; if(!BM||!BM.has(key)) return; var t=BM.patch(key,hex); if(!t) return; var m=planeTex(g,t,w,h,x,y,z,0); if(rx) m.rotation.x=rx; }
+function item(g,kind,y,id){ var key=BMK[id], gold=M(0xe0b030,{roughness:0.3,metalness:0.4});
   if(kind==='dress'){ cyl(g,0.04,0.05,0.5,0xdddddd,0,y+0.25,0,6); cone(g,0.28,0.6,0xb0203a,0,y+0.55,0,14); sph(g,0.1,0xf4e8e0,0,y+0.95,0); }
-  else if(kind==='bag'){ box(g,0.46,0.32,0.2,0x6b4226,0,y+0.18,0); torus(g,0.13,0.025,gold,0,y+0.42,0); box(g,0.12,0.08,0.03,gold,0,y+0.26,0.11); }
-  else if(kind==='watch'){ torus(g,0.15,0.04,gold,0,y+0.3,0); cyl(g,0.12,0.12,0.04,0xf6f1e0,0,y+0.3,0,20).rotation.x=PI/2; box(g,0.1,0.4,0.03,0x1d3a2e,0,y+0.3,-0.02); }
-  else if(kind==='perfume'){ box(g,0.3,0.4,0.18,0xf4a8c0,0,y+0.22,0,{transparent:true,opacity:0.7}); cyl(g,0.06,0.06,0.1,gold,0,y+0.47,0,8); sph(g,0.05,0xe8506a,0.18,y+0.5,0); }
+  else if(kind==='bag'){ var bc=(BAGC[id]||[0x6b4226])[0]; box(g,0.46,0.32,0.2,bc,0,y+0.18,0); if(window.BRANDMARK&&key==='lv'){ var pt=BRANDMARK.pat('lv').clone(); pt.needsUpdate=true; pt.wrapS=pt.wrapT=T.RepeatWrapping; pt.repeat.set(2,1.4); planeTex(g,pt,0.44,0.3,0,y+0.18,0.102); } else mk2(g,key,bc,0.2,0.2,0,y+0.22,0.102); torus(g,0.13,0.025,gold,0,y+0.42,0); box(g,0.12,0.08,0.03,gold,0,y+0.26,0.11); }
+  else if(kind==='watch'){ mk2(g,key,0xf6f1e0,0.16,0.16,0,y+0.3,0.026); torus(g,0.15,0.04,gold,0,y+0.3,0); cyl(g,0.12,0.12,0.04,0xf6f1e0,0,y+0.3,0,20).rotation.x=PI/2; box(g,0.1,0.4,0.03,0x1d3a2e,0,y+0.3,-0.02); }
+  else if(kind==='perfume'){ mk2(g,key,0xf4a8c0,0.2,0.2,0,y+0.22,0.095); box(g,0.3,0.4,0.18,0xf4a8c0,0,y+0.22,0,{transparent:true,opacity:0.7}); cyl(g,0.06,0.06,0.1,gold,0,y+0.47,0,8); sph(g,0.05,0xe8506a,0.18,y+0.5,0); }
   else if(kind==='shoe'){ box(g,0.5,0.1,0.18,0xd8302a,0,y+0.08,0); box(g,0.48,0.14,0.17,0x1c1c20,0,y+0.18,0); box(g,0.22,0.3,0.17,0x1c1c20,-0.15,y+0.3,0).rotation.z=-0.4; cyl(g,0.025,0.015,0.32,gold,-0.22,y+0.17,0,6); }
   else if(kind==='glasses'){ [-1,1].forEach(function(sd){ cyl(g,0.12,0.12,0.03,0x15151b,sd*0.14,y+0.28,0,16).rotation.x=PI/2; }); box(g,0.08,0.02,0.02,gold,0,y+0.3,0); }
   else if(kind==='ring'){ torus(g,0.12,0.025,gold,0,y+0.18,0,0,0,0); var d=new T.Mesh(new T.OctahedronGeometry(0.07),M(0xcfefff,{roughness:0.05})); d.position.set(0,y+0.34,0); g.add(d); anim.push(function(t){ d.rotation.y=t*2; }); }
@@ -134,12 +136,14 @@ function item(g,kind,y){ var gold=M(0xe0b030,{roughness:0.3,metalness:0.4});
   else if(kind==='diamond'){ var gm=new T.Mesh(new T.IcosahedronGeometry(0.17,0),new T.MeshStandardMaterial({color:0x3a8ae8,emissive:0x1a5ac8,emissiveIntensity:0.5,flatShading:true,roughness:0.1})); gm.position.set(0,y+0.28,0); g.add(gm); anim.push(function(t){ gm.rotation.y=t*1.2; }); }
   else if(kind==='pearl'){ for(var j=0;j<4;j++) sph(g,0.09,M(0xfaf4ee,{roughness:0.2}),-0.15+j*0.1,y+0.12+(j%2)*0.1,0); }
   else if(kind==='gold'){ var t=new T.Mesh(new T.CylinderGeometry(0.1,0.17,0.12,4),M(0xe0b030,{metalness:0.5,roughness:0.25})); t.rotation.y=PI/4; t.scale.set(1.6,1,0.8); t.position.y=y+0.1; g.add(t); var t2=t.clone(); t2.position.set(0.05,y+0.22,0); t2.scale.set(1.3,1,0.7); g.add(t2); } }
-var KIND={ lux_1:'dress',lux_2:'bag',lux_3:'watch',lux_4:'perfume',lux_5:'shoe',lux_6:'glasses',lux_7:'bag',lux_8:'ring',lux_9:'ring',lux_10:'ring',lux_11:'necklace',lux_12:'earring',lux_13:'diamond',lux_14:'pearl',lux_15:'gold',lux_16:'dress',lux_17:'diamond' };
+var JB={ring:1,necklace:1,earring:1,diamond:1,pearl:1,gold:1};
+var KIND={ lux_1:'bag',lux_2:'bag',lux_3:'watch',lux_4:'perfume',lux_5:'shoe',lux_6:'glasses',lux_7:'bag',lux_8:'ring',lux_9:'ring',lux_10:'ring',lux_11:'necklace',lux_12:'earring',lux_13:'diamond',lux_14:'pearl',lux_15:'gold',lux_16:'bag',lux_17:'diamond' };
 function vitrines(g,B,id){ var F=B.hd, kind=KIND[id]||'ring'; [-1,1].forEach(function(sd){ var v=new T.Group(); v.position.set(sd*(Math.min(B.hw,3)+0.2)*0.78,0,F+1.2); g.add(v); box(v,0.95,0.55,0.55,0x232328,0,0.28,0); box(v,0.98,0.04,0.58,0xc9a640,0,0.57,0);
     box(v,0.9,1.0,0.5,0xbfe6f4,0,1.1,0,{transparent:true,opacity:0.22,roughness:0.05}); [-1,1].forEach(function(a){ [-1,1].forEach(function(b){ box(v,0.04,1.0,0.04,0xc9a640,a*0.45,1.1,b*0.25); }); }); box(v,0.98,0.04,0.58,0xc9a640,0,1.62,0);
-    var sp=GLOW(0xfff4d0,0.8); add(v,new T.SphereGeometry(0.06,8,6),sp,0,1.55,0); var it=new T.Group(); it.position.set(0,0.6,0); v.add(it); item(it,kind,0); try{ COL.circle(g.position.x+Math.sin(g.rotation.y)*(F+1.2)+Math.cos(g.rotation.y)*sd*(Math.min(B.hw,3)+0.2)*0.78,g.position.z+Math.cos(g.rotation.y)*(F+1.2)-Math.sin(g.rotation.y)*sd*(Math.min(B.hw,3)+0.2)*0.78,0.5); }catch(e){} }); }
+    var sp=GLOW(0xfff4d0,0.8); add(v,new T.SphereGeometry(0.06,8,6),sp,0,1.55,0); var it=new T.Group(); it.position.set(0,0.6,0); v.add(it); item(it,kind,0,id); if(JB[kind]&&BMK[id]&&STYLE[id]){ var bxc=parseInt(STYLE[id][1].slice(1),16)||0x222222; box(it,0.16,0.1,0.16,bxc,0.3,0.05,0); mk2(it,BMK[id],bxc,0.13,0.13,0.3,0.102,0,-PI/2); } try{ COL.circle(g.position.x+Math.sin(g.rotation.y)*(F+1.2)+Math.cos(g.rotation.y)*sd*(Math.min(B.hw,3)+0.2)*0.78,g.position.z+Math.cos(g.rotation.y)*(F+1.2)-Math.sin(g.rotation.y)*sd*(Math.min(B.hw,3)+0.2)*0.78,0.5); }catch(e){} }); }
 /* ── 도어맨 ── */
 function doorman(g,B){ var F=B.hd, d=new T.Group(); d.position.set(1.15,0,F+0.5); d.rotation.y=-0.3; g.add(d); cyl(d,0.15,0.2,0.75,0x1c1c26,0,0.55,0,10); sph(d,0.14,0xf0c8a0,0,1.13,0); cyl(d,0.15,0.16,0.07,0x1c1c26,0,1.28,0,12); box(d,0.2,0.02,0.1,0x1c1c26,0,1.26,0.14); box(d,0.05,0.45,0.05,0x1c1c26,-0.23,0.7,0); box(d,0.05,0.45,0.05,0x1c1c26,0.23,0.7,0); box(d,0.1,0.18,0.02,0xc9a640,0,0.7,0.2); cyl(d,0.07,0.08,0.45,0x14141a,-0.1,0.2,0,8); cyl(d,0.07,0.08,0.45,0x14141a,0.1,0.2,0,8); anim.push(function(t){ d.position.y=Math.sin(t*1.5)*0.01; }); try{ COL.circle(g.position.x+Math.sin(g.rotation.y)*(F+0.5)+Math.cos(g.rotation.y)*1.15,g.position.z+Math.cos(g.rotation.y)*(F+0.5)-Math.sin(g.rotation.y)*1.15,0.3); }catch(e){} }
+var BMK={lux_1:'chanel',lux_2:'lv',lux_3:'rolex',lux_4:'dior',lux_5:'louboutin',lux_6:'rayban',lux_7:'galleria',lux_8:'tiffanyco',lux_9:'debeers',lux_10:'pandorab',lux_11:'vca',lux_12:'bvlgari',lux_13:'hw',lux_14:'mikimoto',lux_15:'ctf',lux_16:'hermes',lux_17:'cartier'};
 var STYLE={ // 상호별 로고 간판 정보: [부제, 배경, 글자색, 장식색, 카펫, 엠블럼]
  lux_1:['CHANEL','#0f0f12','#ffffff',0xf4f4f0,0x111114,'cc'], lux_2:['LOUIS VUITTON','#6b4226','#e8c878',0xc9a15a,0x3a1a10,'lv'],
  lux_3:['ROLEX','#0b4a2e','#f2d36a',0xc9a640,0x0b4a2e,'crown'], lux_4:['Dior','#e4e6ea','#16161a',0x9a9ea8,0x3a3a44,'cd'],
@@ -157,7 +161,7 @@ function mkAll(G,root){
     var H=4.5; try{ if(bk){ rc.set(new T.Vector3(B.x,40,B.z),new T.Vector3(0,-1,0)); var h=rc.intersectObject(bk,true); if(h[0]) H=h[0].point.y; } }catch(e){}
     var fx=B.door.x-B.x, fz=B.door.z-B.z, ang=Math.atan2(fx,fz), alongX=Math.abs(fx)>Math.abs(fz), lhw=alongX?B.hd:B.hw, lhd=alongX?B.hw:B.hd, g=new T.Group(); g.position.set(B.x,gy(B.x,B.z),B.z); g.rotation.y=ang; root.add(g);
     var ca0=Math.cos(ang), sa0=Math.sin(ang), ext=[lhw,lhw,lhd]; try{ if(bk){ [[1,0],[-1,0],[0,-1]].forEach(function(lv,ix){ var wxv=lv[0]*ca0+lv[1]*sa0, wzv=-lv[0]*sa0+lv[1]*ca0, far=14; rc.set(new T.Vector3(B.x+wxv*far,1.2,B.z+wzv*far),new T.Vector3(-wxv,0,-wzv)); var hh=rc.intersectObject(bk,true); if(hh.length){ var off=far-hh[0].distance; if(off>0.5&&off<Math.max(B.hw,B.hd)+2.5) ext[ix]=off; } }); } }catch(e){}
-    var o={ext:ext,name:st[0],sub:B.name,bg:st[1],fg:st[2],trim:st[3],carpet:st[4],emb:st[5]}, info={hw:lhw,hd:Math.hypot(fx,fz)+0.1,H:H};   // 정면 기준면 = 문 앞(건물 외벽보다 살짝 앞)
+    var o={bk:BMK[B.id],ext:ext,name:st[0],sub:B.name,bg:st[1],fg:st[2],trim:st[3],carpet:st[4],emb:st[5]}, info={hw:lhw,hd:Math.hypot(fx,fz)+0.1,H:H};   // 정면 기준면 = 문 앞(건물 외벽보다 살짝 앞)
     try{ common(g,info,o); art(g,info); sides(g,info,o,lhw,lhd); vitrines(g,info,B.id); doorman(g,info); made++;
       try{ (window.SIGN_REG||[]).forEach(function(r){ var m=r.m; if(!m||m.userData.luxLow||!m.parent) return; var wp=new T.Vector3(); m.getWorldPosition(wp); if(Math.abs(wp.y-2.2)<.05&&Math.hypot(wp.x-B.door.x,wp.z-B.door.z)<.7){ m.position.y-=1.15; m.userData.luxLow=1; } else if(wp.y>3.5&&Math.hypot(wp.x-B.door.x,wp.z-B.door.z)<1.6&&!m.userData.luxLow){ m.visible=false; m.userData.luxLow=2; r.hid=1; } }); }catch(e){}   /* 지붕 위 일반 간판은 브랜드 조형물에 가려지므로 숨김(브랜드 로고 간판이 대신함) */   /* 문 안내판이 차양 뒤에 가려지지 않게 낮춤 */
       var ca=Math.cos(ang), sa=Math.sin(ang); function lc(lx,lz,r){ try{ COL.circle(B.x+lx*ca+lz*sa,B.z-lx*sa+lz*ca,r); }catch(e){} }

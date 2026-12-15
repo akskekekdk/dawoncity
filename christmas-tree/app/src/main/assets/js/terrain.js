@@ -163,7 +163,24 @@
       function gh(x,z){ var hh = 0; for(var i=0;i<hills.length;i++){ var H = hills[i], dx = (x-H.x)/H.rx, dz = (z-H.z)/H.rz, d = 1-dx*dx-dz*dz;
         if(d>0){ var v = H.h*(-0.15 + 1.15*Math.sqrt(d)); if(v>hh) hh = v; } } return hh; }
 
-      window.GH_BASE=function(x,z){ return Math.max(0,gh(x,z)); };   // 언덕 표면 높이(걸어서 오를 수 있음)
+      // 먼 산(원뿔 메시): 메시와 같은 삼각형을 0.6m 격자에 구워 GH 에 반영 → 산 안으로 걸어 들어가 묻히지 않고, 완만한 곳은 오르고 가파른 곳(경사>1.25)은 COL.move 가 막는다
+      var cones = [];
+      function addCone(geo, px,py,pz, sx,sy,sz, ry){
+        var p = geo.attributes.position, ix = geo.index, n = p.count, cs = Math.cos(ry), sn = Math.sin(ry), wx = new Array(n), wy = new Array(n), wz = new Array(n), i, x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+        for(i=0;i<n;i++){ var lx = p.getX(i)*sx, lz = p.getZ(i)*sz; wx[i] = px + lx*cs + lz*sn; wz[i] = pz - lx*sn + lz*cs; wy[i] = py + p.getY(i)*sy;
+          if(wx[i]<x0) x0=wx[i]; if(wx[i]>x1) x1=wx[i]; if(wz[i]<z0) z0=wz[i]; if(wz[i]>z1) z1=wz[i]; }
+        var CS = 0.6, nx = Math.ceil((x1-x0)/CS)+2, nz = Math.ceil((z1-z0)/CS)+2, H = new Float32Array(nx*nz), cnt = ix ? ix.count : n;
+        for(var t=0;t<cnt;t+=3){ var a = ix?ix.getX(t):t, b = ix?ix.getX(t+1):t+1, c = ix?ix.getX(t+2):t+2;
+          var ax=wx[a], az=wz[a], bx=wx[b], bz=wz[b], cx=wx[c], cz=wz[c], den=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz); if(Math.abs(den)<1e-9) continue;
+          var i0=Math.max(0,Math.floor((Math.min(ax,bx,cx)-x0)/CS)), i1=Math.min(nx-1,Math.ceil((Math.max(ax,bx,cx)-x0)/CS)), j0=Math.max(0,Math.floor((Math.min(az,bz,cz)-z0)/CS)), j1=Math.min(nz-1,Math.ceil((Math.max(az,bz,cz)-z0)/CS));
+          for(var j=j0;j<=j1;j++){ var qz = z0+j*CS; for(var ii=i0;ii<=i1;ii++){ var qx = x0+ii*CS, w1=((bz-cz)*(qx-cx)+(cx-bx)*(qz-cz))/den, w2=((cz-az)*(qx-cx)+(ax-cx)*(qz-cz))/den, w3=1-w1-w2;
+            if(w1<-1e-4||w2<-1e-4||w3<-1e-4) continue; var y = wy[a]*w1+wy[b]*w2+wy[c]*w3; if(y>H[j*nx+ii]) H[j*nx+ii] = y; } } }
+        cones.push({x0:x0,x1:x1,z0:z0,z1:z1,nx:nx,nz:nz,CS:CS,H:H});
+      }
+      function coneH(x,z){ var best = 0; for(var k=0;k<cones.length;k++){ var C = cones[k]; if(x<C.x0||x>C.x1||z<C.z0||z>C.z1) continue;
+          var fx = (x-C.x0)/C.CS, fz = (z-C.z0)/C.CS, i = Math.min(C.nx-2,Math.floor(fx)), j = Math.min(C.nz-2,Math.floor(fz)), u = fx-i, v = fz-j, q = j*C.nx+i, H = C.H;
+          var h = (H[q]*(1-u)+H[q+1]*u)*(1-v)+(H[q+C.nx]*(1-u)+H[q+C.nx+1]*u)*v; if(h>best) best = h; } return best; }
+      window.GH_BASE=function(x,z){ var h = gh(x,z), c = cones.length ? coneH(x,z) : 0; return Math.max(0, h>c?h:c); };   // 언덕 표면 높이(걸어서 오를 수 있음)
       // 길 네트워크 정의(스플라인)
       var PATHS = [];
       function mkPath(ctrl, w){
@@ -650,6 +667,7 @@
         g.computeVertexNormals(); g.computeBoundingSphere(); return g;
       }
       var mgeos = [mountGeo(1), mountGeo(23), mountGeo(57)];
+      function SM(key, geo, col, x,y,z, sx,sy,sz, rx,ry,rz){ addCone(geo, x,y,z, sx,sy,sz, ry||0); return S(key, geo, col, x,y,z, sx,sy,sz, rx,ry,rz); }
       function mountCol(tint, snowy){
         var oc = new THREE.Color();
         return function(x,y,z){ var t = y + 0.5, ang = Math.atan2(x,z), sl = 0.64 + 0.07*Math.sin(ang*4+tint) + 0.04*Math.sin(ang*9);
@@ -661,15 +679,15 @@
       var tints = [0xa7b4cc, 0xb4aec8, 0x9fb6c4, 0xb8b4c6];
       for(i=-72;i<=72;i+=11){
         var mh = rr(18,30), mw = rr(12,19);
-        S('flat', pick(mgeos), mountCol(pick(tints), true), i + rr(-3,3), mh*0.5 - 0.6, 108 + rr(0,12), mw, mh, mw*rr(0.8,1.1), 0, rr(0,PI*2), 0);
+        SM('flat', pick(mgeos), mountCol(pick(tints), true), i + rr(-3,3), mh*0.5 - 0.6, 108 + rr(0,12), mw, mh, mw*rr(0.8,1.1), 0, rr(0,PI*2), 0);
       }
       for(i=-70;i<=70;i+=9){
         var mh2 = rr(9,15), mw2 = rr(9,14);
-        S('flat', pick(mgeos), mountCol(pick(tints), mh2 > 11), i + rr(-3,3), mh2*0.5 - 0.5, 99 + rr(-2,3), mw2, mh2, mw2*rr(0.8,1.1), 0, rr(0,PI*2), 0);
+        SM('flat', pick(mgeos), mountCol(pick(tints), mh2 > 11), i + rr(-3,3), mh2*0.5 - 0.5, 99 + rr(-2,3), mw2, mh2, mw2*rr(0.8,1.1), 0, rr(0,PI*2), 0);
       }
       // 서쪽/동쪽 먼 산
-      for(i=0;i<5;i++){ var mh3 = rr(14,22), mw3 = rr(11,16); S('flat', pick(mgeos), mountCol(pick(tints), true), -78 - rr(0,8), mh3*0.5 - 0.6, 5 + i*22 + rr(-4,4), mw3, mh3, mw3, 0, rr(0,PI*2), 0); }
-      for(i=0;i<4;i++){ var mh4 = rr(10,16); S('flat', pick(mgeos), mountCol(pick(tints), true), 96 + rr(0,10), mh4*0.5 - 0.5, 8 + i*30 + rr(-4,4), 13, mh4, 13, 0, rr(0,PI*2), 0); }
+      for(i=0;i<5;i++){ var mh3 = rr(14,22), mw3 = rr(11,16); SM('flat', pick(mgeos), mountCol(pick(tints), true), -78 - rr(0,8), mh3*0.5 - 0.6, 5 + i*22 + rr(-4,4), mw3, mh3, mw3, 0, rr(0,PI*2), 0); }
+      for(i=0;i<4;i++){ var mh4 = rr(10,16); SM('flat', pick(mgeos), mountCol(pick(tints), true), 96 + rr(0,10), mh4*0.5 - 0.5, 8 + i*30 + rr(-4,4), 13, mh4, 13, 0, rr(0,PI*2), 0); }
       // 부드러운 언덕
       for(i=0;i<hills.length;i++){
         var H = hills[i], hs = H.h*1.15;
