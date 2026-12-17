@@ -29,6 +29,11 @@ var FAC={
  craft:{n:'🛠️ 만들기 체험',mk:function(){ return S('rounds','🛠️','만들기',{cfg:R('만들기 체험','🛠️',4,{w:.22,speed:.0022,btn:'🔨 쾅!',bg:'#e8d8b0'}),b:90,g:60}); }}
 };
 var DEF_ST={ shop:['craft','quiz'], restaurant:['eat','cards'], chicken:['eat','whack'], hall:['quiz','watch'], museum:['quiz','watch'], arcade:['whack','claw','darts'], bowling:['bowling','eat'], karaoke:['sing','eat'], cinema:['watch','eat'], library:['quiz','cards'], cafe:['eat','rest'], sauna:['rest','eat'], pcbang:['cards','eat'], workshop:['craft','quiz'], market:['eat','whack'], escape:['quiz','cards'], tea:['eat','rest'], archery:['darts','quiz'] };
+/* 시설 선택기: 분류 탭(가로 스크롤) + 한 번에 한 분류만 세로 스크롤 목록으로 보여 준다 (시설이 50개 가까이 늘어도 화면을 넘치지 않음) */
+function facPicker(mkBtn){ var GR=(T2.bld.edit&&T2.bld.edit.FACG)||['기본']; var DEF=GR[0]; var groups={}; Object.keys(FAC).forEach(function(k){ var g=FAC[k].g||DEF; (groups[g]=groups[g]||[]).push(k); }); var names=GR.filter(function(g){ return groups[g]; }); Object.keys(groups).forEach(function(g){ if(names.indexOf(g)<0) names.push(g); }); var cur=names[0];
+  var wrap=h('div','border:2px solid #f0e2c8;border-radius:12px;background:#fffaf0;margin:3px 0;overflow:hidden'), tabs=h('div','display:flex;gap:5px;overflow-x:auto;padding:6px;border-bottom:2px solid #f0e2c8;-webkit-overflow-scrolling:touch'), body=h('div','max-height:176px;overflow-y:auto;padding:6px;display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;-webkit-overflow-scrolling:touch'); wrap.appendChild(tabs); wrap.appendChild(body);
+  function draw(){ tabs.innerHTML=''; names.forEach(function(g){ var b=T2.btn(g+' '+groups[g].length,g===cur?'g':'k',function(){ cur=g; draw(); }); b.style.cssText+=';white-space:nowrap;flex:0 0 auto;min-height:44px'; tabs.appendChild(b); }); body.innerHTML=''; groups[cur].forEach(function(k){ var b=mkBtn(k); b.style.minHeight='44px'; body.appendChild(b); }); }
+  draw(); return wrap; }
 function stFor(theme,xf){ var out=(DEF_ST[theme]||['quiz']).map(function(k){ return FAC[k].mk(); }); (xf||[]).forEach(function(k){ if(FAC[k]) out.push(FAC[k].mk()); }); return out.slice(0,6); }
 /* ── 유틸 ── */
 function byId(id){ for(var i=0;i<DEFS.length;i++) if(DEFS[i].id===id) return DEFS[i]; return null; }
@@ -121,7 +126,7 @@ function manage(d){ T2.modal((d.e||'🏠')+' '+d.name,function(el,api){
    row(el,'넓히기 (폭 '+(d.hw*2).toFixed(1)+'m · 깊이 '+(d.hd*2).toFixed(1)+'m)',[T2.btn('폭 +1 (🔔600)','g',function(){ grow(.5,0); }),T2.btn('깊이 +1 (🔔700)','g',function(){ grow(0,.5); })]);
    /* 시설 */
    var n=d.st?d.st.length:0; row(el,'🧩 내부 시설 추가 ('+n+'/6)',[]);
-   var fw=h('div','display:flex;gap:5px;flex-wrap:wrap;margin:2px 0'); Object.keys(FAC).forEach(function(k){ fw.appendChild(T2.btn(FAC[k].n+' 🔔400','k',function(){ if((d.st?d.st.length:0)>=6){ toast('시설은 최대 6개예요'); return; } if(!pay(400)) return; var xf=xfOf(d).concat([k]); d.st=(d.st||[]).concat([FAC[k].mk()]); rec(d,{xf:xf}); startSite(d,'up',function(){ BL.room(d); }); again(); })); }); el.appendChild(fw);
+   el.appendChild(facPicker(function(k){ return T2.btn(FAC[k].n+' 🔔400','k',function(){ if((d.st?d.st.length:0)>=6){ toast('시설은 최대 6개예요'); return; } if(!pay(400)) return; var xf=xfOf(d).concat([k]); d.st=(d.st||[]).concat([FAC[k].mk()]); rec(d,{xf:xf}); startSite(d,'up',function(){ BL.room(d); }); again(); }); }));
    /* 변경 */
    el.appendChild(h('div','font-weight:900;margin:10px 0 2px','🎨 변경'));
    el.appendChild(h('div','font-size:12px;color:#8a7a64','벽 색 (🔔150)')); el.appendChild(sw(WALLS,d.wall,function(c){ if(!pay(150)) return; d.wall=c; rec(d,{wall:c}); startSite(d,'up',function(){ rebuild(d,false); }); again(); }));
@@ -189,7 +194,7 @@ function design(f,editD){ f=f||{name:'',e:'🏠',hw:2.6,hd:2.2,style:'modern',fl
    hd2('🏠 내부');
    chips('내부 종류 (기본 시설 포함)',Object.keys(TN).map(function(k){ return [k,TN[k]]; }),function(){ return f.theme; },function(v){ f.theme=v; });
    lab('내부 벽 색'); el.appendChild(sw(IWALLS,f.iw,function(c){ f.iw=c; })); lab('내부 바닥 색'); el.appendChild(sw(IFLOORS,f.ifc,function(c){ f.ifc=c; }));
-   lab('추가 시설 (+400, 최대 4개)'); var fw=h('div','display:flex;gap:4px;flex-wrap:wrap;margin:3px 0'); Object.keys(FAC).forEach(function(k){ var b=T2.btn(FAC[k].n,'k',function(){ var i=f.xf.indexOf(k); if(i>=0){ f.xf.splice(i,1); b.style.outline=''; } else { if(f.xf.length>=4){ toast('추가 시설은 최대 4개예요'); return; } f.xf.push(k); b.style.outline='3px solid #e8453f'; } upd(); }); if(f.xf.indexOf(k)>=0) b.style.outline='3px solid #e8453f'; fw.appendChild(b); }); el.appendChild(fw);
+   lab('추가 시설 (+400, 최대 4개)'); el.appendChild(facPicker(function(k){ var b=T2.btn(FAC[k].n,'k',function(){ var i=f.xf.indexOf(k); if(i>=0){ f.xf.splice(i,1); b.style.outline=''; } else { if(f.xf.length>=4){ toast('추가 시설은 최대 4개예요'); return; } f.xf.push(k); b.style.outline='3px solid #e8453f'; } upd(); }); if(f.xf.indexOf(k)>=0) b.style.outline='3px solid #e8453f'; return b; }));
    upd();
    if(editD){ el.appendChild(T2.btn('✅ 설계 적용 (공사 10초)','g',function(){ var nm=(f.name||'').trim(); if(!nm){ toast('이름을 입력해 주세요'); return; } var nhw=f.hw, nhd=f.hd, front=editD.z-editD.hd, nz=front+nhd; var hit=overlaps(editD,editD.x,nz,nhw,nhd); if(hit){ toast('옆 건물('+hit.name+')과 겹쳐서 이 크기로 바꿀 수 없어요'); return; } var c=Math.max(0,designCost(f)-designCost(fromD(editD))); if(!pay(c)) return; if(!editD._base) editD._base={hw:editD.hw,hd:editD.hd}; Object.assign(editD,{name:nm,e:f.e,hw:nhw,hd:nhd,z:nz,style:f.style,wall:f.wall,roof:f.roof,floors:f.floors,opt:f.opt,signbg:f.signbg,w:f.iw,f:f.ifc,theme:f.theme,dox:f.dox||0,door:null}); editD.sign=[f.e+' '+nm,f.sub||'내가 지은 건물',f.signbg]; editD.st=stFor(f.theme,f.xf); persistNew(editD,{xf:f.xf.slice()}); api.close(); startSite(editD,'up',function(){ rebuild(editD,true); }); }));
    } else { el.appendChild(T2.btn('📍 위치 정하러 가기','g',function(){ var nm=(f.name||'').trim(); if(!nm){ toast('이름을 입력해 주세요'); return; } f.name=nm; api.close(); place(f); })); }
