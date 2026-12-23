@@ -5,13 +5,16 @@
 (function(){
 'use strict';
 var T=window.THREE; if(!T||!window.G3) return; var PI=Math.PI, SG=window.SIGNALS={list:[],ready:false}, H={}, HC=48, clock=0, grp=null, LM=[];
-var CY=[[7,1.8,.9],[5.2,1.8,.9]], TOT=17.6;   // [초록,노랑,모두 빨강] × 두 방향
+var CY=[[10,1.8,.9],[8,1.8,.9]], TOT=23.4;   // [초록,노랑,모두 빨강] × 두 방향
 function phase(off,g){ var t=(clock+off*TOT/2)%TOT, a=CY[0], s=a[0]+a[1]+a[2]; if(g===1){ t-=s; if(t<0) return 'r'; a=CY[1]; } return t<a[0]?'g':t<a[0]+a[1]?'y':'r'; }
+/* 보행 신호: 팔 g 를 가로지르는 횡단보도 → [상태 'r'|'g'|'f'(깜박임), 남은 초] — 다른 방향 차들이 초록인 동안 건넌다 */
+SG.walk=function(off,g){ var t=(clock+off*TOT/2)%TOT, s0=CY[0][0]+CY[0][1]+CY[0][2], o=1-g, u=o?t-s0:t, len=CY[o][0]+1; if(u<.6||u>=len) return ['r',0]; return [u<3.6?'g':'f',len-u]; };
 function angd(a,b){ return Math.atan2(Math.sin(a-b),Math.cos(a-b)); }
 function near(x,z){ return H[Math.floor(x/HC)+','+Math.floor(z/HC)]; }
 /* 그 자리에서 방향 h 로 다가가는 교차로와 진입로 → [신호, 팔, 정지선까지 거리] */
 function facing(x,z,h){ var l=near(x,z); if(!l) return null; for(var i=0;i<l.length;i++){ var s=l[i], dx=s.x-x, dz=s.z-z, d=Math.hypot(dx,dz); if(d>s.R+26||d<s.R*.45) continue; var fw=(dx*Math.sin(h)+dz*Math.cos(h))/d; if(fw<.55) continue; for(var k=0;k<s.arms.length;k++){ var a=s.arms[k]; if(Math.abs(angd(a.h,h))>.75) continue; var lx=a.sx-x, lz=a.sz-z, gap=lx*Math.sin(a.h)+lz*Math.cos(a.h), sd=Math.abs(lx*Math.cos(a.h)-lz*Math.sin(a.h)); if(sd<a.w/2+1.5&&gap>-1.2) return [s,a,gap]; } } return null; }
-SG.limit=function(x,z,h,len){ var f=facing(x,z,h); if(!f) return Infinity; var p=phase(f[0].off,f[1].g), gap=f[2]-(len||1.35); if(p==='g'||(p==='y'&&gap<4)||gap<-1) return Infinity; return Math.max(0,gap<.5?0:Math.sqrt(2*2.6*gap)*.85); };
+SG.limit=function(x,z,h,len){ var pl=SG.ped?SG.ped(x,z,h,len||1.35):Infinity, f=facing(x,z,h); if(!f) return pl; return Math.min(pl,lim(f,len)); };
+function lim(f,len){ var p=phase(f[0].off,f[1].g), gap=f[2]-(len||1.35); if(p==='g'||(p==='y'&&gap<4)||gap<-1) return Infinity; return Math.max(0,gap<.5?0:Math.sqrt(2*2.6*gap)*.85); }
 SG.state=function(x,z,h){ var f=facing(x,z,h); return f?[phase(f[0].off,f[1].g),f[2]]:null; };
 
 function find(){ var R=(window.ROADS2||[]).concat(window.ROADS||[]).filter(function(r){ return r.w>=11&&r.pts&&r.pts.length>5; }), C=[], i, j, a, b;
@@ -36,16 +39,16 @@ function build(G){ var gy=window.GH||function(){ return 0; }, st=[], P=[], N=[],
       function put(gm,x,y,z,c,dst,rz2){ M.makeRotationZ(rz2||0); M.setPosition(x,y,z); M.premultiply(base4); geo(gm,M,c,dst||S); }
       var dir=(Math.cos(a.h+PI)*(-rx)+ -Math.sin(a.h+PI)*(-rz))>0?1:-1, reach=Math.min(6.5,ok[2]-a.w*.20), hy=3.55; put(new T.CylinderGeometry(.075,.11,hy+.35,10),0,(hy+.35)/2,0,GR); put(new T.CylinderGeometry(.16,.18,.22,10),0,.11,0,GR); put(new T.CylinderGeometry(.045,.06,reach,8),dir*reach/2,hy,0,GR,S,PI/2);
       [reach-.55,Math.max(.9,reach-3.4)].forEach(function(hx,hi){ if(hi&&reach<4.2) return; put(new T.BoxGeometry(1.16,.42,.16),dir*hx,hy,.12,BK); put(new T.BoxGeometry(1.24,.03,.30),dir*hx,hy+.22,.22,BK); ['r','y','g'].forEach(function(c,ci){ var lx=dir*hx+(-1+ci)*.36*1, k=s.off+'_'+a.g+'_'+c; var D=L[k]||(L[k]={p:[],n:[],c:[]}); put(new T.CylinderGeometry(.145,.145,.02,16).rotateX(PI/2),lx,hy,.215,null,D); }); });
-      /* 보행 신호등(기둥 옆) */ put(new T.BoxGeometry(.24,.46,.14),-dir*.02,1.75,.14,BK);
       s.arms._=1; });
     if(!s.poles) return false; s.arms.forEach(function(a){ /* 정지선 + 횡단보도 */ var fx=Math.sin(a.h), fz=Math.cos(a.h), rx=-fz, rz=fx; function quad(x0,x1,z0,z1){ var o=[[x0,z0],[x1,z0],[x1,z1],[x0,z0],[x1,z1],[x0,z1]].map(function(q){ var x=a.sx+rx*q[0]+fx*q[1], z=a.sz+rz*q[0]+fz*q[1]; return [x,(window.GH_NOLIFT||gy)(x,z)+.172,z]; }); o.forEach(function(v){ W.p.push(v[0],v[1],v[2]); W.n.push(0,1,0); }); } quad(.35,a.w/2-.35,-.22,.12); for(var u=-a.w/2+.7;u<a.w/2-.6;u+=.95) quad(u,u+.5,1.0,2.9); });
     for(var i=-1;i<2;i++) for(var j=-1;j<2;j++){ var K=(Math.floor(s.x/HC)+i)+','+(Math.floor(s.z/HC)+j); (H[K]||(H[K]=[])).push(s); } return true; });
-  grp=new T.Group(); grp.name='signals'; function bg(d){ var g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(d.p,3)); g.setAttribute('normal',new T.Float32BufferAttribute(d.n,3)); if(d.c.length) g.setAttribute('color',new T.Float32BufferAttribute(d.c,3)); return g; }
+  SG.off=off; grp=new T.Group(); grp.name='signals'; SG.grp=grp; function bg(d){ var g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(d.p,3)); g.setAttribute('normal',new T.Float32BufferAttribute(d.n,3)); if(d.c.length) g.setAttribute('color',new T.Float32BufferAttribute(d.c,3)); return g; }
   if(P.length){ var m=G.curveMat(new T.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.3})); var me=new T.Mesh(bg(S),m); me.castShadow=true; grp.add(me); }
-  if(W.p.length){ var wm=G.mat(0xeeeeee,{roughness:.8}); wm.polygonOffset=true; wm.polygonOffsetFactor=wm.polygonOffsetUnits=-19; wm.side=T.DoubleSide; grp.add(new T.Mesh(bg(W),wm)); }
+  if(W.p.length){ var wm=G.curveMat(new T.MeshStandardMaterial({color:0xeeeeee,roughness:.8})); wm._fw=1; wm.polygonOffset=true; wm.polygonOffsetFactor=wm.polygonOffsetUnits=-19; wm.side=T.DoubleSide; grp.add(new T.Mesh(bg(W),wm)); }
   var ON={r:0xff2a1e,y:0xffb81c,g:0x19e07a}, OF={r:0x3a0c0a,y:0x3a2a08,g:0x08301c}; Object.keys(L).forEach(function(k){ var q=k.split('_'), mm=G.curveMat(new T.MeshBasicMaterial({color:OF[q[2]]})); LM.push({m:mm,off:+q[0],g:+q[1],c:q[2],on:new T.Color(ON[q[2]]),of:new T.Color(OF[q[2]]),v:null}); grp.add(new T.Mesh(bg(L[k]),mm)); });
   G.scene.add(grp); SG.n=SG.list.length; SG.ready=true; }
 /* 앞차 간격: 같은 방향으로 앞에 있는 탈것·내 차까지의 거리로 최고 속도를 정한다 */
-SG.follow=function(v,V){ var sx=Math.sin(v.h), cz=Math.cos(v.h), best=99, bs=0, i; function see(x,z,h,sp){ var dx=x-v.x, dz=z-v.z; if(dx>9||dx<-9||dz>9||dz<-9) return; var f=dx*sx+dz*cz; if(f<.6||f>9) return; if(Math.abs(dx*cz-dz*sx)>.85) return; if(Math.cos(h-v.h)<.5) return; if(f<best){ best=f; bs=sp; } } for(i=0;i<V.length;i++){ var o=V[i]; if(o!==v&&!o.taken&&!o.parked&&o.mesh.g.visible) see(o.x,o.z,o.h,o.speed); } if(window.CAR&&CAR.driving) see(CAR.x,CAR.z,CAR.h,CAR.speed||0); if(best>9) return Infinity; var gap=best-(v.type==='car'?3.1:1.9); return Math.max(0,gap<.15?Math.min(bs*.8,.0):bs*.9+gap*1.1); };
+SG.follow=function(v,V){ return Math.min(fol(v,V),SG.ped?SG.ped(v.x,v.z,v.h,v.type==='car'?1.35:.8):Infinity); };
+function fol(v,V){ var sx=Math.sin(v.h), cz=Math.cos(v.h), best=99, bs=0, i; function see(x,z,h,sp){ var dx=x-v.x, dz=z-v.z; if(dx>9||dx<-9||dz>9||dz<-9) return; var f=dx*sx+dz*cz; if(f<.6||f>9) return; if(Math.abs(dx*cz-dz*sx)>.85) return; if(Math.cos(h-v.h)<.5) return; if(f<best){ best=f; bs=sp; } } for(i=0;i<V.length;i++){ var o=V[i]; if(o!==v&&!o.taken&&!o.parked&&o.mesh.g.visible) see(o.x,o.z,o.h,o.speed); } if(window.CAR&&CAR.driving) see(CAR.x,CAR.z,CAR.h,CAR.speed||0); if(best>9) return Infinity; var gap=best-(v.type==='car'?3.1:1.9); return Math.max(0,gap<.15?Math.min(bs*.8,.0):bs*.9+gap*1.1); }
 window.G3.register('signals',{build:function(){},update:function(dt,G){ G=G&&G.scene?G:window.G3; clock+=Math.min(dt||.016,.1); if(!SG.ready){ if(!window.ROADSMOOTH||!ROADSMOOTH.done||SG.bad) return; try{ build(G); }catch(e){ SG.bad=true; SG.limit=function(){ return Infinity; }; console.warn('[signals]',e); } return; } grp.visible=!G.state||G.state().MODE==='hub'; LM.forEach(function(l){ var p=phase(l.off,l.g)===l.c; if(p!==l.v){ l.v=p; l.m.color.copy(p?l.on:l.of); } }); }});
 })();
