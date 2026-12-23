@@ -197,15 +197,20 @@ function decorMesh(){
   // 부두 + 방파제 길 + 오동도 동백숲
   b.bx(0x9a7a50,22,.2,302.5,3.4,.2,12.2); for(var pz=297;pz<=308;pz+=1.6){ b.cy(0x5a4028,20.5,.0,pz,.1,1.6); b.cy(0x5a4028,23.5,.0,pz,.1,1.6); } b.cy(0xe8e8e8,22,.9,308.4,.08,1.8); gl.sp(0xffe08a,22,1.9,308.4,.14);
   b.bx(0xc0b8a8,36,.12,coastZ(36)+9.3,2.6,.24,ISL.z-ISL.r-coastZ(36)+.8); b.cy(0xd8c898,ISL.x,.1,ISL.z,ISL.r,.2); b.cy(0x7aaa5a,ISL.x,.16,ISL.z,ISL.r-.8,.2);
-  for(var ci=0;ci<20;ci++){ var an=rr(0,PI*2), rd=rr(2.6,6.2), qx=ISL.x+Math.cos(an)*rd, qz=ISL.z+Math.sin(an)*rd; if(Math.hypot(qx-ISL.x,qz-ISL.z)<2.5) continue; b.cy(0x6a4a30,qx,.5,qz,.1,1); b.sp(0x2a6a3a,qx,1.4,qz,.7,.6,.7); for(var f=0;f<6;f++) b.sp(0xe8203a,qx+rr(-.5,.5),1.5+rr(-.2,.5),qz+rr(-.5,.5),.12); COL.circle(qx,qz,.22); }
+  var tr0=[]; for(var ci=0;ci<20;ci++){ var an=rr(0,PI*2), rd=rr(2.6,6.2), qx, qz, fl=[], f; for(f=0;f<6;f++) fl.push([rr(-.5,.5),1.5+rr(-.2,.5),rr(-.5,.5)]);
+    /* 동백열차 선로(반지름 약 5.3)를 비우고 안쪽(2.7~3.5)·바깥 띠(6.5)에만, 서로 1.5m 이상 띄워 심는다. 방파제·정류장·포토스팟·낚시터·등대 문 앞은 비운다 */
+    if(rd>=4.4){ rd=6.5; } else rd=2.7+(rd-2.6)/1.8*.8;
+    qx=ISL.x+Math.cos(an)*rd; qz=ISL.z+Math.sin(an)*rd; if((Math.abs(qx-ISL.x)<2.4&&Math.abs(qz-ISL.z)>4)||(qx>ISL.x+4&&Math.abs(qz-ISL.z+.8)<3)||Math.abs(qx-ISL.x)<1.1||tr0.some(function(t){ return Math.hypot(t[0]-qx,t[1]-qz)<1.5; })) continue; tr0.push([qx,qz]);
+    b.cy(0x6a4a30,qx,.5,qz,.1,1); b.sp(0x2a6a3a,qx,1.4,qz,.7,.6,.7); fl.forEach(function(q){ b.sp(0xe8203a,qx+q[0],q[1],qz+q[2],.12); }); COL.circle(qx,qz,.22); } window.__ODO_TREES=tr0.length;
   // 돌산대교(바다 위 장식): 상판 + 주탑 2개 + 케이블
   var bxx=59, zA=252, zB=336; b.bx(0xd8d8dc,bxx,3.4,(zA+zB)/2,3,.3,zB-zA); [282,318].forEach(function(tz2){ b.bx(0xc83a3a,bxx-1.3,6.5,tz2,.5,7.2,.5); b.bx(0xc83a3a,bxx+1.3,6.5,tz2,.5,7.2,.5); b.bx(0xc83a3a,bxx,9.6,tz2,3.1,.45,.5);
     for(var cc=-1;cc<=1;cc+=2) for(var d=1;d<=5;d++){ [bxx-1.3,bxx+1.3].forEach(function(px){ b.line(0xe8d8d0,px,9.4,tz2,px,3.5,tz2+cc*d*6,.05); }); } });
   for(var pz2=zA+4;pz2<zB;pz2+=12){ b.cy(0xb8b8c0,bxx,1.4,pz2,.4,2.8); gl.sp(0xffd890,bxx-1.5,3.9,pz2,.12); gl.sp(0xffd890,bxx+1.5,3.9,pz2,.12); }
   // 케이블카: 승강장 → 바다 위 철탑 → 오동도 쪽
-  [0,.4].forEach(function(o){ b.line(0x555560,44.2,5.4,270+o,40,10.2,292+o,.07); b.line(0x555560,40,10.2,292+o,33.4,5.4,316.4+o,.07); }); b.bx(0x8a8a92,40,5,292.2,.5,10,.5); b.cy(0xc8c8d0,40,10.3,292.2,.2,.4);
+  [0,.4].forEach(function(o){ b.line(0x555560,44.2,5.4,270+o,40,10.2,292+o,.07); b.line(0x555560,40,10.2,292+o,33.4,5.4,313.4+o,.07); }); b.bx(0x8a8a92,40,5,292.2,.5,10,.5); b.cy(0xc8c8d0,40,10.3,292.2,.2,.4);
   // 오동도 쪽 승강장(반대편)
-  b.bx(0xf0f0f4,33,1.6,317.6,2.6,3.2,2.2); b.bx(0xd03a3a,33,3.3,317.6,3,.28,2.6); b.bx(0xffd0d0,33,2.4,316.3,2.2,.5,.1);
+  /* 동백열차 선로(중심 36,322 반지름 5.3)를 막지 않게 방파제 옆으로. 받침대와 충돌 상자 포함 */
+  b.bx(0xc0b8a8,33,.2,314.6,3.5,.5,3); b.bx(0xf0f0f4,33,1.6,314.6,2.6,3.2,2.2); b.bx(0xd03a3a,33,3.3,314.6,3,.28,2.6); b.bx(0xffd0d0,33,2.4,313.3,2.2,.5,.1); COL.box(33,314.6,1.3,1.1);
   // 어선·부표(고정)
   b.mesh=Bld.prototype.mesh; return [b.mesh(MV),gl.mesh(MG)];
 }
@@ -335,8 +340,8 @@ BOAT.drive=function(dt,joy,P,M3,D3){
 };
 
 /* ═════════════ 🚠 해상케이블카: 탑승하면 반대편 승강장까지 실제로 타고 이동 ═════════════ */
-var CABLE=window.CABLE={riding:false,u:0,dir:1,t:0,A:{x:44.2,z:270,y:5.0},B:{x:33.4,z:316.4,y:5.0},T:{x:40,z:292.2,y:10.2},
-  stops:[{x:46.4,z:270.6,r:2.4,to:1,label:'🚠 케이블카 타기 (오동도 쪽으로)'},{x:33.4,z:314.6,r:2.4,to:0,label:'🚠 케이블카 타기 (돌산 쪽으로)'}]};
+var CABLE=window.CABLE={riding:false,u:0,dir:1,t:0,A:{x:44.2,z:270,y:5.0},B:{x:33.4,z:313.4,y:5.0},T:{x:40,z:292.2,y:10.2},
+  stops:[{x:46.4,z:270.6,r:2.4,to:1,label:'🚠 케이블카 타기 (오동도 쪽으로)'},{x:33,z:316.7,r:1.6,to:0,label:'🚠 케이블카 타기 (돌산 쪽으로)'}]};
 function cabPos(u){ var A=CABLE.A,B=CABLE.B; return [A.x+(B.x-A.x)*u, A.y+(B.y-A.y)*u+Math.sin(PI*u)*4.6-0.9, A.z+(B.z-A.z)*u]; }
 function cabSeats(P,M3,D3){ var cp=cabPos(CABLE.u), by=cp[1]-.58, sx=Math.sin(ext.cab.rotation.y), cx=Math.cos(ext.cab.rotation.y);
   P.seat={x:cp[0]+.3*cx,y:by,z:cp[2]-.3*sx}; M3.seat={x:cp[0]-.3*cx,y:by,z:cp[2]+.3*sx}; D3.seat={x:cp[0],y:by+.05,z:cp[2]}; P.px=cp[0]; P.pz=cp[2]; M3.px=cp[0]-.3*cx; M3.pz=cp[2]+.3*sx; D3.px=cp[0]; D3.pz=cp[2]; }
