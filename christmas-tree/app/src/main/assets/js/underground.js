@@ -27,7 +27,7 @@ window.UG_ENTRANCES=DEF;
 function free(x,z,r){ var q=COL.resolve(x,z,r); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.05) return false; if(COL.inWater(x,z)) return false;
   var h=GHf(x,z); for(var a=0;a<8;a++){ var px=x+Math.cos(a*PI/4)*r, pz=z+Math.sin(a*PI/4)*r; if(COL.inWater(px,pz)) return false; if(Math.abs(GHf(px,pz)-h)>0.9) return false; }
   var T0=G3.state().TOWN; if(x<T0.minX+6||x>T0.maxX-6||z<T0.minZ+6||z>T0.maxZ-6) return false; if(window.LAYOUT&&LAYOUT.near(x,z+1,2.4,1.6)) return false; return true; }
-function findSpot(ax,az){ for(var rad=0;rad<=110;rad+=2.5) for(var k=0;k<(rad?16:1);k++){ var an=k/16*PI*2+rad*0.3, x=ax+Math.cos(an)*rad, z=az+Math.sin(an)*rad; if(free(x,z,4.2)) return [x,z]; } return null; }
+function findSpot(ax,az){ for(var rad=0;rad<=110;rad+=2.5) for(var k=0;k<(rad?16:1);k++){ var an=k/16*PI*2+rad*0.3, x=ax+Math.cos(an)*rad, z=az+Math.sin(an)*rad; if(free(x,z,4.2)&&!(Math.abs(x+60)<9&&z>232&&z<306)) return [x,z]; } return null; }
 function findCoast(){ // 바다(물) 가장자리 중 땅이 넓은 곳
   var best=null; for(var z=6;z<=120&&!best;z+=6) for(var x=10;x<=66;x+=1){ if(!COL.inWater(x+2.5,z)&&!COL.inWater(x+4,z)) continue; if(COL.inWater(x,z)) break; if(free(x-3,z,4.2)){ best=[x-3,z]; break; } }
   return best; }

@@ -15,7 +15,7 @@
     // 남쪽 낮은 언덕
     [-50,-8,12,6,3.2],[50,-6,12,6,3],
     // 다양한 지형: 사막 사구 · 붉은 메사(고원) · 화산 · 계단식 논밭   [x,z,rx,rz,h,종류]  종류 2=사구 1=메사 4=화산 3=계단밭
-    [-56,28,12,22,4.2,2],[-52,64,10,14,3.6,2],[-56,84,11,13,5.5,1],[-62,108,7,9,7.5,4],[-12,296,11,11,5.4,3],[-40,330,10,8,4.8,1]
+    [-56,28,12,22,4.2,2],[-52,64,10,14,3.6,2],[-56,84,11,13,5.5,1],[-62,108,7,9,7.5,4],[-12,296,11,11,2.4],[-40,330,10,8,1.6,1]
   ];
   // 호수 [x,z,r] — 산 위 작은 연못(동탄 호수공원·여수 바다는 각 지역 모듈이 만든다)
   var LK=[[-6,236,8],[-30,168,8]];
@@ -94,7 +94,7 @@
       function lateDeco(){
         var sd=4242; function RR(){ sd=(sd*1664525+1013904223)>>>0; return sd/4294967296; }
         var trees=[], flw=[], rks=[], flags=[], i, j;
-        function free(x,z,m){ if(COL.inWater(x,z)) return false; var RS=window.WORLD_RESERVE||[]; for(var q=0;q<RS.length;q++){ var r=RS[q], dx=x-r[0], dz=z-r[1]; if(dx*dx+dz*dz<r[2]*r[2]) return false; }
+        function free(x,z,m){ if(COL.inWater(x,z)) return false; if(Math.abs(x+60)<5.5+m&&z>240&&z<298) return false; /* 공항 활주로 */ var RS=window.WORLD_RESERVE||[]; for(var q=0;q<RS.length;q++){ var r=RS[q], dx=x-r[0], dz=z-r[1]; if(dx*dx+dz*dz<r[2]*r[2]) return false; }
           var RD=window.ROADS2||[]; for(var a=0;a<RD.length;a++){ var rd=RD[a]; if(!rd.pts) continue; var hw=(rd.w||6)/2+m; for(var k=0;k<rd.pts.length;k++){ var p=rd.pts[k], ex=p[0]-x, ez=p[1]-z; if(ex*ex+ez*ez<hw*hw) return false; } }
           var DR=COL.doors(); for(a=0;a<DR.length;a++){ if(DR[a].dead) continue; if(Math.hypot(DR[a].x-x,DR[a].z-z)<6+m) return false; }
           var BR=window.BLD_REG||[]; for(a=0;a<BR.length;a++){ if(isFinite(BR[a].x)&&dRect(x,z,BR[a])<m+2) return false; }
@@ -118,7 +118,7 @@
         if(!lateDone&&(window.__loadDone||fr>900)&&window.ROADS2&&COL.doors().length){ lateDone=true; try{ lateLakes(); lateDeco(); }catch(e){ console.warn('[worldext] late',e); } } };
       // ── 숲(인스턴스) ──
       var trees=[], tries=0;
-      function okTree(x,z){
+      function okTree(x,z){ if(Math.abs(x+60)<8.5&&z>240&&z<298) return false;
         if(inLake(x,z,2.5)) return false;
         for(var ei=0;ei<ext.length;ei++){ var EH=ext[ei]; if(EH.t){ var ex=(x-EH.x)/EH.rx, ez=(z-EH.z)/EH.rz; if(ex*ex+ez*ez<1.25) return false; } }
         if(Math.abs(x)<34 && z>-9 && z<172) return false;          // 기존 마을 구역은 그대로

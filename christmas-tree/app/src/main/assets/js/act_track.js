@@ -54,7 +54,7 @@ ACT.define({id:'monorail',emoji:'🚝',name:'스카이 모노레일',kind:'track
       for(var Ls=0;Ls<3&&!found;Ls++){ var Lt=[260,200,150][Ls]; for(var k=0;k<24&&!found;k++){ var a=k/24*PI*2+ai, B=AC.findLand(A.x+Math.sin(a)*Lt,A.z+Math.cos(a)*Lt,{R:4,maxR:12,step:3,minB:[16,9]}); if(!B) continue; var L=Math.hypot(B.x-A.x,B.z-A.z); if(L<Lt*0.75) continue;
           var mx=AC.maxTopAlong(A.x,A.z,B.x,B.z,2.6), y=Math.max(Math.max(A.gh,B.gh)+8,mx+4.5); if(y-Math.max(A.gh,B.gh)>34) continue; var rc=AC.routeClear([[A.x,y,A.z],[B.x,y,B.z]],{mode:'clearance',r:2.6,hb:2.5,step:2}); if(rc.bad===0) found={A:A,B:B,L:L,y:y}; } } }
     if(!found) return; MR.A=found.A; MR.B=found.B; MR.L=found.L; MR.y=found.y; AC.addSite(MR.A.x,MR.A.z,6); AC.addSite(MR.B.x,MR.B.z,6); MR.root=ACT.root('mono'); var R=MR.root, tx=(MR.B.x-MR.A.x)/MR.L, tz=(MR.B.z-MR.A.z)/MR.L, hd=Math.atan2(tx,tz);
-    var beam=bx(R,0xd8dde6,(MR.A.x+MR.B.x)/2,MR.y-0.3,(MR.A.z+MR.B.z)/2,0.9,0.6,MR.L); beam.rotation.y=hd; bx(R,0x4a8ac8,(MR.A.x+MR.B.x)/2,MR.y-0.02,(MR.A.z+MR.B.z)/2,1.1,0.06,MR.L).rotation.y=hd;
+    var beam=bx(R,0xd8dde6,(MR.A.x+MR.B.x)/2,MR.y-0.3,(MR.A.z+MR.B.z)/2,0.9,0.6,MR.L); beam.rotation.y=hd; bx(R,0x3f7fd0,(MR.A.x+MR.B.x)/2,MR.y-0.02,(MR.A.z+MR.B.z)/2,1.1,0.06,MR.L).rotation.y=hd;
     var np=Math.floor(MR.L/24), placed=0; for(var i=0;i<=np;i++){ var s=i*MR.L/np; for(var sh=0;sh<=6;sh+=3){ var done=false; [sh,-sh].forEach(function(o){ if(done) return; var px=MR.A.x+tx*(s+o), pz=MR.A.z+tz*(s+o); if(AC.groundOK(px,pz,0.7)&&AC.roadDist(px,pz)>2.2&&AC.footDist(px,pz)>1.5){ var g=GHf(px,pz); cy(R,0xb8c0cc,px,(g+MR.y-0.6)/2,pz,0.28,0.4,MR.y-0.6-g,8); COL.circle(px,pz,0.5); done=true; placed++; } }); if(done) break; } }
     MR.pylons=placed; [MR.A,MR.B].forEach(function(s,i){ var y=MR.y; bx(R,0xeef2f8,s.x,y-0.9,s.z,3.2,0.3,5.2); cy(R,0xb8c0cc,s.x+1.3,(s.gh+y)/2,s.z+2.0,0.2,0.2,y-s.gh,6); cy(R,0xb8c0cc,s.x-1.3,(s.gh+y)/2,s.z-2.0,0.2,0.2,y-s.gh,6); COL.circle(s.x+1.3,s.z+2.0,0.35); COL.circle(s.x-1.3,s.z-2.0,0.35); ACT.marker(R,s.x+3.2,s.z,0x4a8ac8,'🚝 모노레일\n'+(i?'B역':'A역'),s.gh); });
     var car=new T.Group(); [0,2.3].forEach(function(z0){ bx(car,0xf2f6fc,0,0.55,z0,1.3,0.9,2.1); bx(car,0x4a8ac8,0,0.2,z0,1.34,0.18,2.14); bx(car,0xcfe8ff,0,0.7,z0,1.34,0.4,1.7); }); bx(car,0xe8453f,0,0.55,-1.0,0.8,0.5,0.1); car.position.set(MR.A.x,MR.A.gh,MR.A.z); R.add(car); MR.car=car;
@@ -78,9 +78,11 @@ function endMono(){ if(MR.done) return; MR.done=true; var q=MR.from?MR.A:MR.B, d
 /* ═══════════════ 🎡 대관람차 — 정상에서 마을을 내려다보기 ═══════════════ */
 var FW={site:null,root:null,wheel:null,gons:[],ang:0,riding:false,t:0,turns:0,top:false,done:false,N:8,R:10,H:11.5,rot:0.12,S:{x:0,z:0},seen:{}};
 function fwGon(i){ var a=FW.ang+i/FW.N*PI*2; return {x:FW.site.x,y:FW.H+Math.cos(a)*FW.R,z:FW.site.z+Math.sin(a)*FW.R,a:a}; }
+/* 모노레일 선로까지 거리(예전에는 선로가 관람차 바퀴 한가운데를 뚫고 지나갔다) */
+function monoDist(x,z){ if(!MR.A) return 1e9; var dx=MR.B.x-MR.A.x, dz=MR.B.z-MR.A.z, u=clamp(((x-MR.A.x)*dx+(z-MR.A.z)*dz)/(dx*dx+dz*dz),0,1); return Math.hypot(x-MR.A.x-dx*u,z-MR.A.z-dz*u); }
 ACT.define({id:'ferris',emoji:'🎡',name:'대관람차',kind:'track',btn:'⏩ 빨리 내려가기',stamp:['ax_ferris','🎡','정상의 소원','대관람차 정상에서 마을 전망'],
   init:function(G){ var anchors=[[0,80],[-70,30],[80,40],[-40,150],[110,130]], s=null;
-    for(var ai=0;ai<anchors.length&&!s;ai++){ s=AC.findLand(anchors[ai][0],anchors[ai][1],{R:6,maxR:140,step:4,minB:[25,16],minRoad:6,pass:function(x,z){ return AC.top(x,z,13)<8&&AC.groundOK(x,z-FW.R,1)&&AC.groundOK(x,z+FW.R,1); }}); }
+    for(var ai=0;ai<anchors.length&&!s;ai++){ s=AC.findLand(anchors[ai][0],anchors[ai][1],{R:6,maxR:140,step:4,minB:[25,16],minRoad:6,pass:function(x,z){ return monoDist(x,z)>19&&AC.top(x,z,13)<8&&AC.groundOK(x,z-FW.R,1)&&AC.groundOK(x,z+FW.R,1); }}); }
     if(!s) return; FW.site=s; AC.addSite(s.x,s.z,14); FW.root=ACT.root('ferris'); var R=FW.root, gh=s.gh;
     [-1.6,1.6].forEach(function(dx){ [[-1,0],[1,0]].forEach(function(q){ }); var l1=cy(R,0xe8edf5,s.x+dx,gh+FW.H/2,s.z-5.5,0.22,0.3,FW.H+1,6); l1.rotation.x=0.38; var l2=cy(R,0xe8edf5,s.x+dx,gh+FW.H/2,s.z+5.5,0.22,0.3,FW.H+1,6); l2.rotation.x=-0.38; });
     cy(R,0xb8c0cc,s.x,gh+FW.H,s.z,0.35,0.35,4.2,8).rotation.z=PI/2; COL.circle(s.x,s.z-5.5,1.0); COL.circle(s.x,s.z+5.5,1.0);

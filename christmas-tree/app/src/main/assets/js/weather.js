@@ -34,7 +34,7 @@ G3.register('weather',{
     var rp=new Float32Array(N_R*6); rainMesh=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xcfe4ff,transparent:true,opacity:0.55,fog:false})); rainMesh.geometry.setAttribute('position',new T.BufferAttribute(rp,3)); rainMesh.frustumCulled=false; rainMesh.visible=false; g.add(rainMesh);
     rainMesh.userData.p=[]; for(var i=0;i<N_R;i++) rainMesh.userData.p.push([boxRand(30),Math.random()*16,boxRand(30)]);
     // 눈: 점
-    var sp=new Float32Array(N_S*3); snowMesh=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({color:0xffffff,size:0.14,transparent:true,opacity:0.92,fog:false,depthWrite:false})); snowMesh.geometry.setAttribute('position',new T.BufferAttribute(sp,3)); snowMesh.frustumCulled=false; snowMesh.visible=false; g.add(snowMesh);
+    var sp=new Float32Array(N_S*3); snowMesh=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({map:G3.dot(),color:0xffffff,size:0.14,transparent:true,opacity:0.92,fog:false,depthWrite:false})); snowMesh.geometry.setAttribute('position',new T.BufferAttribute(sp,3)); snowMesh.frustumCulled=false; snowMesh.visible=false; g.add(snowMesh);
     snowMesh.userData.p=[]; for(i=0;i<N_S;i++) snowMesh.userData.p.push([boxRand(30),Math.random()*14,boxRand(30),Math.random()*6]);
     // 빗방울 파문
     ripple=new T.InstancedMesh(new T.RingGeometry(0.12,0.17,10).rotateX(-PI/2),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.5,fog:false,depthWrite:false}),60); ripple.frustumCulled=false; ripple.visible=false; ripple.userData.t=[]; for(i=0;i<60;i++) ripple.userData.t.push({x:0,z:0,a:Math.random()*0.5}); g.add(ripple);

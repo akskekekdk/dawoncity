@@ -97,7 +97,10 @@
       // ── 충돌 등록 헬퍼 (COL, js/collide.js) ──
       var COLL = window.COL;
       function cin(x,z){ return x > -62 && x < 46 && z > -22 && z < 100; }
-      function cCirc(x,z,r){ if(COLL && cin(x,z)) COLL.circle(x,z,r); }
+      /* 서쪽·남쪽 외곽도로(roads.js 와 같은 좌표; roads.js 는 나중에 로드됨) */
+      var RDS = [[-38,-10,-38,150,1.8],[-38,-12,30,-12,1.8],[-38,150,-36,172,1.8],[-36,172,-34,175,1.8]];
+      function onRd(x,z,m){ for(var q=0;q<RDS.length;q++){ var A=RDS[q], dx=A[2]-A[0], dz=A[3]-A[1], u=Math.max(0,Math.min(1,((x-A[0])*dx+(z-A[1])*dz)/(dx*dx+dz*dz))); if(Math.hypot(x-A[0]-dx*u, z-A[1]-dz*u) < A[4]+m) return true; } return false; }
+      function cCirc(x,z,r){ if(r<1 && onRd(x,z,r)) return; if(COLL && cin(x,z)) COLL.circle(x,z,r); }
       function cBox(x,z,hw,hd){ if(COLL && cin(x,z)) COLL.box(x,z,hw,hd); }
       function cSeg(x1,z1,x2,z2,t){ if(COLL && cin(x1,z1)) COLL.fence(x1,z1,x2,z2,t); }
       var TH = {};
@@ -130,7 +133,9 @@
         _e.set(rx||0, ry||0, rz||0, 'YXZ'); _q.setFromEuler(_e);
         _m.compose(_p.set(x,y,z), _q, _s.set(sx,sy,sz));
         if(FR) _m.premultiply(FR);
-        var el = _m.elements, b = chunkB(el[12], el[14]);
+        var el = _m.elements;
+        if(onRd(el[12],el[14],0.15) && el[13]<3.4 && !(key==='decal'&&geo!==U.disc)){ if(key==='decal' ? Math.max(sx,sz)<4 : Math.max(sx,sz)<2.2) return; }   // 외곽도로 차도 위에는 덤불·돌·눈 얼룩을 놓지 않는다(난수 순서는 그대로)
+        var b = chunkB(el[12], el[14]);
         addGeo(b, key, geo, _m, col, (key==='solid'||key==='flat') ? 0.12 : 0);
       }
       function frame(x, z, yaw){
@@ -219,9 +224,9 @@
       for(i=-64;i<=60;i+=13){ var hx = i + rr(-3,3); if(Math.abs(hx) < 6) hx += 9; addHill(hx, 87 + rr(0,7), rr(10,16), rr(8,12), rr(4,8.5)); }
       // 서쪽 바깥 언덕
       var wz = [-6, 8, 22, 36, 50, 64, 78];
-      for(i=0;i<wz.length;i++) addHill(-44 + rr(-3,3), wz[i], rr(8,11), rr(9,12), rr(3,5.5));
+      for(i=0;i<wz.length;i++) addHill(-51.5 + rr(-2,2), wz[i], rr(8,11), rr(9,12), rr(3,5.5));
       // 서쪽/남쪽 먼 언덕
-      addHill(-58, 30, 14, 16, 8); addHill(-60, 66, 14, 14, 9); addHill(-30, -16, 12, 7, 3.2); addHill(6, -20, 14, 7, 3); addHill(32, -17, 12, 7, 3.2);
+      addHill(-58, 30, 14, 16, 8); addHill(-60, 66, 14, 14, 9); addHill(-30, -21, 12, 7, 2.6); addHill(6, -20, 14, 7, 3); addHill(32, -17, 12, 7, 3.2);
 
       // ═════════════ 지면 패치(잔디 3색) ═════════════
       var greens = [0x92c07e, 0x86b974, 0xa6d08f, 0x9ec98a];
@@ -241,7 +246,7 @@
       }
 
       // ═════════════ 모델 함수 ═════════════
-      function trunk(x,z,y0,h,r,col){ cCirc(x,z,Math.min(0.3,Math.max(0.18,r*2.6))); S('solid', U.cyl6, col||J(0x8a6a44,0.05), x, y0+h/2, z, r, h, r); }
+      function trunk(x,z,y0,h,r,col){ if(!FR) (window.TREE_SPOTS=window.TREE_SPOTS||[]).push([x,z]); cCirc(x,z,Math.min(0.3,Math.max(0.18,r*2.6))); S('solid', U.cyl6, col||J(0x8a6a44,0.05), x, y0+h/2, z, r, h, r); }
       function blob(x,y,z,rx,ry,rz,col){ S('solid', U.sph, col, x, y, z, rx, ry, rz, rr(0,0.3), rr(0,PI), 0); }
 
       function treeFir(x,z,s,snowy,y0){
@@ -590,7 +595,7 @@
       var buoys = [[xs(0)+12,0],[xs(60)+14,60],[xs(30)+18,30],[xs(80)+10,80]];
       for(i=0;i<buoys.length;i++){ S('solid', U.sph, J(0xd98b7a,0.02), buoys[i][0], 0.12, buoys[i][1], 0.2, 0.22, 0.2); S('solid', U.cone, J(0xf3e7d6,0.02), buoys[i][0], 0.34, buoys[i][1], 0.1, 0.22, 0.1); }
       // 먼 섬
-      addHill(88, 22, 10, 7, 4); addHill(96, 64, 12, 8, 5); addHill(80, 110, 14, 9, 6);
+      addHill(88, 22, 10, 7, 4); addHill(96, 64, 12, 8, 5); addHill(80, 110, 14, 9, 2);
       for(i=0;i<3;i++){ var hh0 = hills[hills.length-1-i]; for(j=0;j<3;j++){ var a = rr(0,PI*2), d = rr(0,0.7);
         treeRound(hh0.x+Math.cos(a)*d*hh0.rx*0.7, hh0.z+Math.sin(a)*d*hh0.rz*0.7, rr(1.4,2.0), 0x8bbf86, gh(hh0.x+Math.cos(a)*d*hh0.rx*0.7, hh0.z+Math.sin(a)*d*hh0.rz*0.7)-0.05); } }
 
@@ -669,7 +674,7 @@
       var mgeos = [mountGeo(1), mountGeo(23), mountGeo(57)];
       // 예전에 '마을 바깥 배경'이던 먼 산이 지금은 지도 한가운데라서, 동탄호수공원·도로를 덮는 것은 세우지 않는다(난수 순서는 그대로)
       function mtClear(x,z,r){ if(x+r*0.92 > 35 && x-r*0.92 < 71 && z+r*0.92 > 84 && z-r*0.92 < 174) return false;
-        var RS = window.ROADS||[]; for(var q=0;q<RS.length;q++){ var P = RS[q].pts, hw = (RS[q].w||4)/2+1.2; for(var w=0;w+1<P.length;w++){ var ax=P[w][0], az=P[w][1], dx=P[w+1][0]-ax, dz=P[w+1][1]-az, u=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))); if(Math.hypot(x-ax-dx*u, z-az-dz*u) < r*0.9+hw) return false; } }
+        var RS = (window.ROADS||[]).concat([{w:3.6,pts:[[-38,-10],[-38,150],[-34,175]]},{w:3.2,pts:[[-46,118],[-40,150]]}]); /* 옛 도로 목록이 아직 없을 때도 서쪽 외곽도로는 비운다 */ for(var q=0;q<RS.length;q++){ var P = RS[q].pts, hw = (RS[q].w||4)/2+1.2; for(var w=0;w+1<P.length;w++){ var ax=P[w][0], az=P[w][1], dx=P[w+1][0]-ax, dz=P[w+1][1]-az, u=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))); if(Math.hypot(x-ax-dx*u, z-az-dz*u) < r*0.9+hw) return false; } }
         return true; }
       function SM(key, geo, col, x,y,z, sx,sy,sz, rx,ry,rz){ if(!mtClear(x,z,Math.max(sx,sz))) return; addCone(geo, x,y,z, sx,sy,sz, ry||0); return S(key, geo, col, x,y,z, sx,sy,sz, rx,ry,rz); }
       function mountCol(tint, snowy){

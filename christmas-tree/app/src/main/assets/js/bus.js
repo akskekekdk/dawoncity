@@ -144,11 +144,13 @@ function mkStopMesh(st,name,line){
 /* ───────── 초기화(노선을 프레임마다 하나씩) ───────── */
 var queue=[], root=null, stopHash={};
 function nearestBldName(x,z){ var L=window.BLD_REG||[], best=null, bd=1e9; for(var i=0;i<L.length;i++){ var b=L[i]; if(!b.name||b.x==null) continue; var d=Math.hypot(b.x-x,b.z-z); if(d<bd){ bd=d; best=b; } } return best?best.name:'정류장'; }
+/* 정류장 쉼터가 (교차하는 다른 길까지 포함해) 어떤 차도 위에도 서지 않게 확인 */
+function offRoad(x,z,m){ var R=window.ROADS2||[]; for(var i=0;i<R.length;i++){ var p=R[i].pts; if(!p) continue; var hw=(R[i].w||4)/2+m; for(var k=0;k+1<p.length;k++){ var ax=p[k][0], az=p[k][1], dx=p[k+1][0]-ax, dz=p[k+1][1]-az, u=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))), ex=x-ax-dx*u, ez=z-az-dz*u; if(ex*ex+ez*ez<hw*hw) return false; } } return true; }
 function makeLine(def,idx){ var ln=buildLine(def,idx); if(!ln) return; BUS.lines.push(ln);
   var o={x:0,z:0,h:0}, used={};
-  ln.stopS.forEach(function(s,k){ var A=ln.seq[k], rt=A.rt, lane=rt.nl?rt.med+1.45:1.0, curb=rt.nl?(rt.med+rt.nl*2.9+1.1):(rt.w/2+0.9), off=curb-lane, sx=0, sz=0, okp=false, ds, DSL=[-1.5,-3.5,-6,2.5,-9];
+  ln.stopS.forEach(function(s,k){ var A=ln.seq[k], rt=A.rt, lane=rt.nl?rt.med+1.45:1.0, curb=rt.nl?(rt.med+rt.nl*2.9+1.1):(rt.w/2+0.9), off=curb-lane, sx=0, sz=0, okp=false, ds, DSL=[-1.5,-3.5,-6,2.5,-9,5,-12,8,-16];
     for(var di=0;di<DSL.length*3&&!okp;di++){ ds=DSL[di%DSL.length]; var of2=off+Math.floor(di/DSL.length)*1.6; atLine(ln,s+ds,o); var rx=-Math.cos(o.h), rz=Math.sin(o.h); sx=o.x+rx*of2; sz=o.z+rz*of2;
-      var R=TR.nearestRoad(sx,sz,null,12); var q=COL.resolve(sx,sz,0.3); if(R&&R.d>=curb-1.2&&!COL.inWater(sx,sz)&&Math.abs(q[0]-sx)+Math.abs(q[1]-sz)<0.05) okp=true; }
+      var R=TR.nearestRoad(sx,sz,null,12); var q=COL.resolve(sx,sz,0.3); if(R&&R.d>=curb-1.2&&!COL.inWater(sx,sz)&&Math.abs(q[0]-sx)+Math.abs(q[1]-sz)<0.05&&offRoad(sx,sz,0.55)) okp=true; }
     if(!okp){ atLine(ln,s-1.5,o); sx=o.x+(-Math.cos(o.h))*off; sz=o.z+Math.sin(o.h)*off; }
     var key=Math.round(sx/6)+','+Math.round(sz/6);
     var nm=nearestBldName(sx,sz), st={line:ln,idx:k,s:s+(ds||0),x:sx,z:sz,bx:o.x,bz:o.z,h:o.h,name:nm,lines:[ln]};

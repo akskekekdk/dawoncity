@@ -20,8 +20,7 @@
       var T=G3.THREE, g=new T.Group(); g.name='roads'; G3.scene.add(g);
       var asphalt=G3.mat(0x5d6068,{roughness:0.95}), lineM=G3.mat(0xf4e27a,{roughness:0.8}), edgeM=G3.mat(0xe8e8e8,{roughness:0.8});
       function blocked(x,z){
-        if(window.COL){ var q=COL.resolve(x,z,1.0); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.05) return true; }
-        return false;
+        return !!(window.COL&&COL.inWater&&COL.inWater(x,z));   // 물 위만 비운다(예전에는 덤불 하나에도 길이 끊겼다)
       }
       function ribbon(pts,off,hw,y,m){   // pts: [[x,z,ok]], 중심선에서 off 만큼 옆, 폭 hw
         var pos=[], idx=[], n=pts.length;

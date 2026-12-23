@@ -34,14 +34,14 @@ var K={
  paraglide:{kit:'para',seat:.75,hz:.34,hzp:.26,ctl:'chase',turn:.9,lean:.45,air:1},
  hangglide:{kit:'hang',seat:.35,hz:.36,hzp:.28,ctl:'chase',turn:1.05,lean:.5,air:1},
  zipline:{kit:'zip',seat:.7,hz:.3,hzp:.22,ctl:'slide',air:1},
- monorail:{kit:'window',seat:.85,hz:.22,hzp:.14,ctl:'pass',air:1},
+ monorail:{kit:'cab',seat:.95,hz:.14,hzp:.08,ctl:'pass',air:1},
  ferris:{kit:'window',seat:.8,hz:.3,hzp:.22,ctl:'pass',air:1},
  luge:{kit:'luge',seat:.72,hz:.34,hzp:.22,ctl:'pass'},
  swan:{kit:'swan',seat:.8,hz:.26,hzp:.16,ctl:'pass',sea:1},
  zip:{kit:'zip',seat:.75,hz:.3,hzp:.22,ctl:'pass',air:1},
  bikeRide:{kit:'bike',seat:.8,hz:.34,hzp:.2,ctl:'pass',lean:.3},
- plane:{kit:'window',seat:.8,hz:.26,hzp:.18,ctl:'pass',air:1},
- train:{kit:'window',seat:.9,hz:.2,hzp:.12,ctl:'pass'},
+ plane:{kit:'plane',seat:.9,hz:.10,hzp:.06,ctl:'pass',air:1},
+ train:{kit:'cab',seat:1.0,hz:.14,hzp:.08,ctl:'pass'},
  deck:{kit:'deck',seat:1.0,hz:.22,hzp:.14,ctl:'pass',sea:1},
  busRide:{kit:'bus',seat:1.15,hz:.32,hzp:.2,ctl:'pass'},
  taxi:{kit:'taxi',eye:1.12,hz:.38,hzp:.22,ctl:'pass'},
@@ -60,7 +60,7 @@ function detect(){
   var w=window;
   if(w.TAXI&&TAXI.active){ var P0=G3.state().P; if(!P0.seat) return null; return {k:'taxi',hide:[G3.scene.getObjectByName('taxi')]}; }
   if(w.BUS&&BUS.riding){ var b=BUS.cur&&BUS.cur(); return {k:'bus',h:b?b.h:null,v:b?b.v:null,hide:b&&b.m?[b.m.root]:null}; }
-  if(w.ACT&&ACT.riding&&ACT.cur){ var id=ACT.cur.id; if(!K[id]) return null; var m=ACTS[id], o=m&&ACT.dbg&&ACT.dbg[m[0]]&&ACT.dbg[m[0]][m[1]]; if(id==='balloon') return {k:id,hide:null};
+  if(w.ACT&&ACT.riding&&ACT.cur){ var id=ACT.cur.id; if(!K[id]) return null; var m=ACTS[id], o=m&&ACT.dbg&&ACT.dbg[m[0]]&&ACT.dbg[m[0]][m[1]]; if(id==='balloon') return {k:id,hide:null}; if(id==='monorail') return {k:id,h:null,hide:ACT.dbg.track&&ACT.dbg.track.MR.car?[ACT.dbg.track.MR.car]:null};
     return {k:id,h:o&&o.S&&isFinite(o.S.h)?o.S.h:null,hide:o&&o.model&&K[id].kit!=='deck'?[o.model]:null,roll:o&&o.S?o.S.roll:0,pitch:o&&o.S?o.S.pitch:0}; }
   if(w.TRAFFIC&&TRAFFIC.riding&&TRAFFIC.cur){ var v=TRAFFIC.cur; return {k:v.type==='bike'?'tbike':'tkick',h:v.h,v:v.speed,hide:[v.mesh.g]}; }
   if(w.RIDE&&RIDE.riding&&RIDE.cur){ var r=RK[RIDE.cur.id]; if(!r) return null; var lp=RIDE.lastPose||{}, ve=RIDE.VEH&&RIDE.VEH[RIDE.cur.id]; return {k:r,h:isFinite(lp.h)&&RIDE.cur.id!=='train'?lp.h:null,hide:ve&&K[r].kit!=='deck'?[ve]:null}; }
@@ -148,7 +148,7 @@ function ridgeStep(eye){ if(!SU) return;
 function paintR(){ var b=rTex.image.data; for(var i=0;i<NAZ*4;i++) b[i]=clamp(rCur[i]*255,0,255)|0; rTex.needsUpdate=true; }
 var zD=new T.Color(0x4f93d8), zN=new T.Color(0x070c22), zG=new T.Color(0x6a78b8), zR=new T.Color(0x8b99a8);
 function skyUpdate(cam,dt){ var na=G3.night(), S=window.SKYTOD||{g:0}, W=window.WEATHER, k=W?W.kind:'clear', dull=k==='rain'||k==='storm'||k==='snow'||k==='fog'?1:0;
-  sky.position.copy(cam.position); SU.fogC.value.copy(G3.scene.fog.color); SU.zen.value.copy(zD).lerp(zG,S.g*.6).lerp(zR,dull*.8).lerp(zN,na); SU.na.value=na; SU.t.value+=dt; SU.rain.value=dull; SU.cl.value+=((dull?.85:k==='cloudy'?.68:.5)-SU.cl.value)*Math.min(1,dt); SU.glow.value=S.g*(1-dull);
+  sky.position.copy(cam.position); SU.fogC.value.copy(G3.scene.fog.color); SU.zen.value.copy(zD).lerp(zG,S.g*.6).lerp(zR,dull*.8).lerp(zN,na); SU.na.value=na; SU.t.value+=dt; SU.rain.value=dull; RU.uRr.value+=((k==='rain'||k==='storm'?1:0)-RU.uRr.value)*Math.min(1,dt); SU.cl.value+=((dull?.85:k==='cloudy'?.68:.5)-SU.cl.value)*Math.min(1,dt); SU.glow.value=S.g*(1-dull);
   var L=G3.lights.sun; SU.sunD.value.copy(L.position).normalize(); SU.sunC.value.copy(L.color).multiplyScalar(dull?.15:1); }
 
 /* ── 물: 1인칭 눈높이에서 물결·하늘 반사·햇빛 반짝임(3인칭에서는 uW=0 이라 그대로) ── */
@@ -158,7 +158,14 @@ function wetMat(m){ if(m._fw||!m.isMeshStandardMaterial) return; m._fw=1; WM.pus
     sh.vertexShader='varying vec3 vFW;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vec4 fwp=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\n fwp=instanceMatrix*fwp;\n#endif\n vFW=(modelMatrix*fwp).xyz;');
     sh.fragmentShader='varying vec3 vFW; uniform float uW,uWt; uniform vec3 uWs,uWz,uWd,uWc;\nfloat fwh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\nfloat fwn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(fwh(i),fwh(i+vec2(1,0)),f.x),mix(fwh(i+vec2(0,1)),fwh(i+vec2(1,1)),f.x),f.y); }\nfloat fwv(vec2 p){ return fwn(p*.42+vec2(uWt*.22,uWt*.13))*.55+fwn(p*1.1-vec2(uWt*.35,-uWt*.18))*.30+fwn(p*2.9+vec2(uWt*.6,uWt*.4))*.15; }\n'+sh.fragmentShader.replace('#include <encodings_fragment>','#include <encodings_fragment>\n if(uW>0.0){ vec3 V=vFW-cameraPosition; float D=length(V); V/=D; float A=1.0/(1.0+D*.035); vec2 q=vFW.xz; float e0=fwv(q),ex=fwv(q+vec2(.12,0.)),ez=fwv(q+vec2(0.,.12)); vec3 N=normalize(vec3((e0-ex)*2.6*A,1.0,(e0-ez)*2.6*A)); vec3 Rf=reflect(V,N); Rf.y=abs(Rf.y); float F=.06+.94*pow(1.0-max(dot(-V,N),0.0),4.0); vec3 sk=mix(uWs,uWz,pow(clamp(Rf.y*1.7,0.,1.),.6)); vec3 dp=gl_FragColor.rgb*vec3(.30,.50,.62)*(.82+.36*e0); vec3 w=mix(dp,sk,clamp(F,0.,.92)); w+=uWc*pow(max(dot(Rf,uWd),0.),220.)*1.4*A; w+=vec3(.10)*smoothstep(.66,.80,e0)*A; gl_FragColor.rgb=mix(gl_FragColor.rgb,w,uW); }'); };
   m.customProgramCacheKey=function(){ return 'fw'+pk; }; m.needsUpdate=true; }
-function wetAll(){ G3.scene.traverse(function(o){ var m=o.material; if(!o.isMesh||!m||Array.isArray(m)||!m.color) return; var h=m.color.getHex(); if(h===0x4a8ac8||h===0x8fc7d8||(m.vertexColors&&m.transparent&&m.opacity===.62)||(m.name&&/^water/.test(m.name))) wetMat(m); }); FPV.wetN=WM.length; }
+/* ── 도로: 1인칭에서 진한 아스팔트 + 노면 알갱이·바퀴 자국·땜질 자국, 비 오면 젖은 반사(3인칭은 그대로) ── */
+var RU={uW:WU.uW,uWs:WU.uWs,uWz:WU.uWz,uRr:{value:0}}, RHX={5790563:1,6119528:1,4080201:1};
+function roadMat(m){ if(m._fw||!m.isMeshStandardMaterial) return; m._fw=1; var pv=m.onBeforeCompile, pk=String(pv)+(m.customProgramCacheKey?m.customProgramCacheKey():'');
+  m.onBeforeCompile=function(sh,r){ if(pv) pv.call(m,sh,r); for(var k in RU) sh.uniforms[k]=RU[k];
+    sh.vertexShader='varying vec3 vFW;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFW=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader='varying vec3 vFW; uniform float uW,uRr; uniform vec3 uWs,uWz;\nfloat frh(vec2 p){ vec3 k=fract(vec3(p.xyx)*.1031); k+=dot(k,k.yzx+33.33); return fract((k.x+k.y)*k.z); }\nfloat frn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(frh(i),frh(i+vec2(1,0)),f.x),mix(frh(i+vec2(0,1)),frh(i+vec2(1,1)),f.x),f.y); }\n'+sh.fragmentShader.replace('#include <encodings_fragment>','#include <encodings_fragment>\n if(uW>0.0){ vec3 V=vFW-cameraPosition; float D=length(V); V/=D; vec2 q=mod(vFW.xz,512.0); float A=1.0/(1.0+D*D*.045); float g=frn(q*34.0)*.6+frn(q*71.0)*.4; float b=frn(q*.33)*.6+frn(q*1.3)*.4; float t=.60+(g-.5)*.34*A+(b-.5)*.13; float ck=1.0-smoothstep(.0,.030,abs(frn(q*.55)-.5)); t-=ck*.10*A*step(.52,frn(q*.09+7.0)); vec3 c=gl_FragColor.rgb*t*vec3(.98,1.0,1.04); if(uRr>0.0){ float F=pow(1.0-clamp(-V.y,0.,1.),3.0); float pd=smoothstep(.52,.62,frn(q*.42+3.0)); c=mix(c*.72,mix(uWs,uWz,.35),clamp(F*(.35+.45*pd),0.,.8)*uRr); } gl_FragColor.rgb=mix(gl_FragColor.rgb,c,uW); }'); };
+  m.customProgramCacheKey=function(){ return 'fr'+pk; }; m.needsUpdate=true; }
+function wetAll(){ G3.scene.traverse(function(o){ var m=o.material; if(!o.isMesh||!m||Array.isArray(m)||!m.color) return; var h=m.color.getHex(); if(RHX[h]){ roadMat(m); return; } if(h===0x4a8ac8||h===0x8fc7d8||(m.vertexColors&&m.transparent&&m.opacity===.62)||(m.name&&/^water/.test(m.name))) wetMat(m); }); FPV.wetN=WM.length; }
 G3.register('fpv',{build:function(){ try{ wetAll(); }catch(e){ console.warn('[fpv] water',e); } }});
 
 /* ── 렌더 ── */
@@ -177,7 +184,7 @@ FPV.place=function(dt){ /* 월드 카메라 위치 */ var d=FPV._d, c=K[d.k], ca
   if(window.CAR&&CAR.driving&&c.ctl==='drive'){ sx=CAR.x; sz=CAR.z; sy=GHf(sx,sz)+c.eye; }
   else if(P.seat){ sx=P.seat.x; sz=P.seat.z; sy=c.eye!=null?GHf(sx,sz)+c.eye:P.seat.y+c.seat; }
   else { sx=P.px; sz=P.pz; sy=GHf(sx,sz)+(c.eye||c.seat||1); }
-  var mvx=sx-st.px, mvz=sz-st.pz, md=Math.hypot(mvx,mvz), h=d.h; if(!st.init){ md=0; }
+  var mvx=sx-st.px, mvz=sz-st.pz, md=Math.hypot(mvx,mvz), h=d.h; if(!isFinite(st.x+st.y+st.z+st.h+st.pit+st.rol)){ st.init=false; st.fh=null; st.pit=st.rol=st.acc=st.lat=st.wob=st.shake=0; } if(!st.init){ md=0; }
   if(c.ctl==='free'&&st.fh!=null) h=st.fh;
   if(h==null){ h=st.init?st.vh:(P.vx||P.vz?Math.atan2(P.vx,P.vz):0); if(md>.012&&md<6) h=wrap(st.vh+wrap(Math.atan2(mvx,mvz)-st.vh)*Math.min(1,dt*6)); }
   st.vh=h; st.px=sx; st.pz=sz;

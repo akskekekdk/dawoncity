@@ -108,6 +108,7 @@
       TOWN:(typeof TOWN!=='undefined'?TOWN:{minX:-9.5,maxX:9.5,minZ:-3,maxZ:22}),
       MODE:MODE, imgs:imgs };
     },
+    dot:function(){ if(!this._dot){ var c=document.createElement('canvas'); c.width=c.height=32; var g=c.getContext('2d'), r=g.createRadialGradient(16,16,2,16,16,15); r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(.55,'rgba(255,255,255,.95)'); r.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=r; g.fillRect(0,0,32,32); this._dot=new THREE.CanvasTexture(c); } return this._dot; },   // 둥근 입자(눈·꽃가루·반딧불)
     register:function(name,m){ m._name=name; modules.push(m); if(built && m.build){ try{m.build(G3);}catch(e){console.warn('[mod '+name+'] build',e);} } }
   };
   window.G3=G3;
