@@ -169,7 +169,7 @@ function mkOverlay(){ cs=new T.Scene(); cc=new T.PerspectiveCamera(58,1,.02,12);
   mir=new T.WebGLRenderTarget(192,256,{minFilter:T.LinearFilter,magFilter:T.LinearFilter}); mir.texture.encoding=T.sRGBEncoding; FPV.mirrorTex=mir.texture; }
 FPV.fovs=function(L){ return L.w?{w:58,c:58}:{w:70,c:70}; };
 var pts=null; function enter(d){ FPV.on=true; pts=null; try{ wetAll(); }catch(e){} if(!sky) mkSky(); if(!cs) mkOverlay(); st.init=false; st.fh=null; st.sm=0; FPV.look.y=FPV.look.p=0; saved={near:G3.camera.near,far:G3.camera.far,fov:G3.camera.fov,fn:G3.scene.fog.near,ff:G3.scene.fog.far,curve:G3.curve()}; ui(); }
-function leave(){ FPV.on=false; WU.uW.value=0; FPV.kind=null; FPV.gas=FPV.brakeBtn=0; if(sky) sky.visible=false; var c=G3.camera; if(saved){ c.near=saved.near; c.far=saved.far; c.fov=36; c.updateProjectionMatrix(); G3.setCurveOnly(saved.curve); if(window.GFX) GFX._fpvFog=null; saved=null; } c.up.set(0,1,0); if(G3.scene.getObjectByName('_ground')) G3.scene.getObjectByName('_ground').scale.set(1,1,1); ui(); }
+function leave(){ FPV.on=false; WU.uW.value=0; FPV.kind=null; FPV.gas=FPV.brakeBtn=0; if(sky) sky.visible=false; if(HL) HL.visible=false; var c=G3.camera; if(saved){ c.near=saved.near; c.far=saved.far; c.fov=36; c.updateProjectionMatrix(); G3.setCurveOnly(saved.curve); if(window.GFX) GFX._fpvFog=null; saved=null; } c.up.set(0,1,0); if(G3.scene.getObjectByName('_ground')) G3.scene.getObjectByName('_ground').scale.set(1,1,1); ui(); }
 FPV.pre=function(dt){ /* 모듈 update 전에: 시점 켜기/끄기 판단 */ var d=sv.on?detect():null; if(d&&!K[d.k]) d=null; if(d&&!FPV.on) enter(d); else if(!d&&FPV.on) leave(); FPV._d=d; FPV._dt=dt; if(d&&FPV.kind!==d.k){ FPV.kind=d.k; st.init=false; ui(); } };
 var fwd=new T.Vector3(), tmpO=[];
 FPV.place=function(dt){ /* 월드 카메라 위치 */ var d=FPV._d, c=K[d.k], cam=G3.camera, P=G3.state().P, L=layout(), sx, sy, sz;
@@ -202,12 +202,18 @@ FPV.place=function(dt){ /* 월드 카메라 위치 */ var d=FPV._d, c=K[d.k], ca
   var pit=-Math.atan((L.w?c.hz:c.hzp)*Math.tan(st.fov*PI/360))+st.pit*.75-st.acc*.0022+lk.p+(wave?Math.sin(FPV.t*1.25)*.012:0)+(d.pitch?-d.pitch*.12:0);
   var yw=st.h+lk.y; cam.position.set(ex,ey,ez); cam.up.set(0,1,0); fwd.set(Math.sin(yw)*Math.cos(pit),Math.sin(pit),Math.cos(yw)*Math.cos(pit)); cam.lookAt(ex+fwd.x,ey+fwd.y,ez+fwd.z); cam.rotateZ(-st.rol+(wave?Math.sin(FPV.t*1.05)*.014:0)); cam.updateMatrixWorld();
   FPV.h=st.h; FPV.pos=[ex,ey,ez]; };
+/* 전조등: 앞 지면을 따라 눕는 부채꼴 빛(밤에만) */
+var HL=null, HN=10, HM=14, HW={moto:.72,scooter:.6,bike:.55,tbike:.55,tkick:.6};
+function headlight(d,na){ var c=K[d.k], on=na>.3&&(c.ctl==='drive'||d.k==='tbike'||d.k==='tkick'||d.k==='taxi'||d.k==='bus'); if(!on){ if(HL) HL.visible=false; return; }
+  if(!HL){ var cv=document.createElement('canvas'); cv.width=cv.height=128; var x=cv.getContext('2d'), im=x.createImageData(128,128); for(var j=0;j<128;j++) for(var i=0;i<128;i++){ var u=(i/127-.5)*2, v=1-j/127, a=Math.exp(-Math.pow(u*1.55,4))*Math.min(1,v*7)*Math.pow(1-v,1.25)*(.72+.28*Math.exp(-Math.pow((Math.abs(u)-.32)*4,2))); var k=(j*128+i)*4; im.data[k]=255; im.data[k+1]=240; im.data[k+2]=206; im.data[k+3]=a*255; } x.putImageData(im,0,0);
+    var g=new T.PlaneGeometry(1,1,HN,HM); HL=new T.Mesh(g,new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,polygonOffset:true,polygonOffsetFactor:-30,polygonOffsetUnits:-30})); HL.frustumCulled=false; HL.renderOrder=4; HL.name='fpv_headlight'; G3.scene.add(HL); }
+  var w=HW[d.k]||1, p=HL.geometry.attributes.position, fx=Math.sin(st.h), fz=Math.cos(st.h), n=0; for(var q=0;q<=HM;q++){ var t=1-q/HM, D=1.2+t*t*30, W=(1.3+D*.34)*w; for(var r=0;r<=HN;r++){ var o=(r/HN-.5)*2*W, X=st.x+fx*D-fz*o, Z=st.z+fz*D+fx*o; p.setXYZ(n++,X,GHf(X,Z)+.21,Z); } } p.needsUpdate=true; HL.material.opacity=(na-.3)*.8; HL.visible=true; }
 FPV.frame=function(R,scene,cam,dt){ var d=FPV._d; if(!d) { R.render(scene,cam); return; }
   try{ FPV.place(dt); }catch(e){ console.warn('[fpv] place',e); }
   avg+=(Math.min(dt,.2)-avg)*.05; G3.setCurveOnly(0); scene.fog.near=K[d.k].air?90:46; scene.fog.far=K[d.k].air?285:225;
   var gr=scene.getObjectByName('_ground'); if(gr) gr.scale.set(4,4,1);
   skyUpdate(cam,Math.min(dt||.016,.1)); WU.uW.value=1; WU.uWt.value=FPV.t; WU.uWs.value.copy(SU.fogC.value); WU.uWz.value.copy(SU.zen.value); WU.uWd.value.copy(SU.sunD.value); WU.uWc.value.copy(SU.sunC.value).multiplyScalar(1-SU.na.value*.7); ridgeStep(cam.position.y);
-  var hid=[], cr=scene.getObjectByName('charactersRoot'); function hide(o){ if(o&&o.visible){ o.visible=false; hid.push(o); } } hide(cr); (d.hide||[]).forEach(hide); if(d.k==='balloon') hide(scene.getObjectByName('balloon')); if(d.k==='cable'&&window.CABLE&&CABLE.cab) hide(CABLE.cab);
+  headlight(d,G3.night()); var hid=[], cr=scene.getObjectByName('charactersRoot'); function hide(o){ if(o&&o.visible){ o.visible=false; hid.push(o); } } hide(cr); (d.hide||[]).forEach(hide); if(d.k==='balloon') hide(scene.getObjectByName('balloon')); if(d.k==='cable'&&window.CABLE&&CABLE.cab) hide(CABLE.cab);
   if(!pts){ pts=[]; scene.traverse(function(o){ if(o.isPoints&&o.material&&o.material.size) pts.push(o.material); }); } var ps=pts.map(function(m){ var s=m.size; m.size=s*.38; return s; });   // 눈앞을 지나는 입자(눈·꽃가루·물보라)가 큰 네모로 보이지 않게
   sky.visible=true;
   try{ kitFor(K[d.k].kit); }catch(e){ console.warn('[fpv] kit',e); kit=null; }
