@@ -182,14 +182,14 @@ function wetAll(){ G3.scene.traverse(function(o){ var m=o.material; if(!o.isMesh
 G3.register('fpv',{build:function(){ try{ wetAll(); }catch(e){ console.warn('[fpv] water',e); } }});
 
 /* ── 렌더 ── */
-var cs=null, cc=null, cl=null, kit=null, kitK=null, sunV=new T.Vector3(), saved=null, mir=null, mirT=0, slow=0, avg=.033;
+var FB=null, cs=null, cc=null, cl=null, kit=null, kitK=null, sunV=new T.Vector3(), saved=null, mir=null, mirT=0, slow=0, avg=.033;
 function layout(){ var W=window.innerWidth, H=window.innerHeight; return {w:W>H,asp:W/H}; }
 function mkOverlay(){ cs=new T.Scene(); cc=new T.PerspectiveCamera(58,1,.02,12); cs.add(cc); cl={h:new T.HemisphereLight(0xe8f0ff,0x3a3632,.62),s:new T.DirectionalLight(0xfff0d8,1.0),a:new T.AmbientLight(0xffffff,.22)}; cs.add(cl.h); cs.add(cl.s); cs.add(cl.a); cs.add(cl.s.target);
   try{ var pm=new T.PMREMGenerator(G3.renderer), es=new T.Scene(), g=new T.Mesh(new T.SphereGeometry(5,24,16),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 v; void main(){ v=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',fragmentShader:'varying vec3 v; void main(){ float y=v.y; vec3 c=mix(vec3(.10,.10,.11),vec3(.55,.68,.85),smoothstep(-.05,.35,y)); c+=vec3(1.,.95,.85)*smoothstep(.93,.99,dot(v,normalize(vec3(.4,.7,.5))))*2.; gl_FragColor=vec4(c,1.);\n#include <encodings_fragment>\n}'})); es.add(g); cs.environment=pm.fromScene(es).texture; pm.dispose(); }catch(e){ console.warn('[fpv] env',e); }
   mir=new T.WebGLRenderTarget(192,256,{minFilter:T.LinearFilter,magFilter:T.LinearFilter}); mir.texture.encoding=T.sRGBEncoding; FPV.mirrorTex=mir.texture; }
 FPV.fovs=function(L){ return L.w?{w:58,c:58}:{w:70,c:70}; };
 var pts=null; function enter(d){ FPV.on=true; pts=null; try{ wetAll(); }catch(e){} if(!sky) mkSky(); if(!cs) mkOverlay(); st.init=false; st.fh=null; st.sm=0; FPV.look.y=FPV.look.p=0; saved={near:G3.camera.near,far:G3.camera.far,fov:G3.camera.fov,fn:G3.scene.fog.near,ff:G3.scene.fog.far,curve:G3.curve()}; ui(); }
-function leave(){ FPV.on=false; WU.uW.value=0; GU.uW.value=0; FPV.kind=null; FPV.gas=FPV.brakeBtn=0; if(sky) sky.visible=false; if(HL) HL.visible=false; var c=G3.camera; if(saved){ c.near=saved.near; c.far=saved.far; c.fov=36; c.updateProjectionMatrix(); G3.setCurveOnly(saved.curve); if(window.GFX) GFX._fpvFog=null; saved=null; } c.up.set(0,1,0); if(G3.scene.getObjectByName('_ground')) G3.scene.getObjectByName('_ground').scale.set(1,1,1); ui(); }
+function leave(){ FPV.on=false; WU.uW.value=0; GU.uW.value=0; FPV.kind=null; FPV.gas=FPV.brakeBtn=0; if(sky) sky.visible=false; if(HL) HL.visible=false; var c=G3.camera; if(saved){ c.near=saved.near; c.far=saved.far; c.fov=36; c.updateProjectionMatrix(); G3.setCurveOnly(saved.curve); if(window.GFX) GFX._fpvFog=null; saved=null; } c.up.set(0,1,0); if(FB) FB.visible=false; ui(); }
 FPV.pre=function(dt){ /* 모듈 update 전에: 시점 켜기/끄기 판단 */ var d=sv.on?detect():null; if(d&&!K[d.k]) d=null; if(d&&!FPV.on) enter(d); else if(!d&&FPV.on) leave(); FPV._d=d; FPV._dt=dt; if(d&&FPV.kind!==d.k){ FPV.kind=d.k; st.init=false; ui(); } };
 var fwd=new T.Vector3(), tmpO=[];
 FPV.place=function(dt){ /* 월드 카메라 위치 */ var d=FPV._d, c=K[d.k], cam=G3.camera, P=G3.state().P, L=layout(), sx, sy, sz;
@@ -231,7 +231,7 @@ function headlight(d,na){ var c=K[d.k], on=na>.3&&(c.ctl==='drive'||d.k==='tbike
 FPV.frame=function(R,scene,cam,dt){ var d=FPV._d; if(!d) { R.render(scene,cam); return; }
   try{ FPV.place(dt); }catch(e){ console.warn('[fpv] place',e); }
   avg+=(Math.min(dt,.2)-avg)*.05; G3.setCurveOnly(0); scene.fog.near=K[d.k].air?90:46; scene.fog.far=K[d.k].air?285:225;
-  var gr=scene.getObjectByName('_ground'); if(gr) gr.scale.set(4,4,1);
+  if(!FB){ var gr=scene.getObjectByName('_ground'); if(gr){ FB=new T.Mesh(new T.PlaneGeometry(520,520,60,60),gr.material); FB.rotation.x=-PI/2; FB.position.y=-.12; FB.name='fpv_base'; scene.add(FB); } } if(FB) FB.visible=true;   // 1인칭은 멀리까지 보이므로 평평한 바탕을 한 장 더 깐다
   quality(FPV._dt||.016); skyUpdate(cam,Math.min(dt||.016,.1)); WU.uW.value=1; WU.uWt.value=FPV.t; WU.uWs.value.copy(SU.fogC.value); WU.uWz.value.copy(SU.zen.value); WU.uWd.value.copy(SU.sunD.value); WU.uWc.value.copy(SU.sunC.value).multiplyScalar(1-SU.na.value*.7); ridgeStep(cam.position.y);
   headlight(d,G3.night()); var hid=[], cr=scene.getObjectByName('charactersRoot'); function hide(o){ if(o&&o.visible){ o.visible=false; hid.push(o); } } hide(cr); (d.hide||[]).forEach(hide); if(d.k==='balloon') hide(scene.getObjectByName('balloon')); if(d.k==='cable'&&window.CABLE&&CABLE.cab) hide(CABLE.cab);
   if(!pts){ pts=[]; scene.traverse(function(o){ if(o.isPoints&&o.material&&o.material.size) pts.push(o.material); }); } var ps=pts.map(function(m){ var s=m.size; m.size=s*.38; return s; });   // 눈앞을 지나는 입자(눈·꽃가루·물보라)가 큰 네모로 보이지 않게
