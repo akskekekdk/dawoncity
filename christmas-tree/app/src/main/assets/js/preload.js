@@ -71,7 +71,7 @@ var STEPS=[
         P.info.drawSkipped=true; }
       window.__renderGo=true;
       (function w(){ var fr=R&&orig?calls:frameNo()-0; prog(Math.min(1,fr/FRAMES));
-        var ok=fr>=FRAMES && (!window.BUS||!!BUS.ready) && (!window.TRAFFIC||!TRAFFIC.routes||!TRAFFIC.routes.length||!!(TRAFFIC.V&&TRAFFIC.V.length)) && (!window.WALKLIFT||WALKLIFT.ready||WALKLIFT.off);   // 버스 노선·교통 시드·걷는 높이 보정 굽기 완료
+        var ok=fr>=FRAMES && (!window.BUS||!!BUS.ready) && (!window.ROADSMOOTH||!!ROADSMOOTH.done) && (!window.TRAFFIC||!TRAFFIC.routes||!TRAFFIC.routes.length||!!(TRAFFIC.V&&TRAFFIC.V.length)) && (!window.WALKLIFT||WALKLIFT.ready||WALKLIFT.off);   // 버스 노선·교통 시드·걷는 높이 보정 굽기 완료
         if(ok){ P.info.warmFrames=fr; return next(); } setTimeout(w,30); })(); },
     cleanup:function(){ if(WARM.R&&WARM.orig){ WARM.R.render=WARM.orig; WARM.R=null; } } },
   { id:'gpu', label:'불 켜는 중…', from:98, to:99, max:8000, run:function(next,prog){

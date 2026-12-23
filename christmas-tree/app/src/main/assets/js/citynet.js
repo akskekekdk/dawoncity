@@ -42,7 +42,10 @@ function polyOf(pts){ var out=[], i; for(i=0;i<pts.length-1;i++){ var A=pts[i], 
     LINES.push({k:(i%3===0)?KIND.L4:KIND.L2,P0:polyOf(ptsr)}); }
 })();
 
-function bigReserved(x,z,r){ var R=window.__reserve0||[]; for(var i=0;i<R.length;i++){ var q=R[i]; if(q[3]==='rz') continue; if(q[2]>=4 && Math.hypot(x-q[0],z-q[1])<r+q[2]) return true; } return false; }
+var BRg=null, BRa=null, BRn=-1, BRC=12;   // 큰 예약 원의 격자 색인(반경 12 이하 질의)
+function bigReserved(x,z,r){ var R=window.__reserve0||[]; if(r<=12){ if(BRa!==R||BRn!==R.length){ BRa=R; BRn=R.length; BRg={}; R.forEach(function(q){ if(q[3]==='rz'||!(q[2]>=4)) return; var e=q[2]+12; for(var a=Math.floor((q[0]-e)/BRC);a<=Math.floor((q[0]+e)/BRC);a++) for(var b=Math.floor((q[1]-e)/BRC);b<=Math.floor((q[1]+e)/BRC);b++){ var k=(a+512)*4096+b+512; (BRg[k]||(BRg[k]=[])).push(q); } }); }
+    var l=BRg[(Math.floor(x/BRC)+512)*4096+Math.floor(z/BRC)+512]; if(l) for(var g=0;g<l.length;g++){ var p=l[g]; if(Math.hypot(x-p[0],z-p[1])<r+p[2]) return true; } return false; }
+  for(var i=0;i<R.length;i++){ var q=R[i]; if(q[3]==='rz') continue; if(q[2]>=4 && Math.hypot(x-q[0],z-q[1])<r+q[2]) return true; } return false; }
 function solid(x,z,r){ var q=COL.resolve(x,z,r); return Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.05; }
 function freeAt(x,z,hw,tx,tz){
   if(COL.inWater(x,z)||solid(x,z,hw+0.3)||bigReserved(x,z,hw*0.6)) return false;
@@ -90,7 +93,7 @@ function strip(acc,P,off,hw,y,from,to){   // P 의 [from,to] 구간 리본(넓�
   var base=acc.pos.length/3, n=0, M=1, i, m;
   if(hw>=2.4){ var dv=0; for(i=from;i<=to;i+=1){ var a0=P[Math.max(0,i-1)], b0=P[Math.min(P.length-1,i+1)], dx0=b0[0]-a0[0], dz0=b0[1]-a0[1], l0=Math.hypot(dx0,dz0)||1, nx0=-dz0/l0, nz0=dx0/l0, cx0=P[i][0]+nx0*off, cz0=P[i][1]+nz0*off, g1=gy(cx0+nx0*hw,cz0+nz0*hw), g2=gy(cx0-nx0*hw,cz0-nz0*hw), gm=gy(cx0,cz0), g3=gy(cx0+nx0*hw*0.5,cz0+nz0*hw*0.5), g4=gy(cx0-nx0*hw*0.5,cz0-nz0*hw*0.5); dv=Math.max(dv,Math.abs(gm-(g1+g2)/2),Math.abs(g3-(g1*0.5+gm*0.5)),Math.abs(g4-(g2*0.5+gm*0.5))); if(dv>0.3) break; } M=dv>0.3?Math.ceil(hw*2/1.8):(dv>0.12?Math.ceil(hw*2/3.6):1);
     if(dv>0.6){ var Q=[], i2; for(i2=from;i2<=to;i2++){ Q.push(P[i2]); if(i2<to){ var mA=P[i2], mB=P[i2+1]; Q.push([(mA[0]+mB[0])/2,(mA[1]+mB[1])/2]); } } P=Q; from=0; to=Q.length-1; } }
-  for(i=from;i<=to;i++){ var a=P[Math.max(0,i-1)], b=P[Math.min(P.length-1,i+1)], dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz)||1, nx=-dz/l, nz=dx/l, cx=P[i][0]+nx*off, cz=P[i][1]+nz*off;
+  var CV=window.ROADCURVE(P,from,to); for(i=0;i<CV.length;i++){ var nx=CV[i][2], nz=CV[i][3], cx=CV[i][0]+nx*off, cz=CV[i][1]+nz*off;
     for(m=0;m<=M;m++){ var t=hw-2*hw*m/M, x1=cx+nx*t, z1=cz+nz*t; acc.pos.push(x1,gy(x1,z1)+y+0.105,z1); } n++; }
   var R=M+1; for(i=0;i<n-1;i++) for(m=0;m<M;m++){ var q=base+i*R+m; acc.idx.push(q,q+1,q+R, q+1,q+R+1,q+R); } }
 
@@ -245,7 +248,7 @@ G3.register('citynet',{ build:function(G){
     for(var s=0;s<n-1;s+=SUB){ var e=Math.min(n-1,s+SUB), key=Math.floor(P[s][0]/CH)+','+Math.floor(P[s][1]/CH);
       strip(acc(key,'asp'),P,0,W,0.045,s,e);
       // 인도(교차로에서는 끊음)
-      for(var side=-1;side<=1;side+=2){ var a0=-1; for(var i=s;i<=e;i++){ var ok=!nearOther(P[i][0],P[i][1],L,SW+1.0); if(ok&&a0<0) a0=i; if((!ok||i===e)&&a0>=0){ var b0=ok?i:i-1; if(b0>a0){ strip(acc(key,'walk'),P,side*(W+SW/2),SW/2,0.07,a0,b0); strip(acc(key,'curb'),P,side*(W+0.06),0.07,0.075,a0,b0); } a0=-1; } } }
+      for(var side=-1;side<=1;side+=2){ var a0=-1; for(var i=s;i<=e;i++){ var ok=!nearOther(P[i][0],P[i][1],L,SW+1.0); if(ok&&a0<0) a0=i; if((!ok||i===e)&&a0>=0){ var b0=ok?i:i-1; if(b0>a0){ strip(acc(key,'walk'),P,side*(W+SW/2),SW/2,0.07,a0,b0); { var cA=acc(key,'curb'); window.CURBSTRIP(cA.pos,cA.idx,window.ROADCURVE(P,a0,b0),side*W,gy); } } a0=-1; } } }
       // 가장자리 실선
       (function(){ var RSx=window.__rs=window.__rs||{}; RSx.edgeSamples=(RSx.edgeSamples||0)+(e-s+1); var a0=-1, i2;   // 교차로 안(다른 도로 아스팔트 위)에서는 가장자리선을 끊는다 → 다른 도로 위로 튀지 않음
         for(i2=s;i2<=e;i2++){ if(nearOther(P[i2][0],P[i2][1],L,-0.05)) RSx.edgeFloatBefore=(RSx.edgeFloatBefore||0)+1; }

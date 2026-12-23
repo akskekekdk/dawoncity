@@ -18,7 +18,7 @@
   G3.register('roads',{
     build:function(G3){
       var T=G3.THREE, g=new T.Group(); g.name='roads'; G3.scene.add(g);
-      var asphalt=G3.mat(0x5d6068,{roughness:0.95}), lineM=G3.mat(0xf4e27a,{roughness:0.8}), edgeM=G3.mat(0xe8e8e8,{roughness:0.8});
+      var asphalt=G3.mat(0x585b63,{roughness:0.95}), lineM=G3.mat(0xf4e27a,{roughness:0.8}), edgeM=G3.mat(0xe8e8e8,{roughness:0.8});
       function blocked(x,z){
         return !!(window.COL&&COL.inWater&&COL.inWater(x,z));   // 물 위만 비운다(예전에는 덤불 하나에도 길이 끊겼다)
       }
@@ -32,6 +32,8 @@
       ROADS.forEach(function(r){
         var S=[], P=r.pts;
         for(var i=0;i<P.length-1;i++){ var a=P[i], b=P[i+1], L=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.max(1,Math.ceil(L/1.2)); for(var k=(i?1:0);k<=n;k++){ var f=k/n, x=a[0]+(b[0]-a[0])*f, z=a[1]+(b[1]-a[1])*f; S.push([x,z,!blocked(x,z)]); } }
+        /* 꺾인 점을 반경 몇 m 의 둥근 굽이로 편다(원래 선에서 1.1m 넘게는 벗어나지 않는다) */
+        for(var it=0;it<16;it++){ var Q=S.map(function(q){ return [q[0],q[1],q[2],q[3]||q]; }); for(i=1;i<S.length-1;i++){ var o=Q[i][3], nx=(S[i-1][0]+S[i][0]*2+S[i+1][0])/4, nz=(S[i-1][1]+S[i][1]*2+S[i+1][1])/4; if(Math.hypot(nx-o[0],nz-o[1])<1.1){ Q[i][0]=nx; Q[i][1]=nz; } } S=Q; }
         ribbon(S,0,r.w/2,0.045,asphalt);
         ribbon(S,r.w/2-0.28,0.07,0.06,edgeM); ribbon(S,-r.w/2+0.28,0.07,0.06,edgeM);
         // 점선 중앙선

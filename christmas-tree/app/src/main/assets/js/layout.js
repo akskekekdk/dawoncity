@@ -9,6 +9,17 @@
 (function(){
 'use strict';
 if(!window.COL) return;
+/* 도로 띠를 매끈하게: 점열 P 의 [from,to] 구간을 곡선(에르미트)으로 잘게 나눠 [x,z,nx,nz] 목록으로 돌려준다.
+ * 원래 점은 그대로 지나므로 차 경로·예약·충돌과 어긋나지 않고, 곧은 구간은 나누지 않는다. */
+window.ROADCURVE=function(P,from,to,step){ var n=P.length, out=[], i, k; if(from==null) from=0; if(to==null) to=n-1; step=step||.9;
+  function tan(i){ var a=P[Math.max(0,i-1)], b=P[Math.min(n-1,i+1)], dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz)||1; return [dx/l,dz/l]; }
+  var t0=tan(from); for(i=from;i<=to;i++){ out.push([P[i][0],P[i][1],-t0[1],t0[0]]); if(i===to) break; var t1=tan(i+1), a=P[i], b=P[i+1], L=Math.hypot(b[0]-a[0],b[1]-a[1]), ca=(t0[0]*(b[0]-a[0])+t0[1]*(b[1]-a[1]))/(L||1), cb=(t1[0]*(b[0]-a[0])+t1[1]*(b[1]-a[1]))/(L||1);
+    if(L>step*1.2&&Math.min(ca,cb)<.9992&&Math.min(ca,cb)>.3){ var m=Math.min(6,Math.ceil(L/step)); for(k=1;k<m;k++){ var t=k/m, q=t*t, c=q*t, h1=c-2*q+t, h2=3*q-2*c, h3=c-q, dx=(6*t-6*q)*(b[0]-a[0])+((3*q-4*t+1)*t0[0]+(3*q-2*t)*t1[0])*L, dz=(6*t-6*q)*(b[1]-a[1])+((3*q-4*t+1)*t0[1]+(3*q-2*t)*t1[1])*L, l=Math.hypot(dx,dz)||1;
+      out.push([a[0]+(b[0]-a[0])*h2+(t0[0]*h1+t1[0]*h3)*L, a[1]+(b[1]-a[1])*h2+(t0[1]*h1+t1[1]*h3)*L, -dz/l, dx/l]); } } t0=t1; }
+  return out; };
+/* 입체 연석: 차도 쪽 수직면 + 윗면. cv=ROADCURVE 결과, off=차도 가장자리까지의 거리(부호=쪽) */
+window.CURBSTRIP=function(pos,idx,cv,off,gy){ var b=pos.length/3, s=off<0?-1:1, i; for(i=0;i<cv.length;i++){ var c=cv[i], x=c[0]+c[2]*off, z=c[1]+c[3]*off, x2=c[0]+c[2]*(off+s*.17), z2=c[1]+c[3]*(off+s*.17), y=gy(x,z); pos.push(x,y+.10,z, x,y+.232,z, x,y+.232,z, x2,y+.232,z2); }
+  for(i=0;i+1<cv.length;i++){ var q=b+i*4; idx.push(q,q+1,q+4, q+1,q+5,q+4, q+2,q+3,q+6, q+3,q+7,q+6); } };
 var COL=window.COL, T2=window.T2, R=25;
 var L=window.LAYOUT={R:R, pend:[], spurs:[], lotsUsed:0};
 // 산 입구(동굴)는 위치가 고정이라 이동하지 않는다. 다른 건물이 이들에게서 25 이상 떨어지도록 미리 등록해 둔다.
@@ -66,10 +77,10 @@ L.roadLines=function(){ var out=[];
   return out; };
 
 /* ───────── 입구 → 도로 작은 길(A*) ───────── */
-var RH=null, RHn=-1, RC=10;
-function roadHash(){ var R2=window.ROADS2||[], n=R2.length+L.spurs.length; if(RH&&RHn===n) return RH; RH={}; RHn=n;
+var RH=null, RHn=-1, RHa=0, RHs=0, RHr=null, RC=10;
+function roadHash(){ var R2=window.ROADS2||[], n=R2.length+L.spurs.length; if(RH&&RHn===n) return RH; var ns=L.spurs.length, full=!RH||R2!==RHr||R2.length<RHa||ns<RHs; if(full){ RH={}; RHa=0; RHs=0; RHr=R2; } var a0=RHa, s0=RHs; RHa=R2.length; RHs=ns; RHn=n;   // 늘어난 길만 덧붙인다(예전에는 길 하나마다 전체를 다시 만들었다)
   function add(pts,w){ for(var i=0;i<pts.length;i++){ var a=pts[i], b=pts[Math.min(pts.length-1,i+1)], d=Math.hypot(b[0]-a[0],b[1]-a[1]), m=Math.max(1,Math.ceil(d/2)); for(var s=0;s<m;s++){ var f=s/m, x=a[0]+(b[0]-a[0])*f, z=a[1]+(b[1]-a[1])*f, k=Math.floor(x/RC)+','+Math.floor(z/RC); (RH[k]||(RH[k]=[])).push([x,z,w]); } } }
-  R2.forEach(function(r){ if(r.pts&&r.pts.length&&!r.spur) add(r.pts,r.w/2); }); L.spurs.forEach(function(s){ var P=s.pts, k=0, acc=0; while(k<P.length-1&&acc<6){ acc+=Math.hypot(P[k+1][0]-P[k][0],P[k+1][1]-P[k][1]); k++; } if(P.length-k>=2) add(P.slice(k),s.w/2); }); return RH; }
+  (a0?R2.slice(a0):R2).forEach(function(r){ if(r.pts&&r.pts.length&&!r.spur) add(r.pts,r.w/2); }); (s0?L.spurs.slice(s0):L.spurs).forEach(function(s){ var P=s.pts, k=0, acc=0; while(k<P.length-1&&acc<6){ acc+=Math.hypot(P[k+1][0]-P[k][0],P[k+1][1]-P[k][1]); k++; } if(P.length-k>=2) add(P.slice(k),s.w/2); }); return RH; }
 function nearRoad(x,z,m,hh,ex){ var h=hh||roadHash(), cx=Math.floor(x/RC), cz=Math.floor(z/RC), best=null, bd=1e9, r=Math.ceil((m+6)/RC); for(var i=-r;i<=r;i++) for(var j=-r;j<=r;j++){ var l=h[(cx+i)+','+(cz+j)]; if(!l) continue; for(var k=0;k<l.length;k++){ var q=l[k]; if(ex!==undefined&&q[3]===ex) continue; var d=Math.hypot(x-q[0],z-q[1])-q[2]; if(d<bd){ bd=d; best=q; } } } return best?{d:bd,q:best}:null; }
 L.nearRoad=nearRoad;
 /* 문이 가장 가까운 도로를 향하도록 90° 단위 방향 f=[fx,fz](기본 [0,-1]=-z 정면). setFacing 은 siteInfo 에 기록해 bld_kit 이 건물을 돌린다 */
@@ -97,7 +108,7 @@ function smooth(path){ var P=path.map(function(q){ return q.slice(); }); for(var
 function dense(P){ var out=[], i; for(i=0;i<P.length-1;i++){ var a=P[i], b=P[i+1], n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/3)); for(var k=0;k<n;k++){ var f=k/n; out.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]); } } out.push(P[P.length-1]); return out; }
 /* 계획한 길을 확정(이후 도로 해시·예약에 반영). 반환: 확정된 점열 */
 function pathBad(P,door){ for(var i=0;i<P.length;i++){ var x=P[i][0], z=P[i][1]; if(door&&Math.hypot(x-door[0],z-door[1])<2.2) continue; if(COL.inWater(x,z)) return true; var q=COL.resolve(x,z,.45); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.06) return true; } return false; }
-L.commitSpur=function(bid,path){ if(path.length<2) return null; var P=dense(smooth(path)), d0=path[0]; if(pathBad(P,d0)){ var P2=dense(path); P=P2; } while(P.length>2&&COL.inWater(P[P.length-1][0],P[P.length-1][1])) P.pop(); if(P.length<2) return null; var sp={id:bid,pts:P,w:SW_HALF*2}; L.spurs.push(sp); RH=null;
+L.commitSpur=function(bid,path){ if(path.length<2) return null; var P=dense(smooth(path)), d0=path[0]; if(pathBad(P,d0)){ var P2=dense(path); P=P2; } while(P.length>2&&COL.inWater(P[P.length-1][0],P[P.length-1][1])) P.pop(); if(P.length<2) return null; var sp={id:bid,pts:P,w:SW_HALF*2}; L.spurs.push(sp);
   var prev=null; for(var i=0;i<P.length;i++){ if(!prev||Math.hypot(P[i][0]-prev[0],P[i][1]-prev[1])>=3.5){ (window.WORLD_RESERVE=window.WORLD_RESERVE||[]).push([P[i][0],P[i][1],SW_HALF+1.1]); prev=P[i]; } }
   return P; };
 L.SPUR_HALF=SW_HALF;

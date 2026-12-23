@@ -52,9 +52,13 @@
   }
 
   function onBridge(x,z){
-    for(var i=0;i<bridges.length;i++){ var b=bridges[i]; if(Math.abs(x-b.x)<=b.hw && Math.abs(z-b.z)<=b.hd) return true; }
+    var i,b; for(i=0;i<bigB.length;i++){ b=bigB[i]; if(Math.abs(x-b.x)<=b.hw && Math.abs(z-b.z)<=b.hd) return true; }
+    var l=bGrid[key(Math.floor(x/BC),Math.floor(z/BC))]; if(l) for(i=0;i<l.length;i++){ b=l[i]; if(Math.abs(x-b.x)<=b.hw && Math.abs(z-b.z)<=b.hd) return true; }
     return false;
   }
+  /* 다리·부두 격자 색인(로딩 중 수백만 번 불린다). 아주 넓은 영역은 따로 훑는다 */
+  var BC=16, bGrid={}, bigB=[];
+  function addBridge(b){ bridges.push(b); var i0=Math.floor((b.x-b.hw)/BC), i1=Math.floor((b.x+b.hw)/BC), j0=Math.floor((b.z-b.hd)/BC), j1=Math.floor((b.z+b.hd)/BC); if(!((i1-i0+1)*(j1-j0+1)<=600)){ bigB.push(b); return; } for(var i=i0;i<=i1;i++) for(var j=j0;j<=j1;j++){ var k=key(i,j); (bGrid[k]||(bGrid[k]=[])).push(b); } }
   var _over=null;
   var carves=[];   // 다리/섬 사각 영역 위라도 물로 취급하는 하천(COL.carve) — 동쪽 평원처럼 바다 위 '땅'에 하천을 팔 때 사용
   function inWater0(x,z){
@@ -76,10 +80,11 @@
     overrideWater:function(fn){ _over=fn; },
     carve:function(fn){ carves.push(fn); },
     rawWater:function(x,z){ for(var i=0;i<waters.length;i++){ if(waters[i](x,z)) return true; } return false; },
-    bridge:function(x,z,hw,hd){ bridges.push({x:x,z:z,hw:hw,hd:hd}); },
+    bridge:function(x,z,hw,hd){ addBridge({x:x,z:z,hw:hw,hd:hd}); },
     door:function(d){ doors.push(d); },
     doors:function(){ return doors; },
     inWater:inWater,
+    rawWet:inWater0,
     onBridge:onBridge,   // 다리·부두 사각 영역 안인지(하천 배치가 기존 다리를 피하는 데 사용)
     resolve:resolve,
     // (ox,oz)→(nx,nz) 이동을 고체/물에 맞게 보정해 [x,z] 반환(벽 따라 미끄러짐)

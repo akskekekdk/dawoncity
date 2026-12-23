@@ -121,7 +121,12 @@ function roadGrid(){ RG={}; var R=window.ROADS2||[]; for(var ri=0;ri<R.length;ri
 A.roadDist=function(x,z){ if(!RG) roadGrid(); var best=1e9, cx=Math.floor(x/RCELL), cz=Math.floor(z/RCELL);
   for(var i=-1;i<=1;i++) for(var j=-1;j<=1;j++){ var l=RG[(cx+i)+','+(cz+j)]; if(!l) continue; for(var q=0;q<l.length;q++){ var s=l[q], bx=s[2]-s[0], bz=s[3]-s[1], L2=bx*bx+bz*bz||1e-9, t=clamp(((x-s[0])*bx+(z-s[1])*bz)/L2,0,1), d=Math.hypot(x-(s[0]+bx*t),z-(s[1]+bz*t))-s[4]; if(d<best) best=d; } }
   return best; };
-function reserved(x,z,r){ var R=window.WORLD_RESERVE||[]; for(var i=0;i<R.length;i++){ var q=R[i]; if(Math.hypot(x-q[0],z-q[1])<r+q[2]) return true; } for(var k=0;k<A.sites.length;k++){ var s=A.sites[k]; if(Math.hypot(x-s[0],z-s[1])<r+s[2]) return true; } return false; }
+var VG=null, VA=null, VN=0, VB=[], VC=16;   // 예약 원 격자 색인(뒤에 추가된 것만 덧붙인다). 넓은 원은 VB
+function reserved(x,z,r){ var R=window.WORLD_RESERVE||[], i, q; if(VA!==R||R.length<VN){ VG={}; VB=[]; VA=R; VN=0; }
+  for(;VN<R.length;VN++){ q=R[VN]; if(!(q[2]<=24)){ VB.push(q); continue; } var gk=Math.floor(q[0]/VC)+','+Math.floor(q[1]/VC); (VG[gk]||(VG[gk]=[])).push(q); }
+  for(i=0;i<VB.length;i++){ q=VB[i]; if(Math.hypot(x-q[0],z-q[1])<r+q[2]) return true; }
+  var e=r+24; for(var a=Math.floor((x-e)/VC);a<=Math.floor((x+e)/VC);a++) for(var b=Math.floor((z-e)/VC);b<=Math.floor((z+e)/VC);b++){ var l=VG[a+','+b]; if(l) for(i=0;i<l.length;i++){ q=l[i]; if(Math.hypot(x-q[0],z-q[1])<r+q[2]) return true; } }
+  for(var k=0;k<A.sites.length;k++){ var s=A.sites[k]; if(Math.hypot(x-s[0],z-s[1])<r+s[2]) return true; } return false; }
 A.addSite=function(x,z,r){ A.sites.push([x,z,r]); try{ if(window.T2&&T2.reserve) T2.reserve(x,z,r); }catch(e){} };
 
 /* ───────── 땅·물 판정 ───────── */

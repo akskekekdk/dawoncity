@@ -16,7 +16,7 @@ G3.register('layout',{ build:function(G){
   var tw=G.state().TOWN; tw.maxX=Math.max(tw.maxX,A.xMax+12);
   var GR=0x8acb6a, x0=300, x1=A.xMax+12, i, k;
   var g0=window.GH, hillOn=NET&&NET.parks&&NET.parks.length;
-  if(hillOn&&g0&&!g0.__hill){ var gh=function(x,z){ return g0(x,z)+(x>300?NET.hillH(x,z):0); }; gh.__hill=1; window.GH=gh; }
+  if(hillOn&&g0&&!g0.__hill){ var gh=function(x,z){ return g0(x,z)+(x>300?NET.hillH(x,z):0); }; gh.__hill=1; window.GH=gh; window.__hillH=function(x,z){ return x>300?NET.hillH(x,z):0; }; }
   var gy=window.GH||function(){ return 0; };
   /* 땅·물띠 */
   var land=[], zc=-15; BANDS.forEach(function(b){ land.push([zc,b[0]]); zc=b[1]; }); land.push([zc,1066]);

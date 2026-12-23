@@ -37,10 +37,10 @@ function cluster(g,w,h,F){ var gr=g.createLinearGradient(0,0,0,h); gr.addColorSt
   var v=kmh(F), sp=clamp(v/120,0,1), rp=clamp(.12+(F.thr||0)*.28+Math.abs(F.speed)%2.2/2.2*.45,0,1), tq='#4fe0e8';
   [[w*.2,1],[w*.8,-1]].forEach(function(q,i){ var x=q[0], y=h*.55, r=h*.36, a0=PI*.75, span=PI*1.5, val=i?rp:sp; arc(g,x,y,r,a0,a0+span,h*.035,'#1c2630'); var lg=g.createLinearGradient(x-r,y,x+r,y); lg.addColorStop(0,tq); lg.addColorStop(1,i&&val>.8?'#ff5a4a':'#e8fbff'); arc(g,x,y,r,a0,a0+span*Math.max(.004,val),h*.035,lg);
     for(var k=0;k<=8;k++){ var a=a0+span*k/8; g.strokeStyle='rgba(220,235,245,.6)'; g.lineWidth=2; g.beginPath(); g.moveTo(x+Math.cos(a)*r*.86,y+Math.sin(a)*r*.86); g.lineTo(x+Math.cos(a)*r*.77,y+Math.sin(a)*r*.77); g.stroke(); } var b=a0+span*val; g.strokeStyle='#ff6a3a'; g.lineWidth=4; g.beginPath(); g.moveTo(x+Math.cos(b)*r*.5,y+Math.sin(b)*r*.5); g.lineTo(x+Math.cos(b)*r*.92,y+Math.sin(b)*r*.92); g.stroke(); });
-  g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#fff'; g.font='800 '+h*.25+'px '+FT; g.fillText(v,w*.2,h*.52); g.font='600 '+h*.075+'px '+FT; g.fillStyle='#9fb4c4'; g.fillText('km/h',w*.2,h*.69);
+  g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#fff'; g.font='800 '+h*.30+'px '+FT; g.fillText(v,w*.5,h*.64); g.font='600 '+h*.075+'px '+FT; g.fillStyle='#9fb4c4'; g.fillText('km/h',w*.5,h*.82); g.fillStyle='#fff'; g.font='700 '+h*.13+'px '+FT; g.fillText(Math.round(40+clamp(F.t*.4,0,50)),w*.2,h*.50); g.font='600 '+h*.065+'px '+FT; g.fillStyle='#9fb4c4'; g.fillText('°C 냉각수',w*.2,h*.65);
   g.fillStyle='#fff'; g.font='800 '+h*.2+'px '+FT; g.fillText(gearTxt(F),w*.8,h*.52); g.fillStyle='#9fb4c4'; g.font='600 '+h*.07+'px '+FT; g.fillText('x1000rpm',w*.8,h*.69);
   // 가운데: 차 + 차선
-  g.strokeStyle='rgba(120,220,235,.55)'; g.lineWidth=3; [[-1],[1]].forEach(function(s){ g.beginPath(); g.moveTo(w*.5+s[0]*w*.03,h*.3); g.lineTo(w*.5+s[0]*w*.085,h*.74); g.stroke(); }); g.fillStyle='#dfe8ee'; g.beginPath(); g.moveTo(w*.475,h*.7); g.lineTo(w*.482,h*.52); g.lineTo(w*.518,h*.52); g.lineTo(w*.525,h*.7); g.closePath(); g.fill(); g.fillStyle=F.brk>0?'#ff3a2a':'#7a2a24'; g.fillRect(w*.477,h*.655,w*.012,h*.03); g.fillRect(w*.511,h*.655,w*.012,h*.03);
+  g.strokeStyle='rgba(120,220,235,.55)'; g.lineWidth=3; [[-1],[1]].forEach(function(s){ g.beginPath(); g.moveTo(w*.5+s[0]*w*.092,h*.46); g.lineTo(w*.5+s[0]*w*.115,h*.84); g.stroke(); }); if(F.brk>0){ g.fillStyle='#ff4a3a'; g.fillRect(w*.462,h*.875,w*.076,h*.018); }
   g.fillStyle='#cfe0ea'; g.font='600 '+h*.085+'px '+FT; g.fillText(hhmm(),w*.5,h*.1); g.font='600 '+h*.07+'px '+FT; g.fillStyle='#9fb4c4'; var tmp=window.WEATHER&&isFinite(WEATHER.temp)?Math.round(WEATHER.temp)+'°C':''; g.fillText('ODO '+(odo+1204).toFixed(1)+' km   '+tmp,w*.5,h*.92);
   // 깜빡이
   var bl=((F.t*2.6)%1)<.5; [[-1,w*.4],[1,w*.6]].forEach(function(q){ var on=q[0]<0?F.steer<-.45:F.steer>.45; g.fillStyle=on&&bl?'#46ff7a':'#173022'; g.beginPath(); g.moveTo(q[1]+q[0]*w*.022,h*.2); g.lineTo(q[1],h*.14); g.lineTo(q[1],h*.26); g.closePath(); g.fill(); g.fillRect(q[1]-(q[0]>0?w*.016:0),h*.18,w*.016,h*.04); });
@@ -120,7 +120,7 @@ function cabin(L,o){ o=o||{}; var g=new T.Group(), D=new T.Group(); g.add(D); va
   // 센터: 공조 다이얼
   if(L.w){ var ct=new T.Group(); ct.position.set(.375,-.268,-.535); D.add(ct); add(ct,rb(.25,.052,.02,.014),mGloss()); [-.08,0,.08].forEach(function(px){ add(ct,new T.CylinderGeometry(.017,.019,.02,24),mSil(),px,0,.016,PI/2); add(ct,new T.CylinderGeometry(.013,.013,.022,24),M(0x111214,.6,0),px,0,.018,PI/2); }); }
   // 운전대
-  var w=wheel({R:big?.225:.185,logo:o.logo}); w.position.set(0,big?-.262:-.238,big?-.49:-.50); w.rotation.x=big?-.72:-.40; D.add(w);
+  var w=wheel({R:big?.225:.185,logo:o.logo}); w.position.set(0,(big?-.262:-.238)-(L.w?.020:.046),big?-.49:-.50); w.rotation.x=big?-.72:-.40; D.add(w);
   // A필러·지붕·문틀
   var pm=M(0x2b2d31,.92,0,{b:'g',bs:.003}), py=1.1; function pil(nx,wd,sg){ var p=new T.Group(); g.add(p); var d=.86, bx=nx*L.hx*d+(L.w?dx*.5:0); rod(p,[bx-sg*.0,-L.hy*d*.62,-d],[bx+sg*(L.w?.075:.03),L.hy*d*1.15,-d*.80],wd,pm,wd*.82); return p; }
   if(!o.big){ pil(L.w?-.83:-1.03,L.w?.040:.032,1); if(L.w) pil(1.06,.045,-1); } else { pil(L.w?-.95:-1.04,.035,.6); }
@@ -136,7 +136,7 @@ function cabin(L,o){ o=o||{}; var g=new T.Group(), D=new T.Group(); g.add(D); va
   return {g:g,mirror:true,D:D,update:function(dt,F){ drive(F,dt); w.userData.sp.rotation.z=-F.steer*(big?2.6:1.9); w.userData.em.color.setScalar(.55+.45*(1-F.night)); cl.tick(dt,F); nv.tick(dt,F); if(o.me) o.me.tick(dt,F); wip(dt,F);
     // 관성: 가감속·코너링에 차체(콕핏)가 살짝 쏠린다
     sw+=((-F.steer*Math.min(1,Math.abs(F.speed)/5))*.012-sw)*Math.min(1,dt*4); g.position.set(sw,F.vib*.6+clamp(F.acc,-6,6)*.0010,0); g.rotation.set(-clamp(F.acc,-6,6)*.0022,0,sw*.5); }}; }
-KIT.car=function(L){ return cabin(L,{}); };
+KIT.car=function(L){ return cabin(L,{driver:0x33475e}); };
 KIT.taxi=function(L){ return cabin(L,{dx:L.w?-.36:-.17,driver:0x3a4a6a,meter:1,logo:'TAXI',tone:0x8a8f98}); };
 KIT.bus=function(L){ return cabin(L,{big:1,driver:0x2a5a8a,logo:'BUS',tone:0x6a727c}); };
 

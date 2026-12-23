@@ -33,7 +33,7 @@
     if(k===3){ var q=b*4, f=Math.floor(q), fr=q-f; return H.h*(f+sm(0.55,1,fr))/4*(b>0.999?1:1); }          // 계단밭: 4단
     if(k===4){ return H.h*(b-0.42*0.5*(1+Math.cos(PI*Math.min(1,t/0.38)))); }                              // 화산: 분화구
     return H.h*b; }
-  window.GH=function(x,z){ var b=window.GH_BASE?GH_BASE(x,z):0, e=eh(x,z); return b>e?b:e; };
+  window.GH=function(x,z){ var b=window.GH_BASE?GH_BASE(x,z):0, e=eh(x,z), g=window.ROAD_GRADE; if(e>b) b=e; return g?b+g(x,z,b):b; };   // ROAD_GRADE: 도로 정지(깎기·메우기, js/roadsmooth.js)
   window.WORLD_RESERVE=window.WORLD_RESERVE||[];   // 다른 모듈이 [x,z,반경] 을 push 하면 그 둘레엔 숲·꽃·바위를 심지 않음
   window.WORLD_EXT={mountains:ext,lakes:LK};
   function inLake(x,z,m){ for(var i=0;i<LK.length;i++){ var L=LK[i], dx=x-L[0], dz=z-L[1]; if(dx*dx+dz*dz<(L[2]+(m||0))*(L[2]+(m||0))) return true; } return false; }

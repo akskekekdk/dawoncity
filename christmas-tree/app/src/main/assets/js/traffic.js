@@ -80,6 +80,7 @@
   var CARCOL=[0xe8584a,0x4a8ae8,0xf0c040,0x6ac07a,0xf4f0e8,0x8a6ac8,0xe88a3a];
   function mkVehicle(type){
     var g=new THREE.Group(), o={g:g,wheels:[],rider:null};
+    if(type==='car'&&window.CARMODEL){ var CK=CARMODEL.kinds, CC=CARMODEL.colors, cm=null; try{ cm=CARMODEL.make(CK[(rnd()*CK.length)|0],CC[(rnd()*CC.length)|0]); }catch(e){ console.warn('[traffic] carmodel',e); } if(cm){ cm.g.rotation.order='YXZ'; root.add(cm.g); return cm; } }
     if(type==='car'){ var c=CARCOL[(rnd()*CARCOL.length)|0];
       bx(g,1.3,0.42,2.2,c,0,0.46,0); bx(g,1.1,0.42,1.1,c,0,0.86,-0.1); bx(g,1.0,0.3,0.96,0xb9dcec,0,0.88,-0.1);
       bx(g,1.12,0.05,0.2,0x3a3a40,0,0.3,1.12); bx(g,1.12,0.05,0.2,0x3a3a40,0,0.3,-1.12);
@@ -241,7 +242,8 @@
     if(!c.length) return; q=c[(rnd()*c.length)|0]; var rt=TR.routes[q[2]];
     far.route=rt; far.s=q[3]; far.dir=rnd()<0.5?1:-1; far.lane=laneOf(rt,far.type); fixSpawn(far); far.speed=far.v0*0.8; far.yaw=0; far.fl=null; far.ut=false; far.utRet=null; far.lastLink=null; far.cool=1; far.stopT=0; far.blk=0; far.offT=0; far._init=0; far.tp=1; }
 
-  function updateVehicles(dt,P){
+  var NIGHTV=0;
+  function updateVehicles(dt,P){ try{ NIGHTV=G3b.night(); }catch(e){}
     var o={x:0,z:0,h:0}, i;
     for(i=0;i<TR.V.length;i++){ var v=TR.V[i];
       if(v.taken){ if(v.respawnT>0){ v.respawnT-=dt; if(v.respawnT<=0) respawn(v); } if(v.mesh.g.visible && v.type==='car' && v.hiddenCar) v.mesh.g.visible=false; if(!v.ridden) continue; }
@@ -257,7 +259,10 @@
       var near=Math.abs(v.x-P.px)<110&&Math.abs(v.z-P.pz)<110;
       var g=v.mesh.g; g.visible=near&&!(v.type==='car'&&v.hiddenCar);
       if(!g.visible) continue;
-      v.spin+=v.speed*dt/0.28; g.position.set(v.x,gy(v.x,v.z)+(v.type==='car'?Math.sin(v.ph+performance.now()*0.012)*0.01*Math.min(1,v.speed/4):0),v.z); g.rotation.y=v.h;
+      v.spin+=v.speed*dt/0.28; g.position.set(v.x,gy(v.x,v.z)+(v.type==='car'?Math.sin(v.ph+performance.now()*0.012)*0.01*Math.min(1,v.speed/4):0),v.z);
+      if(v.mesh.lights){ /* 비탈·제동에 따라 차체가 기울고, 감속하면 브레이크등·돌면 방향지시등 */ var hs=Math.sin(v.h), hc=Math.cos(v.h), dv=v.speed-(v.pv==null?v.speed:v.pv), dyw=Math.atan2(Math.sin(v.h-(v.ph2==null?v.h:v.ph2)),Math.cos(v.h-(v.ph2==null?v.h:v.ph2)))/Math.max(dt,.004), pt=-Math.atan((gy(v.x+hs*.8,v.z+hc*.8)-gy(v.x-hs*.8,v.z-hc*.8))/1.6)-Math.max(-.02,Math.min(.02,dv/Math.max(dt,.004)*.006)), k5=Math.min(1,dt*6);
+        v.pv=v.speed; v.ph2=v.h; v.yr=(v.yr||0)+(dyw-(v.yr||0))*Math.min(1,dt*3); v.bk=dv<-.4*dt||v.speed<.15?.35:Math.max(0,(v.bk||0)-dt); g.rotation.x+=(pt-g.rotation.x)*k5; g.rotation.z+=(Math.max(-.04,Math.min(.04,v.yr*.02))-g.rotation.z)*k5; v.mesh.lights(v.bk>0,v.yr>.22,v.yr<-.22,NIGHTV>.35); }
+      g.rotation.y=v.h;
       for(var w=0;w<v.mesh.wheels.length;w++){ var wh=v.mesh.wheels[w]; if(v.type==='car') wh.children[0].rotation.x=v.spin; else wh.rotation.x=v.spin; }
       if(v.mesh.rider && v.type==='bike'){ v.mesh.rider.rotation.z=Math.sin(v.spin*0.5)*0.05; } }
   }
