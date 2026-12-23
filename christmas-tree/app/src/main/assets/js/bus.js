@@ -185,7 +185,7 @@ function place(b,dt,P){ var o={x:0,z:0,h:0}; atLine(b.line,b.s,o); b.x=o.x; b.z=
   var near=Math.abs(b.x-P.px)<150&&Math.abs(b.z-P.pz)<150; b.m.root.visible=near||b.rider; }
 
 /* ───────── 탑승/하차 ───────── */
-var CUR=null;
+var CUR=null; BUS.cur=function(){ return CUR; };
 function seats(b,P,M3,D3){ var s=Math.sin(b.h), c=Math.cos(b.h), by=gy(b.x,b.z);
   function w(lx,lz){ return [b.x+lx*c+lz*s, b.z-lx*s+lz*c]; }
   var a=w(0.62,-0.4); P.seat={x:a[0],y:by+0.62,z:a[1]}; P.px=a[0]; P.pz=a[1];

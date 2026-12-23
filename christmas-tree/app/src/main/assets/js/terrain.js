@@ -667,7 +667,11 @@
         g.computeVertexNormals(); g.computeBoundingSphere(); return g;
       }
       var mgeos = [mountGeo(1), mountGeo(23), mountGeo(57)];
-      function SM(key, geo, col, x,y,z, sx,sy,sz, rx,ry,rz){ addCone(geo, x,y,z, sx,sy,sz, ry||0); return S(key, geo, col, x,y,z, sx,sy,sz, rx,ry,rz); }
+      // 예전에 '마을 바깥 배경'이던 먼 산이 지금은 지도 한가운데라서, 동탄호수공원·도로를 덮는 것은 세우지 않는다(난수 순서는 그대로)
+      function mtClear(x,z,r){ if(x+r*0.92 > 35 && x-r*0.92 < 71 && z+r*0.92 > 84 && z-r*0.92 < 174) return false;
+        var RS = window.ROADS||[]; for(var q=0;q<RS.length;q++){ var P = RS[q].pts, hw = (RS[q].w||4)/2+1.2; for(var w=0;w+1<P.length;w++){ var ax=P[w][0], az=P[w][1], dx=P[w+1][0]-ax, dz=P[w+1][1]-az, u=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))); if(Math.hypot(x-ax-dx*u, z-az-dz*u) < r*0.9+hw) return false; } }
+        return true; }
+      function SM(key, geo, col, x,y,z, sx,sy,sz, rx,ry,rz){ if(!mtClear(x,z,Math.max(sx,sz))) return; addCone(geo, x,y,z, sx,sy,sz, ry||0); return S(key, geo, col, x,y,z, sx,sy,sz, rx,ry,rz); }
       function mountCol(tint, snowy){
         var oc = new THREE.Color();
         return function(x,y,z){ var t = y + 0.5, ang = Math.atan2(x,z), sl = 0.64 + 0.07*Math.sin(ang*4+tint) + 0.04*Math.sin(ang*9);
@@ -1064,7 +1068,8 @@
       // 청크 컬링(거리 + 좌우 시야)
       var hv = Math.tan(cam.fov*PI/360) * cam.aspect * 1.15 + 0.12, cpx = cam.position.x, cpz = cam.position.z;
       for(var i=0;i<chunkArr.length;i++){
-        var c = chunkArr[i], dz = c.mz - cpz, dx = c.mx - cpx, d = Math.hypot(c.mx-P.px, c.mz-P.pz) - c.r;
+        var c = chunkArr[i]; if(window.FPV&&FPV.on){ c.g.visible = Math.hypot(c.mx-P.px, c.mz-P.pz) - c.r < 175; continue; }
+        var dz = c.mz - cpz, dx = c.mx - cpx, d = Math.hypot(c.mx-P.px, c.mz-P.pz) - c.r;
         c.g.visible = d < 130 && (dz + c.r) > 0 && (Math.abs(dx) - c.r) < (Math.max(dz,0) + c.r)*hv + 3;
       }
       for(var s=0;s<swayers.length;s++){ var sw = swayers[s]; sw.o.rotation.z = Math.sin(T*sw.spd + sw.ph)*sw.amp; }

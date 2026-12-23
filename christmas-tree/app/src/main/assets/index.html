@@ -1275,7 +1275,7 @@ function wPointerDown(e){
   if(MODE==='hub'){
     // 지도: 작은 지도를 탭하면 전체 지도, 열려 있으면 아무 데나 탭해 닫기
     if(mapLvl===2){ mapLvl=0; return; }
-    { const m=mapRect(mapLvl); if(e.clientX>=m.x-6&&e.clientX<=m.x+m.w+6&&e.clientY>=m.y-6&&e.clientY<=m.y+m.h+6){ mapLvl++; joy.active=false; return; } }
+    if(!(window.FPV&&FPV.on)){ const m=mapRect(mapLvl); if(e.clientX>=m.x-6&&e.clientX<=m.x+m.w+6&&e.clientY>=m.y-6&&e.clientY<=m.y+m.h+6){ mapLvl++; joy.active=false; return; } }
     // 리액션 휠 열림: 슬롯 선택 / 바깥 탭 닫기
     if(emoteOpen){ const i=emoteSliceAt(e.clientX,e.clientY); if(i>=0) popBubble(EMOTES[i],'hero'); emoteOpen=false; emoteHover=-1; return; }
     // ⓐ 칩 탭: 가장 가까운 대상과 상호작용
@@ -1339,6 +1339,10 @@ function setPiggy(v){ PIGGY.on=!!v; const b=document.getElementById('actPiggy');
 const WALK=1.87;  // 걷는 속도(월드단위/초) — 기존 5.6에서 1/3로 낮춤
 function updateHub3(dt){
   if(transitioning){ joy.active=false; return; }
+  const joyW=joy; if(window.FPV) joy=FPV.joy(joyW);
+  try{ updateHub3In(dt,joyW); } finally { joy=joyW; }
+}
+function updateHub3In(dt,joyW){
   if(window.TAXI && TAXI.active){ joy.active=false; joy.dx=joy.dy=0; TAXI.drive(dt,P,M3,D3); updateNearest(); return; }   // 🚕 택시 이동 중(기사님이 운전)
   if(window.BUS && BUS.riding){ joy.active=false; joy.dx=joy.dy=0; BUS.drive(dt,P,M3,D3); updateNearest(); return; }   // 🚌 마을버스 탑승 중
   if(window.ACT && ACT.riding){ ACT.drive(dt,joy,P,M3,D3); window.CAM_MOVE={vx:ACT.vx||0, vz:ACT.vz||0, ref:WALK, extra:0.7}; updateNearest(); return; }   // 🎫 액티비티(활공·헬기·보트·짚라인 등) 탑승 중 — act_core.js
@@ -2051,12 +2055,12 @@ function drawHub3(ts,dt){
   // 월드 앵커 UI: ⓐ칩 · 말풍선 · 리액션 휠 (HUD — 2D/3D 공통)
   drawNearestChip(ts); drawBubbles(ts); drawSpeech(ts); drawEmoteWheel();
   if(joy.active && !emoteOpen) drawJoystick();
-  drawClock(); drawMinimap();
+  if(!(window.FPV&&FPV.on)){ drawClock(); drawMinimap(); } else if(mapLvl===2) drawMinimap();   // 1인칭에선 계기판·내비가 시계와 지도를 대신한다
   // 첫 진입 시 크리스마스 D-day 토스트(한 번)
   if(!toastShown){ toastShown=true; const dd=Math.ceil((new Date(new Date().getFullYear(),11,25)-new Date())/86400000);
     showToast(dd>0?('🎄 크리스마스까지 D-'+dd):(dd===0?'🎄 메리 크리스마스!':'❄️ 눈이 내려요')); }
   drawToast(ts);
-  if(!nearest && !emoteOpen){
+  if(!nearest && !emoteOpen && !(window.FPV&&FPV.on)){
     ctx.save(); ctx.globalAlpha=0.85; ctx.textAlign='center'; ctx.fillStyle='rgba(60,66,86,0.92)';
     ctx.font='600 '+Math.max(11,Math.round(Math.min(W,H)*0.026))+'px "Space Grotesk",system-ui,sans-serif';
     ctx.fillText((window.CAR&&CAR.driving)?'드래그해서 운전 · 놓으면 서서히 멈춰요':'드래그해서 걷기 · 끝까지 밀면 달리기 · 😀 리액션', W/2, H-14);
@@ -2159,6 +2163,7 @@ function drawMapInto(R,full,lv){
   const pp=mp(P.px,P.pz); ctx.fillStyle='#e8453f'; ctx.beginPath(); ctx.arc(pp[0],pp[1],full?5.5:3.8,0,6.2832); ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=1.6; ctx.stroke();
   ctx.restore();
 }
+window.openFullMap=function(){ mapLvl=2; };
 function drawMinimap(){
   if(mapLvl===2){ ctx.save(); ctx.fillStyle='rgba(15,25,40,0.55)'; ctx.fillRect(0,0,W,H); ctx.restore(); drawMapInto(mapRect(2),true,2);
     ctx.save(); ctx.fillStyle='#fff'; ctx.font='700 13px system-ui'; ctx.textAlign='center'; ctx.fillText('탭하면 작게',W/2,H-6); ctx.restore(); return; }
@@ -2741,6 +2746,8 @@ var SCRIPTS=[
   ["js/act_sea.js",32],
   ["js/act_track.js",21],
   ["js/waterfall.js",6],
+  ["js/fpv_kit.js",40],
+  ["js/fpv.js",24],
   ["js/preload.js",6]
 ];
 var total=0; SCRIPTS.forEach(function(e){ if(typeof e==='string') e=[e,30]; total+=e[1]; });

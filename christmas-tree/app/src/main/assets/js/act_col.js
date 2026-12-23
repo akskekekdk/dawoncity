@@ -161,8 +161,9 @@ A.routeClear=function(path,o){ o=o||{}; var mode=o.mode||'ground', r=o.r||0.6, h
 
 /* ───────── 물 지도(5m 격자) ───────── */
 var WC=5;
+function roadOver(x,z){ var h=false; [window.ROADS2,window.ROADS].forEach(function(RR){ (RR||[]).forEach(function(r){ if(h) return; var hw=(r.w||6)/2+1.5, P=r.pts||[]; for(var i=0;i+1<P.length;i++){ var a=P[i], dx=P[i+1][0]-a[0], dz=P[i+1][1]-a[1]; if(x<Math.min(a[0],a[0]+dx)-hw||x>Math.max(a[0],a[0]+dx)+hw||z<Math.min(a[1],a[1]+dz)-hw||z>Math.max(a[1],a[1]+dz)+hw) continue; var u=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1))); if(Math.hypot(x-a[0]-dx*u,z-a[1]-dz*u)<hw){ h=true; return; } } }); }); return h; }   // 도로가 덮은 물길은 배가 다닐 수 없다
 A.initWater=function(done){ var t=town(), x0=t.minX, z0=t.minZ, W=Math.ceil((t.maxX-x0)/WC), H=Math.ceil((t.maxZ-z0)/WC), mask=new Uint8Array(W*H), j=0, t00=performance.now();
-  function chunk(){ var tEnd=performance.now()+10; while(j<H&&performance.now()<tEnd){ for(var i=0;i<W;i++){ var x=x0+i*WC+WC/2, z=z0+j*WC+WC/2; if(COL.inWater(x,z)&&!(COL.onBridge&&COL.onBridge(x,z))){ mask[j*W+i]=solidAt(x,z,2)?0:1; } } j++; }
+  function chunk(){ var tEnd=performance.now()+10; while(j<H&&performance.now()<tEnd){ for(var i=0;i<W;i++){ var x=x0+i*WC+WC/2, z=z0+j*WC+WC/2; if(COL.inWater(x,z)&&!(COL.onBridge&&COL.onBridge(x,z))){ mask[j*W+i]=solidAt(x,z,2)||roadOver(x,z)?0:1; } } j++; }
     if(j<H){ setTimeout(chunk,0); return; } finish(); }
   function finish(){ var lab=new Int32Array(W*H), comps=[], id=0;
     for(var s=0;s<W*H;s++){ if(!mask[s]||lab[s]) continue; id++; var st=[s], n=0, mnx=1e9,mxx=-1e9,mnz=1e9,mxz=-1e9; lab[s]=id; while(st.length){ var c=st.pop(); n++; var ci=c%W, cj=(c/W)|0, cx=x0+ci*WC, cz=z0+cj*WC; if(cx<mnx)mnx=cx; if(cx>mxx)mxx=cx; if(cz<mnz)mnz=cz; if(cz>mxz)mxz=cz;

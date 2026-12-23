@@ -80,19 +80,20 @@
     var mag=joy.active?Math.hypot(joy.dx,joy.dy):0, tvx=-joy.dx, tvz=-joy.dy;
     var throttle=mag>0.1;
     var dh=0;
-    if(throttle){ var hd=Math.atan2(tvx,tvz); dh=wrap(hd-CAR.h);
+    var prev=CAR.speed, FP=joy.phys&&window.FPV?FPV.phys(CAR,dt,MAXV):null;   // 1인칭: 운전대·가속·브레이크/후진 물리
+    if(FP){ dh=FP.dh; throttle=FP.thr; }
+    else { if(throttle){ var hd=Math.atan2(tvx,tvz); dh=wrap(hd-CAR.h);
       var rate=1.6+2.2*Math.min(1,Math.abs(CAR.speed)/2.5);
       CAR.h=wrap(CAR.h+clamp(dh,-rate*dt,rate*dt)); }
     var target=throttle? MAXV*Math.min(1,mag*1.15)*Math.max(0.3,Math.cos(dh)) : 0;
-    var prev=CAR.speed;
     if(target>CAR.speed) CAR.speed+=Math.min(target-CAR.speed,(2.4+MAXV*0.35)*dt);
     else CAR.speed-=Math.min(CAR.speed-target,(throttle?5:2.3)*dt);
-    if(CAR.speed<0.02 && !throttle) CAR.speed=0;
+    if(CAR.speed<0.02 && !throttle) CAR.speed=0; }
     var nx=CAR.x+Math.sin(CAR.h)*CAR.speed*dt, nz=CAR.z+Math.cos(CAR.h)*CAR.speed*dt;
     var r=COL.move(CAR.x,CAR.z,nx,nz,RAD,{nodyn:true});
     r[0]=clamp(r[0],T.minX+0.8,T.maxX-0.8); r[1]=clamp(r[1],T.minZ+1.0,T.maxZ-1.0);
     var mx=r[0]-CAR.x, mz=r[1]-CAR.z, moved=Math.hypot(mx,mz)/Math.max(dt,1e-4);
-    if(moved<CAR.speed) CAR.speed+=(moved-CAR.speed)*Math.min(1,dt*8);   // 벽에 막히면 감속
+    if(moved<Math.abs(CAR.speed)) CAR.speed+=((CAR.speed<0?-moved:moved)-CAR.speed)*Math.min(1,dt*8);   // 벽에 막히면 감속
     // ── 갇힘 해소: 고체 속에 끼었거나(바로) 한참 막혀 있으면(2.5초) 가장 가까운 빈 자리로 빼 준다 ──
     { var emb=orr(r[0],r[1],RAD); var embedded=Math.abs(emb[0]-r[0])+Math.abs(emb[1]-r[1])>0.03;
       if(throttle && moved<0.35) CAR._stk=(CAR._stk||0)+dt; else CAR._stk=Math.max(0,(CAR._stk||0)-dt*2);

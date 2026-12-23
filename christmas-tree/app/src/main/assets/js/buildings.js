@@ -1605,10 +1605,10 @@ G3.register('buildings', {
     if(this._haloMat) this._haloMat.opacity=0.32*lit;
     var ch=this._chunks; if(!ch) return;
     this._t=(this._t||0)+dt;
-    var P=G3.state().P, px=P.px, pz=P.pz, k, c, dx, dz;
+    var P=G3.state().P, px=P.px, pz=P.pz, k, c, dx, dz, vr=(window.FPV&&FPV.on)?125*125:71*71;
     for(k=0;k<ch.length;k++){
       c=ch[k]; dx=c.cx-px; dz=c.cz-pz;
-      c.g.visible = (dx*dx+dz*dz) < 71*71;
+      c.g.visible = (dx*dx+dz*dz) < vr;
     }
     var an=this._anims, t=this._t;
     for(k=0;k<an.length;k++){ c=an[k]; if(c.ch.g.visible) c.fn(t,dt,n); }

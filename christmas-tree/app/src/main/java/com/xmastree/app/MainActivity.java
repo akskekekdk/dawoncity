@@ -83,6 +83,19 @@ public class MainActivity extends Activity {
             return currentVersion();
         }
 
+        /** 1인칭 운전 화면: 가로로 돌리기(true) / 세로로 되돌리기(false) */
+        @JavascriptInterface
+        public void setLandscape(final boolean on) {
+            ui.post(() -> {
+                try {
+                    setRequestedOrientation(on
+                            ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                            : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                    hideSystemUi();
+                } catch (Exception ignore) {}
+            });
+        }
+
         @JavascriptInterface
         public void checkUpdate() {
             ui.post(() -> {

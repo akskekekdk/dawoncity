@@ -50,9 +50,9 @@
     for(i=0;i<skids.length;i++){ var k=skids[i]; if(k.life<=0) continue; k.life-=dt; if(k.life<=0){ k.m.visible=false; continue; } k.m.material.opacity=0.38*clamp(k.life/3,0,1); }
     // ─ FOV / 비네팅 ─
     var sp=on?Math.abs(C.speed):0, tf=BASE_FOV+(on?clamp(sp/8.4,0,1)*7:0);
-    fov+=(tf-fov)*Math.min(1,dt*3); if(Math.abs(cam.fov-fov)>0.05){ cam.fov=fov; cam.updateProjectionMatrix(); }
-    vig.style.opacity=on?String(clamp((sp-5)/3.4,0,1)):'0';
-    if(hud){ if(on){ hud.style.display='block'; hud.innerHTML=Math.round(sp*11)+'<span style="font-size:11px;opacity:.75"> km/h</span><div style="font-size:11px;opacity:.8;margin-top:3px">'+(C.gear||3)+'단'+(brakeK>0.5?' 🛑':'')+'</div>'; } else hud.style.display='none'; }
+    fov+=(tf-fov)*Math.min(1,dt*3); if(!(window.FPV&&FPV.on)&&Math.abs(cam.fov-fov)>0.05){ cam.fov=fov; cam.updateProjectionMatrix(); }
+    vig.style.opacity=on&&!(window.FPV&&FPV.on)?String(clamp((sp-5)/3.4,0,1)):'0';
+    if(hud){ if(on&&!(window.FPV&&FPV.on)){ hud.style.display='block'; hud.innerHTML=Math.round(sp*11)+'<span style="font-size:11px;opacity:.75"> km/h</span><div style="font-size:11px;opacity:.8;margin-top:3px">'+(C.gear||3)+'단'+(brakeK>0.5?' 🛑':'')+'</div>'; } else hud.style.display='none'; }
     // ─ 엔진음 ─
     if(on&&!AC) engineStart(); if(AC) engineSet(sp,8.4,on);
     // ─ 브레이크/후미등 ─

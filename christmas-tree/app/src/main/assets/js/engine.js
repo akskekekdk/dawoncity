@@ -97,7 +97,7 @@
   var modules=[], built=false;
   var G3={
     THREE:THREE, scene:scene, camera:camera, renderer:renderer,
-    mat:mat, curveMat:curveMat, cloudShadow:{u:uCS,tex:tCS}, lights:{hemi:hemi,sun:sun,ambient:ambient}, toScreen:toScreen, night:night, curve:function(){ return uCurveU.value; },
+    mat:mat, curveMat:curveMat, cloudShadow:{u:uCS,tex:tCS}, lights:{hemi:hemi,sun:sun,ambient:ambient}, toScreen:toScreen, night:night, curve:function(){ return uCurveU.value; }, setCurveOnly:function(v){ uCurveU.value=v; },
     CAM:{ get H(){return CAM_H;}, get BACK(){return CAM_BACK;} },
     // 게임 상태 읽기(쓰기 금지)
     state:function(){ return {
@@ -163,7 +163,9 @@
       var gy=0, up=0; if(window.GH){ gy=GH(P.px,P.pz)+(window.CAM_Y||0); up=Math.max(0,GH(P.px,P.pz+4.5)-gy); } gyS+=(gy-gyS)*0.12; upS+=(up-upS)*0.08; camera.position.set(camPos.x,camPos.y+gyS+upS*0.55,camPos.z); camera.lookAt(camLook.x,camLook.y+gyS+upS*0.12,camLook.z);
     }catch(e){}
     applyDayNight();
+    if(window.FPV) try{ FPV.pre(dt); }catch(e){}   // 👁️ 1인칭 시점 켜기/끄기(js/fpv.js)
     for(var i=0;i<modules.length;i++){ if(modules[i].update){ try{modules[i].update(dt,G3);}catch(e){} } }
+    if(window.FPV&&FPV.on){ FPV.frame(renderer,scene,camera,dt); return; }
     renderer.render(scene,camera);
   }
 
