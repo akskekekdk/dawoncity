@@ -27,7 +27,7 @@ IG.def({id:'snipe',e:'🏹',name:'이동 표적 활쏘기',label:'이동 표적 
     fx.forEach(function(f){ cvs.text(f.e,f.x,f.y-f.t*20,26); });
     if(S.frame){ g.fillStyle='#4a4038'; g.fillRect(0,0,W,40); g.fillRect(0,H-70,W,70); g.fillStyle='#2a241e'; g.fillRect(0,36,W,6); g.fillRect(0,H-72,W,6); }
     cvs.text(wind===0?'🚩':(wind>0?'🚩→':'←🚩'),W-40,18,18,'#fff'); g.strokeStyle='#e0302a'; g.lineWidth=2; circ(g,ax,ay,15,null,'#e0302a',2); g.beginPath(); g.moveTo(ax-22,ay); g.lineTo(ax+22,ay); g.moveTo(ax,ay-22); g.lineTo(ax,ay+22); g.stroke(); cvs.text('🏹',W/2,H-30,30); }
-  newWind(); st(); c.say('십자선을 끌어 과녁 앞에 놓고 쏘기'); c.st.get=function(){ return {tg:function(){ return tg; },wind:function(){ return wind; },aim:function(x,y){ ax=x; ay=y; },fire:fire,arrows:function(){ return arrows; },FL:FL,R:function(){ return R; },wait:function(){ return wait; },hits:function(){ return hits; }}; }; },
+  newWind(); st(); c.say('십자선을 끌어 과녁 앞에 놓고 쏘기'); c.v3=function(){ return {S:S,tg:tg,shots:shots,ax:ax,ay:ay,wait:wait,wind:wind,FL:FL,fx:fx,arrows:arrows,W:W,H:H}; }; c.st.get=function(){ return {tg:function(){ return tg; },wind:function(){ return wind; },aim:function(x,y){ ax=x; ay=y; },fire:fire,arrows:function(){ return arrows; },FL:FL,R:function(){ return R; },wait:function(){ return wait; },hits:function(){ return hits; }}; }; },
  fmt:function(v){ return v+'발'; }});
 
 /* ═════════ 🏺 튕겨 던지기 — 투호·퍼팅 (끌어 올리는 속도 = 거리) ═════════ */
@@ -37,7 +37,7 @@ IG.def({id:'tuho',e:'🏺',name:'손끝 던지기',label:'투호 · 퍼팅',stag
  start:function(c){ var S=this.sets[c.o.set]||this.sets.tuho, W=330, H=420, N=3, R=0, k=0, PER=4, score=0, per=[0,0,0], cvs=IG.cv(c,W,H,S.bg), g=cvs.g, OX=165, OY=380, K=135, jar={x:165,y:180}, smp=[], fly=null, ghost=null, busy=false, over=false, tol=S.tol, lastFb='';
   function place(){ jar.y=R===0?190:OY-(130+c.rnd()*150); jar.x=R===0?165:165+(c.rnd()-.5)*(R===1?90:150); }
   function st(){ c.setStage(R,N,S.t+' · '+(k+1)+'/'+PER+' · '+score.toFixed(1)+'점'); }
-  cvs.drag(function(x,y){ if(busy) return; smp=[[performance.now(),x,y]]; },function(x,y){ if(busy||!smp.length) return; smp.push([performance.now(),x,y]); if(smp.length>12) smp.shift(); },function(x,y){ if(busy||!smp.length) return; smp.push([performance.now(),x,y]); var now=smp[smp.length-1][0], a=smp[0]; for(var i=0;i<smp.length;i++){ if(now-smp[i][0]<=130){ a=smp[i]; break; } } var b=smp[smp.length-1], dt=Math.max(16,b[0]-a[0]); throwIt((b[1]-a[1]),(b[2]-a[2]),dt); smp=[]; });
+  cvs.drag(function(x,y,e){ if(busy) return; smp=[[e.timeStamp,x,y]]; },function(x,y,e){ if(busy||!smp.length) return; smp.push([e.timeStamp,x,y]); if(smp.length>12) smp.shift(); },function(x,y,e){ if(busy||!smp.length) return; smp.push([e.timeStamp,x,y]); var now=smp[smp.length-1][0], a=smp[0]; for(var i=0;i<smp.length;i++){ if(now-smp[i][0]<=130){ a=smp[i]; break; } } if(smp[smp.length-1][2]-a[2]>-18) a=smp[0]; var b=smp[smp.length-1], dt=Math.max(16,b[0]-a[0]); throwIt((b[1]-a[1]),(b[2]-a[2]),dt); smp=[]; });
   function throwIt(dx,dy,dt){ if(dy>-18){ c.say('위쪽으로 휙 튕겨 주세요!','#c06a2a'); return; } var sp=Math.hypot(dx,dy)/dt; var L=clamp(sp*K,40,330), lat=clamp(dx/(-dy),-.9,.9); fly={t:0,L:L,lat:lat,x:OX,y:OY,ex:OX+lat*L*.75,ey:OY-L}; busy=true; c.tone(300,.1,'triangle',.1); }
   function land(){ var d=Math.hypot(fly.ex-jar.x,fly.ey-jar.y), tl=tol[R], r=0, msg; var dist=fly.ey-jar.y, lat=fly.ex-jar.x; if(d<tl){ r=1; msg='🎯 쏙 들어갔어요!'; c.win(); } else if(d<tl*2.1){ r=.35; msg='👍 가장자리에 맞았어요'; c.ok(); } else { msg=(dist<0?'너무 멀리 갔어요 ('+Math.round(-dist)+'만큼)':'조금 짧았어요 ('+Math.round(dist)+'만큼)')+(Math.abs(lat)>tl*1.4?(lat>0?' · 오른쪽으로 치우침':' · 왼쪽으로 치우침'):''); c.bad(); } score+=r; per[R]+=r; ghost={x:fly.ex,y:fly.ey,t:0}; c.say(msg,r>=1?'#3a8a4a':(r>0?'#c08a2a':'#c03a3a')); k++; fly=null; c.after(1000,function(){ ghost=null; if(k>=PER){ k=0; R++; if(R>=N){ over=true; c.finish({rate:clamp(score/8,0,1),lines:['점수 '+score.toFixed(1)+' / 12 (단계별 '+per.map(function(v){ return v.toFixed(1); }).join(' · ')+')'],best:{val:Math.round(score*10),higher:true}}); return; } place(); } busy=false; st(); }); }
   c.tick(function(dt){ if(fly){ fly.t+=dt/(S.throwAnim?.55:.8); if(fly.t>=1){ fly.t=1; land(); } else { var p=fly.t; fly.x=OX+(fly.ex-OX)*p; fly.y=OY+(fly.ey-OY)*p; fly.z=S.throwAnim?Math.sin(p*PI)*70:0; } }
@@ -46,7 +46,7 @@ IG.def({id:'tuho',e:'🏺',name:'손끝 던지기',label:'투호 · 퍼팅',stag
     circ(g,jar.x,jar.y,tol[R],'rgba(0,0,0,.18)','rgba(255,255,255,.6)',2); cvs.text(S.tg,jar.x,jar.y,34); if(ghost) circ(g,ghost.x,ghost.y,6,'rgba(224,80,58,'+Math.max(0,1-ghost.t)+')');
     if(fly) { circ(g,fly.x,fly.y+8,5,'rgba(0,0,0,.25)'); cvs.text(S.em,fly.x,fly.y-(fly.z||0),26); } else if(!busy) cvs.text(S.em,OX,OY,28);
     if(smp.length>1){ g.strokeStyle='rgba(255,255,255,.7)'; g.lineWidth=4; g.beginPath(); smp.forEach(function(q,i){ i?g.lineTo(q[1],q[2]):g.moveTo(q[1],q[2]); }); g.stroke(); } cvs.text('✋',OX,H-14,22); }
-  place(); st(); c.say('위로 휙! 빠를수록 멀리 가요'); c.st.get=function(){ return {jar:jar,K:K,OX:OX,OY:OY,throwIt:throwIt,busy:function(){ return busy; },R:function(){ return R; },score:function(){ return score; }}; }; },
+  place(); st(); c.say('위로 휙! 빠를수록 멀리 가요'); c.v3=function(){ return {S:S,jar:jar,fly:fly,ghost:ghost,busy:busy,smp:smp,tol:tol,R:R,OX:OX,OY:OY,W:W,H:H}; }; c.st.get=function(){ return {jar:jar,K:K,OX:OX,OY:OY,throwIt:throwIt,busy:function(){ return busy; },R:function(){ return R; },score:function(){ return score; }}; }; },
  fmt:function(v){ return (v/10).toFixed(1)+'점'; }});
 
 /* ═════════ ⚽ 승부차기 (방향+세기 스와이프, 골키퍼가 버릇을 읽음) ═════════ */
@@ -54,7 +54,7 @@ IG.def({id:'pk',e:'⚽',name:'승부차기',label:'승부차기',stages:3,
  rule:'공에서 골문 쪽으로 <b>스와이프</b>해요. 방향이 곧 슛 방향, <b>빠를수록 강한 슛</b>!<br>골키퍼는 약한 슛은 닿고 강한 슛은 못 막아요. 같은 쪽만 차면 버릇을 읽혀요. 단계마다 3번.',
  start:function(c){ var W=330, H=330, GL=58, GR=272, GT=66, GB=158, BX=165, BY=288, N=3, R=0, k=0, PER=3, goals=0, per=[0,0,0], cvs=IG.cv(c,W,H,'#4a9a4a'), g=cvs.g, kp={x:165,y:GB-12,tx:165,ty:GB-12,dive:0}, ball={x:BX,y:BY,fly:false}, shot=null, hist=[], busy=false, down=null, over=false, res=null, drift=0;
   function st(){ c.setStage(R,N,'승부차기 · '+(k+1)+'/'+PER+' · 골 '+goals); }
-  cvs.drag(function(x,y){ if(busy) return; down={x:x,y:y,t:performance.now()}; },null,function(x,y){ if(busy||!down) return; var dt=Math.max(30,performance.now()-down.t); kick(x-down.x,y-down.y,dt); down=null; });
+  cvs.drag(function(x,y,e){ if(busy) return; down={x:x,y:y,t:e.timeStamp}; },null,function(x,y,e){ if(busy||!down) return; var dt=Math.max(30,e.timeStamp-down.t); kick(x-down.x,y-down.y,dt); down=null; });
   function kick(dx,dy,dt){ if(busy) return; var len=Math.hypot(dx,dy); if(dy>-24||len<30){ c.say('골문 쪽(위)으로 스와이프!','#c06a2a'); return; } var sp=len/dt; var tx=BX+dx*2.4, ty=BY+dy*2.4; var power=clamp((sp-.25)/1.4,0,1); var flight=.95-power*.6; /* 세게 찰수록 정확도가 떨어져요 */ tx+=(c.rnd()-.5)*power*power*90; ty+=(c.rnd()-.5)*power*power*50;
     var side=tx<BX-26?-1:(tx>BX+26?1:0), pick;
     /* 골키퍼의 선택: 단계 1 무작위, 2 지난 슛 방향을 따라감, 3 가장 많이 찬 쪽을 먼저 읽음 */ var cnt={'-1':0,'0':0,'1':0}; hist.forEach(function(s){ cnt[s]++; });
@@ -66,7 +66,7 @@ IG.def({id:'pk',e:'⚽',name:'승부차기',label:'승부차기',stages:3,
   c.tick(function(dt){ if(shot){ shot.t+=dt; var p=Math.min(1,shot.t/shot.flight); ball.x=shot.x0+(shot.tx-shot.x0)*p; ball.y=shot.y0+(shot.ty-shot.y0)*p; ball.s=1-p*.45; if(shot.t>=.18){ kp.x+=(kp.tx-kp.x)*Math.min(1,dt*9); kp.y+=(kp.ty-kp.y)*Math.min(1,dt*9); } if(p>=1&&!shot.fin){ shot.fin=true; done(); } } drift+=dt; draw(); });
   function draw(){ g.clearRect(0,0,W,H); g.fillStyle='#8ac0e8'; g.fillRect(0,0,W,50); g.fillStyle='#4a9a4a'; g.fillRect(0,50,W,H); g.fillStyle='rgba(255,255,255,.08)'; for(var i=0;i<8;i++) g.fillRect(0,60+i*34,W,17); g.fillStyle='rgba(20,40,20,.55)'; g.fillRect(GL,GT,GR-GL,GB-GT); g.strokeStyle='rgba(255,255,255,.35)'; g.lineWidth=1; for(var x=GL;x<=GR;x+=14){ g.beginPath(); g.moveTo(x,GT); g.lineTo(x,GB); g.stroke(); } for(var y=GT;y<=GB;y+=14){ g.beginPath(); g.moveTo(GL,y); g.lineTo(GR,y); g.stroke(); } g.strokeStyle='#fff'; g.lineWidth=6; g.beginPath(); g.moveTo(GL,GB); g.lineTo(GL,GT); g.lineTo(GR,GT); g.lineTo(GR,GB); g.stroke();
     g.fillStyle='rgba(255,255,255,.3)'; g.fillRect(0,GB+2,W,3); cvs.text('🧤',kp.x,kp.y,38); cvs.text('⚽',ball.x,ball.y,26*(ball.s||1)+(ball.fly?0:4)); if(down){ g.strokeStyle='rgba(255,255,255,.6)'; g.lineWidth=3; g.setLineDash([6,6]); g.beginPath(); g.moveTo(BX,BY); g.lineTo(BX+(0),BY-60); g.stroke(); g.setLineDash([]); } cvs.text('빠르게 스와이프할수록 강한 슛',W/2,H-14,12,'rgba(255,255,255,.8)'); }
-  st(); c.say('골문 쪽으로 쭉 스와이프!'); c.st.get=function(){ return {kick:kick,busy:function(){ return busy; },R:function(){ return R; },goals:function(){ return goals; },hist:hist}; }; },
+  st(); c.say('골문 쪽으로 쭉 스와이프!'); c.v3=function(){ return {kp:kp,ball:ball,shot:shot,GL:GL,GR:GR,GT:GT,GB:GB,BX:BX,BY:BY,W:W,H:H,res:res}; }; c.st.get=function(){ return {kick:kick,busy:function(){ return busy; },R:function(){ return R; },goals:function(){ return goals; },hist:hist}; }; },
  fmt:function(v){ return v+'골'; }});
 
 /* ═════════ ⚾ 타격 (구질을 보고 위치를 잡았다가 놓으면 스윙) ═════════ */
@@ -85,7 +85,7 @@ IG.def({id:'bat',e:'⚾',name:'구질 읽고 타격',label:'타격 체험',stage
     if(ball&&ball.res===null&&ball.p>=0){ var q=pos(ball.p); circ(g,q.x+3,q.y+q.s*10,q.s*8,'rgba(0,0,0,.2)'); cvs.text('⚾',q.x,q.y,32*q.s+4); }
     if(ball&&ball.res!==null&&ball.res>0){ var q2=pos(ball.p); cvs.text(['','⚾','🏏','🎆'][ball.res],q2.x,q2.y-(ball.res*40*(1+Math.min(1,(ball.p-1)*3))),30); }
     circ(g,bx,by,34,'rgba(255,230,100,.18)','rgba(255,230,100,.9)',3); cvs.text('🏏',bx,by,30); if(!hold&&!busy) cvs.text('끌어서 방망이 위치 잡기',W/2,H-34,12,'#fff'); }
-  st(); c.after(700,pitch); c.st.get=function(){ return {ball:function(){ return ball; },pos:function(p){ return ball?pos(p):null; },setBat:function(x,y){ bx=x; by=y; },swing:swing,R:function(){ return R; }}; }; },
+  st(); c.after(700,pitch); c.v3=function(){ return {ball:ball,bx:bx,by:by,pos:pos,hold:hold,W:W,H:H}; }; c.st.get=function(){ return {ball:function(){ return ball; },pos:function(p){ return ball?pos(p):null; },setBat:function(x,y){ bx=x; by=y; },swing:swing,R:function(){ return R; }}; }; },
  fmt:function(v){ return v+'점'; }});
 
 /* ═════════ ⚙️ 거중기 당기기 (왼·오른 번갈아 리듬 + 기울기 균형) ═════════ */

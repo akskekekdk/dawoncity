@@ -24,7 +24,7 @@ IG.def({id:'racer',e:'🏎️',name:'레인 레이싱',label:'레인 레이싱',
   function fin(){ var surv=(R*T+Math.min(tt,T))/(N*T); if(R>=N) surv=1; c.finish({rate:clamp(surv*.55+Math.min(1,coins/14)*.45,0,1),lines:['달린 거리 '+Math.round(dist/10)+'m',S.co+' '+coins+'개 · 남은 하트 '+hearts],best:{val:Math.round(dist/10)+coins*5,higher:true}}); }
   function draw(){ g.clearRect(0,0,W,H); g.fillStyle=S.bg; g.fillRect(0,0,W,H); g.save(); if(shake>0) g.translate((Math.random()-.5)*8,0); g.fillStyle='rgba(0,0,0,.18)'; g.fillRect(X0,0,LW*3,H); g.strokeStyle=S.ln; g.lineWidth=3; g.setLineDash([20,20]); g.lineDashOffset=-off; [1,2].forEach(function(i){ g.beginPath(); g.moveTo(X0+LW*i,-20); g.lineTo(X0+LW*i,H); g.stroke(); }); g.setLineDash([]); g.strokeStyle=S.ln; g.beginPath(); g.moveTo(X0,0); g.lineTo(X0,H); g.moveTo(X0+LW*3,0); g.lineTo(X0+LW*3,H); g.stroke();
     objs.forEach(function(o){ cvs.text(o.e,lx(o.l),o.y,o.k==='co'?30:42); }); if(inv<=0||Math.floor(inv*10)%2===0) cvs.text(S.pl,px,PY,46); g.restore(); cvs.text(hp(),48,18,16,'#fff'); cvs.text(S.co+coins,W-34,18,16,'#fff'); }
-  st(); c.say('◀ ▶ 로 길을 바꿔요'); c.st.get=function(){ return {objs:objs,lane:function(){ return lane; },go:go,hearts:function(){ return hearts; },PY:PY,coins:function(){ return coins; },R:function(){ return R; },over:function(){ return over; }}; }; },
+  st(); c.say('◀ ▶ 로 길을 바꿔요'); c.v3=function(){ return {S:S,objs:objs,px:px,PY:PY,inv:inv,shake:shake,dist:dist,over:over,SP:SP,R:R,X0:X0,LW:LW,W:W,H:H,hearts:hearts,lane:lane,slide:slide}; }; c.st.get=function(){ return {objs:objs,lane:function(){ return lane; },go:go,hearts:function(){ return hearts; },PY:PY,coins:function(){ return coins; },R:function(){ return R; },over:function(){ return over; }}; }; },
  fmt:function(v){ return v+'점'; }});
 
 /* ═════════ 🔫 이동 과녁 사격 (오락실·PC방·성벽) ═════════ */
@@ -44,7 +44,7 @@ IG.def({id:'clay',e:'🔫',name:'이동 과녁 사격',label:'이동 과녁 사�
     draw(); });
   function draw(){ g.clearRect(0,0,W,H); g.fillStyle=S.bg; g.fillRect(0,0,W,H); g.fillStyle=S.gr; g.fillRect(0,GY,W,H-GY); T.forEach(function(o){ cvs.text(o.e,o.x,o.y,o.r*2.2); }); B.forEach(function(b){ if(!b.done) circ(g,b.x,b.y,3+b.t*14,'rgba(255,255,255,.35)'); }); fx.forEach(function(f){ cvs.text(f.e,f.x,f.y,28-f.t*20); });
     if(aim||shells>0){ g.strokeStyle='#e0302a'; g.lineWidth=2; circ(g,ax,ay,16,null,'#e0302a',2); g.beginPath(); g.moveTo(ax-24,ay); g.lineTo(ax+24,ay); g.moveTo(ax,ay-24); g.lineTo(ax,ay+24); g.stroke(); } cvs.text('🔫',W/2,GY+30,34); }
-  setStage(); c.say('끌어서 조준, 떼면 발사!'); c.st.get=function(){ return {T:T,aim:function(x,y){ ax=x; ay=y; },fire:fire,shells:function(){ return shells; },score:function(){ return score; },R:function(){ return R; },wait:function(){ return wait; }}; }; },
+  setStage(); c.say('끌어서 조준, 떼면 발사!'); c.v3=function(){ return {S:S,T:T,B:B,ax:ax,ay:ay,fx:fx,wait:wait,shells:shells,GY:GY,W:W,H:H}; }; c.st.get=function(){ return {T:T,aim:function(x,y){ ax=x; ay=y; },fire:fire,shells:function(){ return shells; },score:function(){ return score; },R:function(){ return R; },wait:function(){ return wait; }}; }; },
  fmt:function(v){ return v+'점'; }});
 
 /* ═════════ 📌 핀볼 ═════════ */

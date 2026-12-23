@@ -21,7 +21,7 @@ function tube(p,r,seg,closed){ return new T.TubeGeometry(new T.CatmullRomCurve3(
 function cap(r,l,r2){ var p=[],i; r2=r2||r; for(i=0;i<=6;i++){ var a=-PI/2+i/6*PI/2; p.push(new T.Vector2(Math.cos(a)*r,Math.sin(a)*r-l/2)); } for(i=0;i<=6;i++){ a=i/6*PI/2; p.push(new T.Vector2(Math.cos(a)*r2+1e-5,Math.sin(a)*r2+l/2)); } return new T.LatheGeometry(p,14); }
 function rod(g,a,b,r,m,r2){ var A=new T.Vector3(a[0],a[1],a[2]), B=new T.Vector3(b[0],b[1],b[2]), d=B.clone().sub(A), q=new T.Mesh(new T.CylinderGeometry(r2||r,r,d.length(),12),m); q.position.copy(A).add(B).multiplyScalar(.5); q.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()); g.add(q); return q; }
 function at(o,L,nx,ny,d){ o.position.set(nx*L.hx*d,ny*L.hy*d,-d); return o; }
-var LE=0x1b1c1f, PL=0x24262a, PL2=0x33363c, SIL=0xb9bec6;
+KIT.T={M:M,add:add,rod:rod,rb:rb,tube:tube,cap:cap,mir:function(){ return mirMat(); }}; var LE=0x1b1c1f, PL=0x24262a, PL2=0x33363c, SIL=0xb9bec6;
 function mDash(){ return M(PL,.86,0,{b:'g'}); } function mSoft(){ return M(LE,.78,0,{b:'l'}); } function mSil(){ return M(SIL,.28,.9); } function mGloss(){ return M(0x0c0d10,.18,.1,{env:.9}); } function mRub(){ return M(0x141416,.92,0,{b:'g'}); } function mChr(){ return M(0xe4e8ee,.12,1,{env:1.3}); }
 
 /* ── 화면(계기판·내비) ── */
@@ -77,6 +77,7 @@ function hand(g,x,y,z,s,o){ if(o&&o.rz&&!o._r){ o._r=1; var e0=o.elbow, cr=Math.
   g.add(h); return h; }
 function shoe(g,x,y,z,c,rx){ var s=new T.Group(); s.position.set(x,y,z); if(rx) s.rotation.x=rx; var a=add(s,new T.SphereGeometry(.05,16,12),M(c||0xf6f6f4,.6,0),0,0,0); a.scale.set(.9,.8,2.1); var b=add(s,rb(.088,.022,.21,.01,.005),M(0xffffff,.7,0),0,-.034,0); add(s,new T.CylinderGeometry(.04,.036,.09,14),M(0x3a4f7a,.9,0,{b:'g'}),0,.05,.05); g.add(s); return s; }
 
+KIT.T.hand=hand; KIT.T.shoe=shoe;
 /* ── 거울 ── */
 function mirrorGeo(w,h,u0,u1,v0,v1){ var g=new T.PlaneGeometry(w,h), uv=g.attributes.uv; for(var i=0;i<uv.count;i++){ uv.setXY(i,u1+(u0-u1)*uv.getX(i),v0+(v1-v0)*uv.getY(i)); } return g; }
 var mirM=null; function mirMat(){ if(!mirM){ mirM=new T.MeshBasicMaterial({map:window.FPV.mirrorTex}); mirM._keep=1; } return mirM; }
@@ -98,7 +99,7 @@ function wheel(o){ o=o||{}; var RR=o.R||.185, g=new T.Group(), sp=new T.Group();
 /* ── 앞유리: 빗방울·와이퍼·옅은 반사 ── */
 function glass(g,L,wd,yb,z){ var c=cv(256,256), x=c.getContext('2d'), t=tex(c), m=new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,opacity:.9}), pl=add(g,new T.PlaneGeometry(L.hx*2.1*1.0,L.hy*2.1*1.0),m,0,0,-1.0); pl.renderOrder=5; var dr=[], a=0, wip=0, pv=[], wm=mRub(); [-.34,.16].forEach(function(px){ var w=new T.Group(); w.position.set(px*wd,yb,z); rod(w,[0,0,0],[.36*wd,.012,.0],.006,wm,.004); rod(w,[.05*wd,.018,.004],[.42*wd,.020,.004],.0045,wm,.0045); g.add(w); pv.push(w); });
   function clear(){ x.clearRect(0,0,256,256); var lg=x.createLinearGradient(0,0,256,150); lg.addColorStop(0,'rgba(255,255,255,.07)'); lg.addColorStop(.3,'rgba(255,255,255,0)'); lg.addColorStop(.55,'rgba(255,255,255,.045)'); lg.addColorStop(.7,'rgba(255,255,255,0)'); x.fillStyle=lg; x.fillRect(0,0,256,256); }
-  clear(); t.needsUpdate=true; var was=false; return function(dt,F){ var W=window.WEATHER, k=W?W.kind:'', rain=k==='rain'||k==='storm', snow=k==='snow'; wip=(rain||snow||wip%1>.02)?wip+dt*(k==='storm'?1.15:.72):0; var u=wip%1, an=Math.sin(Math.min(1,u*1.5)*PI)*1.45; pv.forEach(function(w){ w.rotation.z=an; });
+  clear(); t.needsUpdate=true; var was=false; return function(dt,F){ var W=window.WEATHER, k=W&&!F.dry?W.kind:'', rain=k==='rain'||k==='storm', snow=k==='snow'; wip=(rain||snow||wip%1>.02)?wip+dt*(k==='storm'?1.15:.72):0; var u=wip%1, an=Math.sin(Math.min(1,u*1.5)*PI)*1.45; pv.forEach(function(w){ w.rotation.z=an; });
     if(!rain&&!snow){ if(was){ was=false; dr=[]; clear(); t.needsUpdate=true; } return; } was=true; a+=dt; if(a<.05) return; for(var i=0;i<(k==='storm'?9:5);i++) dr.push({x:Math.random()*256,y:Math.random()*256,r:.7+Math.random()*1.9,l:0}); a=0; var sweep=u<.66; clear(); dr=dr.filter(function(d){ d.l+=.05; if(d.r>1.7) d.y+=(d.r-1.4)*(.6+Math.abs(F.speed)*.12); if(sweep&&d.l>.12&&d.y>70&&Math.random()<.35) return false; return d.y<262&&d.l<5; }); if(dr.length>240) dr.splice(0,dr.length-240);
     dr.forEach(function(d){ x.fillStyle=snow?'rgba(255,255,255,.8)':'rgba(215,232,245,.42)'; x.beginPath(); x.ellipse(d.x,d.y,d.r*.8,d.r*1.1,0,0,6.3); x.fill(); if(!snow){ x.fillStyle='rgba(30,45,60,.35)'; x.beginPath(); x.ellipse(d.x,d.y-d.r*.4,d.r*.6,d.r*.4,0,0,6.3); x.fill(); x.fillStyle='rgba(255,255,255,.85)'; x.fillRect(d.x-.4,d.y+d.r*.3,.9,.9); } }); t.needsUpdate=true; }; }
 

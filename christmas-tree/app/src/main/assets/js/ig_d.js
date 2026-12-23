@@ -83,7 +83,7 @@ IG.def({id:'airhockey',e:'🏒',name:'에어하키 대결',label:'에어하키',
     g.fillStyle='#050d18'; g.fillRect(W/2-GW/2,0,GW,8); g.fillRect(W/2-GW/2,H-8,GW,8); if(goalFlash>0){ g.fillStyle='rgba(255,230,100,'+goalFlash*.35+')'; g.fillRect(0,0,W,H); }
     circ(g,ai.x,ai.y,PR,S.ai,'#fff',4); circ(g,ai.x,ai.y,PR*.5,'rgba(255,255,255,.4)'); circ(g,pad.x,pad.y,PR,S.pc,'#fff',4); circ(g,pad.x,pad.y,PR*.5,'rgba(255,255,255,.4)'); circ(g,puck.x,puck.y,UR,'#222','#ffe27a',3);
     cvs.text(sc[1]+'',22,H/2-28,34,'rgba(255,255,255,.45)'); cvs.text(sc[0]+'',22,H/2+28,34,'rgba(255,255,255,.7)'); }
-  roundStart(); c.st.get=function(){ return {puck:puck,pad:pad,ai:ai,sc:sc,setT:function(x,y){ tx=clamp(x,PR,W-PR); ty=clamp(y,H/2+PR,H-PR); },R:function(){ return R; },over:function(){ return over; }}; }; },
+  roundStart(); c.v3=function(){ return {S:S,pad:pad,ai:ai,puck:puck,sc:sc,goalFlash:goalFlash,PR:PR,UR:UR,GW:GW,W:W,H:H,cvs:cvs,over:over,R:R}; }; c.st.get=function(){ return {puck:puck,pad:pad,ai:ai,sc:sc,setT:function(x,y){ tx=clamp(x,PR,W-PR); ty=clamp(y,H/2+PR,H-PR); },R:function(){ return R; },over:function(){ return over; }}; }; },
  fmt:function(v){ return Math.floor(v/10)+'승'; }});
 
 /* ═════════ 🏀 농구 슛 (포물선 드래그) ═════════ */
@@ -109,7 +109,7 @@ IG.def({id:'hoops',e:'🏀',name:'포물선 슛',label:'농구 슛',stages:3,
     /* 골대 */ g.fillStyle='rgba(255,255,255,.9)'; g.fillRect(hoop.x-hoop.w/2-6,hoop.y-58,hoop.w+12,48); g.strokeStyle='#e0503a'; g.lineWidth=2; g.strokeRect(hoop.x-14,hoop.y-30,28,20); g.strokeStyle='#e0803a'; g.lineWidth=5; g.beginPath(); g.moveTo(hoop.x-hoop.w/2,hoop.y); g.lineTo(hoop.x+hoop.w/2,hoop.y); g.stroke(); g.strokeStyle=S.net; g.lineWidth=1.5; for(var i=0;i<=4;i++){ g.beginPath(); g.moveTo(hoop.x-hoop.w/2+i*hoop.w/4,hoop.y); g.lineTo(hoop.x-hoop.w/3+i*hoop.w/6,hoop.y+30); g.stroke(); }
     if(aim&&aimOn){ var vx=(BX-aim.x)*3.2, vy=(BY-aim.y)*3.2, sp=Math.hypot(vx,vy); if(sp>900){ vx*=900/sp; vy*=900/sp; } var pts=pathPts(vx,vy,preview[R]); g.fillStyle='rgba(255,255,255,.85)'; pts.forEach(function(p,i){ circ(g,p[0],p[1],3.2-i*.04,'rgba(255,255,255,'+(0.9-i*.02)+')'); }); g.strokeStyle='rgba(255,230,120,.7)'; g.lineWidth=3; g.beginPath(); g.moveTo(BX,BY); g.lineTo(aim.x,aim.y); g.stroke(); }
     trail.forEach(function(p,i){ circ(g,p[0],p[1],2+i*.3,'rgba(255,200,100,'+i*.03+')'); }); cvs.text(S.em,ball.x,ball.y+1,30); }
-  setHoop(); newShot(); c.st.get=function(){ return {ball:ball,hoop:hoop,launch:launch,pathPts:pathPts,R:function(){ return R; },busy:function(){ return busy; },BX:BX,BY:BY,GR:GR,made:function(){ return made; }}; }; },
+  setHoop(); newShot(); c.v3=function(){ return {S:S,ball:ball,hoop:hoop,aim:aim,aimOn:aimOn,preview:preview,R:R,pathPts:pathPts,GR:GR,BX:BX,BY:BY,W:W,H:H,busy:busy}; }; c.st.get=function(){ return {ball:ball,hoop:hoop,launch:launch,pathPts:pathPts,R:function(){ return R; },busy:function(){ return busy; },BX:BX,BY:BY,GR:GR,made:function(){ return made; }}; }; },
  fmt:function(v){ return v+'골'; }});
 
 /* ═════════ 🪙 동전 밀기 (푸셔) ═════════ */

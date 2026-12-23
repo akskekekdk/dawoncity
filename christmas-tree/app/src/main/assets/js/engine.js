@@ -141,6 +141,7 @@
   // 방 카메라(고정, 실내를 비스듬히 내려다봄)
   var roomCamPos=new THREE.Vector3(0,3.6,-5.9), roomCamLook=new THREE.Vector3(0,1.25,0.85);
   function render(ts,dt){
+    var igc=window.IG&&IG.cur&&IG.cur.c; if(igc&&igc._v3&&!igc.dead) return; /* 실내 3D 게임 중에는 바깥 마을을 그리지 않는다 */
     buildOnce();
     if(mode==='room'){
       { var wide=window.ROOM_WIDE&&window.ROOM_WIDE[roomId]; roomCamPos.y+=((wide?4.7:3.6)-roomCamPos.y)*0.15; roomCamPos.z+=((wide?-8.5:-5.9)-roomCamPos.z)*0.15; roomCamLook.y+=((wide?1.05:1.25)-roomCamLook.y)*0.15; }   // 넓은 방(앞 라운지 포함)은 카메라를 뒤로

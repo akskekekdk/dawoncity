@@ -41,7 +41,7 @@ function mkCtx(S){
   c.after=function(ms,fn){ var t=setTimeout(function(){ var i=c.tm.indexOf(t); if(i>=0){ c.tm.splice(i,1); IG.live.timers--; } if(!c.dead) fn(); },ms); c.tm.push(t); IG.live.timers++; return t; };
   c.cancel=function(t){ var i=c.tm.indexOf(t); if(i>=0){ clearTimeout(t); c.tm.splice(i,1); IG.live.timers--; } };
   c.on=function(t,ev,fn,opt){ t.addEventListener(ev,fn,opt||false); c.ls.push([t,ev,fn,opt||false]); IG.live.listeners++; };
-  c.tick=function(fn){ c.fns.push(fn); if(c.raf) return; var last=performance.now(); IG.live.raf++; c.raf=requestAnimationFrame(function f(n){ if(c.dead) return; c.raf=requestAnimationFrame(f); var dt=Math.min(0.1,(n-last)/1000); last=n; for(var i=0;i<c.fns.length;i++){ try{ c.fns[i](dt); }catch(e){ console.warn('[ig]',e); } } }); };
+  c.tick=function(fn){ c.fns.push(fn); if(c.raf) return; var last=performance.now(); IG.live.raf++; c.raf=requestAnimationFrame(function f(n){ if(c.dead) return; c.raf=requestAnimationFrame(f); var dt=Math.max(0,Math.min(0.1,(n-last)/1000)); last=n; for(var i=0;i<c.fns.length;i++){ try{ c.fns[i](dt); }catch(e){ console.warn('[ig]',e); } } }); };
   c.tone=tone;
   c.ok=function(){ tone(660,.09,'triangle',.14); tone(880,.12,'triangle',.12,.07); };
   c.bad=function(){ tone(170,.22,'sawtooth',.1); };
@@ -60,7 +60,7 @@ function mkCtx(S){
   c.finish=function(r){ if(c.dead) return; endCtx(S); result(S,r||{rate:0,lines:[]}); };
   return c;
 }
-function endCtx(S){ var c=S&&S.c; if(!c||c.dead) return; c.dead=true; IG.live.ctx--;
+function endCtx(S){ var c=S&&S.c; if(!c||c.dead) return; c.dead=true; IG.live.ctx--; if(c.end){ c.end.forEach(function(f){ try{ f(); }catch(e){} }); c.end.length=0; }
   c.tm.forEach(function(t){ clearTimeout(t); IG.live.timers--; }); c.tm.length=0;
   c.ls.forEach(function(l){ try{ l[0].removeEventListener(l[1],l[2],l[3]); }catch(e){} IG.live.listeners--; }); c.ls.length=0;
   c.osc.slice().forEach(function(ob){ try{ ob.o.stop(); ob.o.disconnect(); ob.g.disconnect(); }catch(e){} IG.live.osc--; }); c.osc.length=0;
