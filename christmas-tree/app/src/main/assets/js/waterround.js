@@ -56,7 +56,7 @@ function compute(){
     cells.forEach(function(c){ MOD[c]=1; if(W[c]&&!owned[c]) F[c]=0; }); info.rivers++; });
   for(i=0;i<NX*NZ;i++){ if(A[i]>128) F[i]=1; }
   COL.overrideWater(function(x,z){ var ix=Math.round((x-X0)/ST), iz=Math.round((z-Z0)/ST); if(ix<0||iz<0||ix>=NX||iz>=NZ) return undefined; var k=iz*NX+ix; if(!MOD[k]) return undefined; return F[k]===1; });
-  window.__water=info;
+  window.__water=info; window.WATERMASK=function(x,z){ var ix=Math.round((x-X0)/ST), iz=Math.round((z-Z0)/ST); return ix>=0&&iz>=0&&ix<NX&&iz<NZ&&A[iz*NX+ix]>128; };   // 화면에 물로 보이는 곳(다리 밑 포함)
 }
 
 var made=false;
@@ -66,7 +66,7 @@ function mesh(G){
   var data=new Uint8Array(NX*NZ*4); for(var iz=0;iz<NZ;iz++) for(var ix=0;ix<NX;ix++){ var r=(NZ-1-iz)*NX+ix, a=A[iz*NX+ix]; var dp=Math.min(1,DEEP[iz*NX+ix]); dp=dp*dp*(3-2*dp); data[r*4]=Math.round(255*(1-0.30*dp)); data[r*4+1]=Math.round(255*(1-0.20*dp)); data[r*4+2]=Math.round(255*(1-0.08*dp)); data[r*4+3]=a; }
   var tex=new T.DataTexture(data,NX,NZ,T.RGBAFormat); tex.magFilter=T.LinearFilter; tex.minFilter=T.LinearFilter; tex.generateMipmaps=false; tex.needsUpdate=true;
   var wd=NX*ST, hd=NZ*ST, geo=new T.PlaneGeometry(wd,hd,40,80), mat=G.mat(0x4a8ac8,{roughness:0.2,metalness:0.1});
-  mat.map=tex; mat.alphaTest=0.5; mat.polygonOffset=true; mat.polygonOffsetFactor=-20; mat.polygonOffsetUnits=-20; mat.side=T.DoubleSide; mat.needsUpdate=true;
+  mat.map=tex; mat.alphaTest=0.5; mat.polygonOffset=true; mat.polygonOffsetFactor=-15; mat.polygonOffsetUnits=-15; /* 도로(-16)보다 뒤: 다리 위 노면을 물이 덮지 않게 */ mat.side=T.DoubleSide; mat.needsUpdate=true;
   var m=new T.Mesh(geo,mat); m.rotation.x=-Math.PI/2; m.position.set(X0-ST/2+wd/2, 0.14, Z0-ST/2+hd/2); m.name='waterround'; m.frustumCulled=false; G.scene.add(m); window.__wrMesh=m;
   // 대체된 직사각형 물판은 숨김
   var hid=0; G.scene.traverse(function(o){ if(o===m||!o.isMesh||!o.geometry||o.geometry.type!=='PlaneGeometry'||!o.material||!o.material.color) return; var c=o.material.color; if(!(c.b>c.r+0.15&&c.b>=c.g-0.05)) return; o.geometry.computeBoundingBox(); var bb=o.geometry.boundingBox, sx=bb.max.x-bb.min.x, sy=bb.max.y-bb.min.y; if(sx<14||sy<6) return; var wp=new T.Vector3(); o.getWorldPosition(wp); if(Math.abs(o.rotation.x+Math.PI/2)>0.01) return;

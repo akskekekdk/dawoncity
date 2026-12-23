@@ -74,8 +74,17 @@ function run(G){ var R2=window.ROADS2||[], st=window.ROADSMOOTH; if(!graded){ gr
         var cur=null; if(hit>=0){ var qx=ex+nx*(hit+.1), qz=ez+nz*(hit+.1), wx=ex-nx*.12, wz=ez-nz*.12, y0=gy(wx,wz), y1=gy(qx,qz); if(Math.abs(y0-y1)<.35&&!COL.inWater(ex+nx*hit/2,ez+nz*hit/2)) cur=[wx,y0+.150,wz,qx,y1+.150,qz,hit]; }
         if(cur&&pv&&(cur[6]>0||pv[6]>0)&&Math.hypot(cur[3]-pv[3],cur[5]-pv[5])<3.5){ var o=F.p.length/3; F.p.push(pv[0],pv[1],pv[2],pv[3],pv[4],pv[5],cur[0],cur[1],cur[2],cur[3],cur[4],cur[5]); F.i.push(o,o+1,o+2,o+1,o+3,o+2); st.fill++; }
         pv=cur; } } });
+  /* ④ 물 위를 지나는 차도 가장자리에 다리 난간(돌 받침 + 가로대 + 기둥). 다른 도로와 만나는 곳은 비운다 */
+  function rails(){ var WM=window.WATERMASK; if(!WM) return 0; var B={p:[],i:[]}, S={p:[],i:[]}, cnt=0, HC={};
+    roads.forEach(function(r){ r.P.forEach(function(q){ var K=Math.floor(q[0]/11)+','+Math.floor(q[1]/11); (HC[K]||(HC[K]=[])).push(q[0],q[1],r.W); }); });
+    function clear(x,z,m){ var a=Math.floor(x/11), b=Math.floor(z/11); for(var u=-1;u<2;u++) for(var v=-1;v<2;v++){ var l=HC[(a+u)+','+(b+v)]; if(l) for(var q=0;q<l.length;q+=3){ var dx=l[q]-x, dz=l[q+1]-z, R=l[q+2]+m; if(dx*dx+dz*dz<R*R) return false; } } return true; }
+    function wall(q,a,b,y0,y1,t){ var o=q.p.length/3; [a,b].forEach(function(e){ var x=e[0], z=e[1], g=e[4], X=x+e[2]*t, Z=z+e[3]*t; q.p.push(x,g+y0,z, x,g+y1,z, x,g+y1,z, X,g+y1,Z, X,g+y1,Z, X,g+y0,Z); }); for(var f=0;f<3;f++) q.i.push(o+f*2,o+f*2+1,o+f*2+6, o+f*2+1,o+f*2+7,o+f*2+6); }
+    roads.forEach(function(r,ri){ var P=r.P, n=P.length; if(n<4||r.W<2.6) return; for(var sg=-1;sg<=1;sg+=2){ var pv=null, run2=0; for(i=0;i<n;i++){ var a=P[Math.max(0,i-1)], b=P[Math.min(n-1,i+1)], tx=b[0]-a[0], tz=b[1]-a[1], l=Math.hypot(tx,tz)||1, nx=-tz/l*sg, nz=tx/l*sg, off=r.W+.22, x=P[i][0]+nx*off, z=P[i][1]+nz*off, cur=null;
+          if(WM(x+nx*1.2,z+nz*1.2)&&clear(x,z,.05)&&clear(x+nx*1.5,z+nz*1.5,.05)) cur=[x,z,nx,nz,gy(x,z)];
+          if(cur&&pv){ wall(B,pv,cur,.05,.34,.22); wall(S,pv,cur,.78,.86,.10); wall(S,pv,cur,.55,.60,.06); if(run2++%2===0){ var k2=.05, e=[cur[0]+tx/l*k2*2,cur[1]+tz/l*k2*2,nx,nz,cur[4]]; wall(S,cur,e,.30,.84,.09); wall(S,e,cur,.30,.84,.09); } cnt++; } pv=cur; } } });
+    mk(B,0xb9b4a8,0,'rs_rail'); mk(S,0x8d979e,0,'rs_rail'); return cnt; }
   if(grp){ G.scene.remove(grp); grp.traverse(function(o){ if(o.geometry) o.geometry.dispose(); }); } grp=new T.Group(); grp.name='roadsmooth'; G.scene.add(grp);
   function mk(q,c,po,nm){ if(!q.i.length) return; var g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(q.p,3)); g.setIndex(q.i); g.computeVertexNormals(); var N=g.attributes.normal; for(var j=0;j<N.count;j++) if(N.getY(j)<0) N.setXYZ(j,-N.getX(j),-N.getY(j),-N.getZ(j)); var m=G.mat(c,{roughness:.95}); m.polygonOffset=true; m.polygonOffsetFactor=m.polygonOffsetUnits=po; m.side=T.DoubleSide; var me=new T.Mesh(g,m); me.name=nm; me.receiveShadow=true; grp.add(me); }
-  mk(A,0x585b63,-16,'rs_asp'); mk(E,0xa8a49a,-17,'rs_curb'); mk(F,0x585b63,-15,'rs_asp'); st.ms=Math.round(performance.now()-t0); }
+  mk(A,0x585b63,-16,'rs_asp'); mk(E,0xa8a49a,-17,'rs_curb'); mk(F,0x585b63,-16,'rs_asp'); st.rail=rails(); st.ms=Math.round(performance.now()-t0); }
 window.G3.register('roadsmooth',{build:function(){},update:function(dt,G){ G=G&&G.scene?G:window.G3; if(grp) grp.visible=!G.state||G.state().MODE==='hub'; var n=(window.ROADS2||[]).length; if(!n||n===done) return; if(n!==seen){ seen=n; wait=0; return; } if(++wait<6) return; var W=window.WALKLIFT; if(!graded&&W&&!W.ready&&!W.off&&wait<4000) return; try{ run(G); }catch(e){ done=n; console.warn('[roadsmooth]',e); } window.ROADSMOOTH.done=true; }});
 })();

@@ -45,8 +45,8 @@ G3.register('northland',{ build:function(G){
   COL.water(function(x,z){ return x>SEA_E[2]&&x<SEA_E[3]&&z>SEA_E[0]&&z<SEA_E[1]; });
   plane(-NW-90,-NW,Z0,Z1,0x4a8ac8,.04,.2,12); plane(NW,NW+90,Z0,Z1,0x4a8ac8,.04,.2,12); plane(-NW-90,NW+90,Z1,Z1+90,0x4a8ac8,.04,.2,12);
   /* 바깥 바다·북쪽 끝은 벽 */ COL.water(function(x,z){ return z>Z0&&((x<-NW||(x>NW&&!(window.LAYOUT&&x<window.LAYOUT.annex.xMax+14)))||z>Z1-2); });
-  /* 다리 — 강마다 양쪽 x=±150 */ var BR=grp(root);
-  RIVERS.forEach(function(r){ var len=r[1]-r[0]+6, cz=(r[0]+r[1])/2; [-150,150].forEach(function(cx){ bx(BR,0xb8946a,cx,.25,cz,6,.4,len); bx(BR,0x8a6a44,cx-2.9,.7,cz,.18,.9,len); bx(BR,0x8a6a44,cx+2.9,.7,cz,.18,.9,len); COL.bridge(cx,cz,3,len/2); }); });
+  /* 다리 — 강마다 양쪽 x=±150: 걸을 수 있는 땅만 등록. 노면은 도로망, 난간은 roadsmooth.js 가 실제 도로를 따라 만든다 */ var BR=grp(root);
+  RIVERS.forEach(function(r){ var len=r[1]-r[0]+6, cz=(r[0]+r[1])/2; [-150,150].forEach(function(cx){ COL.bridge(cx,cz,3,len/2); }); });
   try{ CG.bake(BR); }catch(e){}
   /* ⚓ 오동도 입구 부두: 버스 종점(22,336)이 바다 위라 내리면 물에 빠졌음 → 섬(36,322)까지 이어지는 데크 */
   (function(){ var PG=grp(root); bx(PG,0xb8946a,23,.3,332,18,.4,12); bx(PG,0xa88456,32,.3,326.5,6,.4,5); bx(PG,0x8a6a44,14.1,.8,332,.2,.9,12); bx(PG,0x8a6a44,23,.8,337.9,18,.9,.2);
