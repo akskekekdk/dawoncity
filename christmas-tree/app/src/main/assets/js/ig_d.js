@@ -55,7 +55,7 @@ IG.def({id:'crane',e:'🧸',name:'크레인 인형뽑기',label:'크레인 인�
     g.strokeStyle='#666'; g.lineWidth=3; g.beginPath(); g.moveTo(ST.x,30); g.lineTo(ST.x,ST.y); g.stroke(); g.fillStyle='#555'; g.fillRect(ST.x-12,ST.y-6,24,12); g.strokeStyle='#d03a3a'; g.lineWidth=5; g.lineCap='round'; [-1,1].forEach(function(s){ g.beginPath(); g.moveTo(ST.x+s*10,ST.y); g.lineTo(ST.x+s*ST.jaw,ST.y+20); g.lineTo(ST.x+s*(ST.jaw-8),ST.y+36); g.stroke(); });
     if(ST.st==='move'){ g.setLineDash([4,5]); g.strokeStyle='rgba(120,60,100,.4)'; g.lineWidth=1.5; g.beginPath(); g.moveTo(ST.x,ST.y+40); g.lineTo(ST.x,FY); g.stroke(); g.setLineDash([]); }
     if(flash>0){ g.fillStyle='rgba(255,230,120,'+flash*.4+')'; g.fillRect(0,0,W,H); } });
-  newMachine(); c.st.get=function(){ return {P:P,ST:ST,pts:pts,R:R,drop:drop,setX:function(x){ ST.x=x; }}; }; },
+  newMachine(); c.v3=function(){ return {W:W,H:H,FY:FY,CHX:CHX,P:P,fall:fall,ST:ST,flash:flash,pts:pts,R:R,cvs:cvs}; }; c.st.get=function(){ return {P:P,ST:ST,pts:pts,R:R,drop:drop,setX:function(x){ ST.x=x; }}; }; },
  fmt:function(v){ return v+'점'; }});
 
 /* ═════════ 🏒 에어하키 ═════════ */
@@ -117,7 +117,7 @@ IG.def({id:'pusher',e:'🪙',name:'동전 밀기',label:'동전 밀기',stages:3
  rule:'위쪽을 눌러 <b>동전을 떨어뜨리면</b> 앞뒤로 움직이는 밀대가 쌓인 동전을 앞으로 밀어요.<br>선반 끝에서 떨어진 동전이 내 점수! 💎는 4점. 동전은 판마다 6개.',
  start:function(c){ var W=330, H=420, SY=250, N=3, R=0, left=6, pts=0, cvs=IG.cv(c,W,H,'#2a1e3a'), g=cvs.g, coins=[], pyBase=[104,100,96], t=0, py=0, busy=false, fx=[], speed=[1.35,1.7,2.1], sinceDrop=0, wait=0;
   function mk(x,y,v){ return {x:x,y:y,vx:0,vy:0,r:v>1?12:11,v:v}; }
-  function fillShelf(){ coins=[]; var n=[44,36,28][R]; for(var i=0;i<n;i++){ var x=24+c.rnd()*(W-48), y=pyBase[R]+30+c.rnd()*(SY-pyBase[R]-34); coins.push(mk(x,y,(i%9===4)?4:1)); } for(var k=0;k<6;k++) relax(); coins.forEach(function(q){ q.y=Math.min(q.y,SY-q.r-1); }); left=6; busy=false; c.setStage(R,N,'동전 '+left+'개 · 획득 '+pts+'점'); c.say('위쪽 노란 줄을 눌러 동전을 떨어뜨려요'); }
+  function fillShelf(){ coins=[]; var n=[80,76,72][R], y0=pyBase[R]+28; for(var i=0;i<n;i++){ var x=24+c.rnd()*(W-48), y=y0+c.rnd()*(SY-y0-12); coins.push(mk(x,y,(i%9===4)?4:1)); } for(var k=0;k<40;k++){ relax(); coins.forEach(function(q){ q.y=clamp(q.y,y0,SY-3); }); } left=6; busy=false; c.setStage(R,N,'동전 '+left+'개 · 획득 '+pts+'점'); c.say('위쪽 노란 줄을 눌러 동전을 떨어뜨려요'); }
   function relax(){ for(var it=0;it<3;it++){ for(var i=0;i<coins.length;i++) for(var j=i+1;j<coins.length;j++){ var a=coins[i], b=coins[j], dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy), md=a.r+b.r; if(d<md&&d>.001){ var o=(md-d)/2, nx=dx/d, ny=dy/d; a.x-=nx*o; a.y-=ny*o; b.x+=nx*o; b.y+=ny*o; } } coins.forEach(function(q){ q.x=clamp(q.x,q.r+6,W-q.r-6); }); } }
   cvs.drag(function(x,y){ drop(x,y); },null,null);
   function drop(x,y){ if(busy||left<=0||y>pyBase[R]+10) return; left--; var cx=clamp(x,24,W-24); var q=mk(cx,py+22,1); q.vy=60; coins.push(q); c.tone(900,.05,'triangle',.1); c.tone(700,.05,'triangle',.08,.06); c.setStage(R,N,'동전 '+left+'개 · 획득 '+pts+'점'); sinceDrop=0; }
@@ -131,6 +131,6 @@ IG.def({id:'pusher',e:'🪙',name:'동전 밀기',label:'동전 밀기',stages:3
     g.clearRect(0,0,W,H); var gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#3a2a5a'); gr.addColorStop(1,'#1a1228'); g.fillStyle=gr; g.fillRect(0,0,W,H); g.fillStyle='#d8b050'; g.fillRect(4,6,W-8,pyBase[R]-18); g.fillStyle='#9a7a30'; g.fillRect(4,py+4,W-8,16); g.fillStyle='#ffe27a'; g.fillRect(4,py+4,W-8,5); cvs.text('⬇ 여기를 눌러 떨어뜨리기',W/2,pyBase[R]/2-4,13,'#5a3a10'); g.fillStyle='#4a3a70'; g.fillRect(6,pyBase[R]-6,W-12,SY-pyBase[R]+10); g.fillStyle='#6a5a98'; g.fillRect(6,SY+2,W-12,10); g.fillStyle='#120a20'; g.fillRect(0,SY+12,W,H-SY-12); cvs.text('⬇ 받는 곳',W/2,SY+50,14,'#8a7ab0');
     coins.forEach(function(q){ circ(g,q.x,q.y,q.r,q.v>1?'#8ad8ff':'#f0c040',q.v>1?'#fff':'#a07a10',2); cvs.text(q.v>1?'💎':'',q.x,q.y+1,q.r*1.3); if(q.v===1) circ(g,q.x,q.y,q.r*.55,null,'#c89a20',1.5); });
     fx.forEach(function(f){ cvs.text('+'+f.v,f.x,f.y-f.t*40,20,'rgba(255,240,120,'+(1-f.t/.8)+')'); }); });
-  fillShelf(); c.st.get=function(){ return {coins:coins,drop:function(x){ drop(x,10); },left:function(){ return left; },pts:function(){ return pts; },R:function(){ return R; }}; }; },
+  fillShelf(); c.v3=function(){ return {W:W,H:H,SY:SY,py:py,mid:pyBase[Math.min(R,N-1)],coins:coins,fx:fx,left:left,pts:pts,cvs:cvs}; }; c.st.get=function(){ return {coins:coins,drop:function(x){ drop(x,10); },left:function(){ return left; },pts:function(){ return pts; },R:function(){ return R; }}; }; },
  fmt:function(v){ return v+'점'; }});
 })();

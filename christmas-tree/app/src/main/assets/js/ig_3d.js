@@ -202,5 +202,7 @@ var tm=new T.Vector3(), ax=new T.Vector3();
 /* 볼링장의 '타이밍 바' 볼링을 직접 굴리는 볼링으로 바꾼다 */
 try{ window.T2.bld.K.bowling=function(o){ return function(){ IG.play('bowl',{stamp:o.stamp,title:o.title}); }; }; }catch(e){}
 
-Object.keys(SC).forEach(function(id){ var d=IG.defs[id]; if(!d) return; var o=d.start; d.start=function(c){ o.call(d,c); if(!c.v3||IG.no3d) return; try{ attach(c,id); }catch(e){ console.warn('[ig3d]',id,e); } }; d.fp=true; });
+IG.fp3={SC:SC,m:m,tx:tx,speck:speck,box:box,sh:sh,person:person,hands:hands,sleeve:sleeve,woodT:woodT,rnd:rnd,wrap:wrap};
+function wrap(id){ var d=IG.defs[id]; if(!d) return; var o=d.start; d.start=function(c){ o.call(d,c); if(!c.v3||IG.no3d) return; try{ attach(c,id); }catch(e){ console.warn('[ig3d]',id,e); } }; d.fp=true; }
+Object.keys(SC).forEach(wrap);
 })();
