@@ -122,7 +122,8 @@ G3.register('roadpolish',{
     st.runs++; }
   G3.register('signfix',{
     build:function(){ this.n=0; this.stat=window.SIGNFIX={scanned:0,veh:0,wall:0,dried:0,lifted:0,moved:0,turned:0,runs:0}; },
-    update:function(dt){ if(this.stat.runs>=2) return; this.n++; if(this.n===12||this.n===90){ try{ if(this.n===12){ (window.SIGN_REG||[]).forEach(function(r){ try{ r.m.updateWorldMatrix(true,false); r.m.userData.ox=r.m.matrixWorld.elements[12]; r.m.userData.oz=r.m.matrixWorld.elements[14]; }catch(e){} }); } fixSigns(this.stat); }catch(e){ console.warn('[signfix]',e); } } }
+    update:function(dt){ if(this.stat.runs>=2) return; this.n++; var fin=this.n>12&&!this.fin&&(this.n>=90||(window.ROADSMOOTH&&ROADSMOOTH.done)); if(fin) this.fin=1;   /* 마무리는 도로가 확정되는 즉시(로딩 중) — 시작 뒤에 화면이 튀지 않게 */
+      if(this.n===12||fin){ try{ if(this.n===12){ (window.SIGN_REG||[]).forEach(function(r){ try{ r.m.updateWorldMatrix(true,false); r.m.userData.ox=r.m.matrixWorld.elements[12]; r.m.userData.oz=r.m.matrixWorld.elements[14]; }catch(e){} }); } fixSigns(this.stat); }catch(e){ console.warn('[signfix]',e); } } }
   });
 })();
 })();
