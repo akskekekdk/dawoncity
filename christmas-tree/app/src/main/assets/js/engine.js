@@ -28,17 +28,20 @@
   var uCurveU={value:CURVE};
   // 구름 그림자(skyfx.js 가 텍스처·세기를 채움): x=시간, y=세기(0이면 건너뜀). 실내(곡률≈0)에서는 꺼짐.
   var uCS={value:new THREE.Vector4(0,0,0,0)}, tCS={value:null};
+  var uOut={value:1};   // 1=야외(마을), 0=실내 — 실내 벽그림은 이미 좌우 보정이 되어 있어 뒷면 뒤집기를 하지 않는다
   function curveMat(m){
     m.onBeforeCompile=function(sh){
-      sh.uniforms.uCurve=uCurveU; sh.uniforms.uCS=uCS; sh.uniforms.tCS=tCS;
-      sh.vertexShader='uniform float uCurve;\nvarying vec3 vCsW;\n'+sh.vertexShader.replace('#include <project_vertex>',
+      sh.uniforms.uCurve=uCurveU; sh.uniforms.uOut=uOut; sh.uniforms.uCS=uCS; sh.uniforms.tCS=tCS;
+      sh.vertexShader='uniform float uCurve;\nuniform float uOut;\nvarying vec3 vCsW;\nvarying float vFlp;\n'+sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n  vFlp=0.0;\n#ifdef USE_UV\n  if(uvTransform[0][0]>0.0) vFlp=uOut;\n#endif').replace('#include <project_vertex>',
         [ 'vec4 mvPosition = vec4( transformed, 1.0 );',
           '#ifdef USE_INSTANCING','  mvPosition = instanceMatrix * mvPosition;','#endif',
           'vec4 csw = modelMatrix * mvPosition; vCsW = vec3(csw.xz, step(0.001,uCurve));',
           'mvPosition = modelViewMatrix * mvPosition;',
           'mvPosition.y -= uCurve * mvPosition.z * mvPosition.z;',
           'gl_Position = projectionMatrix * mvPosition;' ].join('\n'));
-      sh.fragmentShader='uniform vec4 uCS;\nuniform sampler2D tCS;\nvarying vec3 vCsW;\n'+sh.fragmentShader.replace('#include <dithering_fragment>',
+      // 양면 간판: 뒤에서 봐도 글자가 거꾸로 보이지 않게 뒷면에서는 그림을 좌우로 뒤집는다
+      sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',['#if defined(USE_UV) && defined(DOUBLE_SIDED)','  vec2 uvS = (gl_FrontFacing || vFlp < 0.5) ? vUv : vec2( 1.0 - vUv.x, vUv.y );','#elif defined(USE_UV)','  vec2 uvS = vUv;','#endif',THREE.ShaderChunk.map_fragment.replace('vUv','uvS')].join('\n')).replace('#include <emissivemap_fragment>',THREE.ShaderChunk.emissivemap_fragment.replace('vUv','uvS'));
+      sh.fragmentShader='uniform vec4 uCS;\nuniform sampler2D tCS;\nvarying vec3 vCsW;\nvarying float vFlp;\n'+sh.fragmentShader.replace('#include <dithering_fragment>',
         [ '#include <dithering_fragment>',
           'if(uCS.y>0.001 && vCsW.z>0.5){',
           '  float csn=texture2D(tCS, vCsW.xy*0.026+vec2(uCS.x*0.03,uCS.x*0.011)).r;',
@@ -130,10 +133,10 @@
       scene.children.forEach(function(c){ if(c.isLight||KEEP.indexOf(c.name)>=0) return; if(c.visible){ hidden.push(c); c.visible=false; } }); }
     else { if(hidden){ hidden.forEach(function(c){ c.visible=true; }); hidden=null; }
       scene.children.forEach(function(c){ if(HIDE.indexOf(c.name)>=0) c.visible=true; }); } }
-  function enterRoom(id){ mode='room'; roomId=id; buildOnce(); townVisible(false); uCurveU.value=0.0005; camera.fov=roomFov(); camera.updateProjectionMatrix();
+  function enterRoom(id){ mode='room'; roomId=id; buildOnce(); townVisible(false); uCurveU.value=0.0005; uOut.value=0; camera.fov=roomFov(); camera.updateProjectionMatrix();
     camera.position.set(0,3.6,-5.9); roomCamPos.set(0,3.6,-5.9); roomCamLook.set(0,1.25,0.85);
     if(roomsMod && roomsMod.show){ try{roomsMod.show(id,G3);}catch(e){} } }
-  function exitRoom(){ mode='hub'; roomId=null; townVisible(true); uCurveU.value=CURVE; camera.fov=FOV; camera.updateProjectionMatrix();
+  function exitRoom(){ mode='hub'; roomId=null; townVisible(true); uCurveU.value=CURVE; uOut.value=1; camera.fov=FOV; camera.updateProjectionMatrix();
     if(roomsMod && roomsMod.hide){ try{roomsMod.hide(G3);}catch(e){} } }
 
   var active=false;

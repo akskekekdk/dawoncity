@@ -1,0 +1,26 @@
+/* lanefix.js — 〰️ 옆길이 붙는 구간에서 끊겨 있던 중앙선·차선을 잇고, 큰길 교차로 안에는 점선 유도선을 그린다.
+ *  도로망·신호가 확정된 뒤 한 번만 만든다. window.LANEFIX: {solid,lane,guide,ms} (미터)
+ */
+(function(){
+'use strict';
+var T=window.THREE; if(!T||!window.G3) return; var LF=window.LANEFIX={solid:0,lane:0,guide:0,done:false}, Y={}, C=1.2, RH={}, RC=12;
+function mark(c,x,z){ Y[c+Math.floor(x/C)+','+Math.floor(z/C)]=1; }
+function has(c,x,z){ var a=Math.floor(x/C), b=Math.floor(z/C); for(var i=-1;i<2;i++) for(var j=-1;j<2;j++) if(Y[c+(a+i)+','+(b+j)]) return true; return false; }
+function scan(scene){ var v=new T.Vector3(); scene.updateMatrixWorld(true); scene.traverse(function(m){ if(!m.isMesh||m.isInstancedMesh||!m.material||!m.material.color||m.material.polygonOffsetFactor!==-18) return; var h=m.material.color.getHex(), c=h===0xf4d03a?'y':h===0xeeeeee?'w':0; if(!c) return; var p=m.geometry.attributes.position, ix=m.geometry.index, n=ix?ix.count:p.count, i, k, q=[[0,0],[0,0],[0,0]]; for(i=0;i+2<n;i+=3){ for(k=0;k<3;k++){ v.fromBufferAttribute(p,ix?ix.getX(i+k):i+k).applyMatrix4(m.matrixWorld); q[k][0]=v.x; q[k][1]=v.z; } for(k=0;k<3;k++){ var s=q[k], t=q[(k+1)%3], L=Math.hypot(s[0]-t[0],s[1]-t[1]), u=Math.max(1,Math.ceil(L)); if(u>200) continue; for(var w=0;w<u;w++) mark(c,s[0]+(t[0]-s[0])*w/u,s[1]+(t[1]-s[1])*w/u); } } }); }
+function dense(P){ var o=[], i, k; for(i=0;i<P.length;i++){ if(i){ var a=P[i-1], b=P[i], L=Math.hypot(b[0]-a[0],b[1]-a[1]), m=Math.max(1,Math.round(L/.6)); for(k=1;k<=m;k++) o.push([a[0]+(b[0]-a[0])*k/m,a[1]+(b[1]-a[1])*k/m]); } else o.push([P[0][0],P[0][1]]); }
+  var S=0; for(i=0;i<o.length;i++){ var p=o[Math.max(0,i-2)], q=o[Math.min(o.length-1,i+2)], l=Math.hypot(q[0]-p[0],q[1]-p[1])||1; if(i) S+=Math.hypot(o[i][0]-o[i-1][0],o[i][1]-o[i-1][1]); o[i][2]=(q[0]-p[0])/l; o[i][3]=(q[1]-p[1])/l; o[i][4]=S; } return o; }
+function build(G){ var t0=performance.now(), gh=window.GH_NOLIFT||window.GH, R=(window.ROADS2||[]).filter(function(r){ return r.pts&&r.pts.length>2&&r.w>=5.5&&!r.spur; }), D, A={y:[],w:[]};
+  scan(G.scene); D=R.map(function(r){ return dense(r.pts); });
+  (window.ROADS2||[]).forEach(function(r){ if(!r.pts) return; var i=R.indexOf(r); (i>=0?D[i]:dense(r.pts)).forEach(function(p){ var K=Math.floor(p[0]/RC)+','+Math.floor(p[1]/RC); (RH[K]||(RH[K]=[])).push([p[0],p[1],p[2],p[3],r,i]); }); });
+  /* 0: 다른 길과 상관없음, 1: 옆길이 붙거나 만나는 자리, 2: 더 큰(또는 같은) 길의 차도 안, 3: 교차로 안에서 내가 주된 길 */
+  function where(p,r,ri){ var a=Math.floor(p[0]/RC), b=Math.floor(p[1]/RC), st=1; for(var i=-1;i<2;i++) for(var j=-1;j<2;j++){ var l=RH[(a+i)+','+(b+j)]; if(l) for(var k=0;k<l.length;k++){ var o=l[k]; if(o[4]===r) continue; var d=Math.hypot(o[0]-p[0],o[1]-p[1]); if(d>=o[4].w/2+.5) continue; var big=o[4].w>r.w+.5||(Math.abs(o[4].w-r.w)<=.5&&o[5]>=0&&o[5]<ri); if(big) return 2; if(d<o[4].w/2+.5&&Math.abs(o[2]*p[2]+o[3]*p[3])<.82||o[4].w>=11) st=3; } } return st; }
+  function cross(x,z){ var L=window.SIGNALS&&SIGNALS.list||[]; for(var i=0;i<L.length;i++){ var s=L[i]; if(Math.abs(s.x-x)>40||Math.abs(s.z-z)>40) continue; for(var k=0;k<s.arms.length;k++){ var m=s.arms[k], dx=x-m.sx, dz=z-m.sz, f=dx*Math.sin(m.h)+dz*Math.cos(m.h), q=Math.abs(dx*Math.cos(m.h)-dz*Math.sin(m.h)); if(f>-.7&&f<3.3&&q<m.w/2+.5) return true; } } return false; }
+  function quad(arr,p,q,off,hw){ var ax=p[0]-p[3]*off, az=p[1]+p[2]*off, bx=q[0]-q[3]*off, bz=q[1]+q[2]*off, v=[[ax+p[3]*hw,az-p[2]*hw],[ax-p[3]*hw,az+p[2]*hw],[bx+q[3]*hw,bz-q[2]*hw],[bx-q[3]*hw,bz+q[2]*hw]].map(function(e){ var g=gh(e[0],e[1]); return [e[0],g+.166,e[1]]; }); [0,1,2,2,1,3].forEach(function(i){ arr.push(v[i][0],v[i][1],v[i][2]); }); }
+  R.forEach(function(r,ri){ var P=D[ri], med=r.med||0, lw=r.lw||2.9, nl=r.nl||1, i, k, sd; var W=P.map(function(p){ var a=has('y',p[0],p[1])&&med<=.5, w=a?0:where(p,r,ri); if(w&&cross(p[0],p[1])) w=2; return w; });
+    for(i=1;i<P.length;i++){ var p=P[i-1], q=P[i], w=W[i], L=q[4]-p[4]; if(!w||w===2||W[i-1]===2) continue; var dash=(q[4]%1.8)<.95;
+      if(med<=.5){ if(w===1){ quad(A.y,p,q,.14,.05); quad(A.y,p,q,-.14,.05); LF.solid+=L; } else if(r.w>=11&&dash){ quad(A.y,p,q,0,.06); LF.guide+=L; } }
+      for(k=1;k<nl;k++) for(sd=-1;sd<2;sd+=2){ var o=sd*(med+lw*k), x=q[0]-q[3]*o, z=q[1]+q[2]*o; if(has('w',x,z)||(med>.5&&has('y',x,z))) continue; if(w===3){ if(dash){ quad(A.w,p,q,o,.05); LF.guide+=L; } } else if((q[4]%5)<2.1){ quad(A.w,p,q,o,.06); LF.lane+=L; } } } });
+  ['y','w'].forEach(function(c){ var a=A[c]; if(!a.length) return; var g=new T.BufferGeometry(), n=new Float32Array(a.length); for(var i=1;i<n.length;i+=3) n[i]=1; g.setAttribute('position',new T.Float32BufferAttribute(a,3)); g.setAttribute('normal',new T.BufferAttribute(n,3)); var m=G.curveMat(new T.MeshStandardMaterial({color:c==='y'?0xf4d03a:0xeeeeee,roughness:.8,side:T.DoubleSide})); m._fw=1; m.polygonOffset=true; m.polygonOffsetFactor=m.polygonOffsetUnits=-18; var me=new T.Mesh(g,m); me.name='lanefix'; me.receiveShadow=true; G.scene.add(me); });
+  Y=RH=null; LF.done=true; LF.ms=Math.round(performance.now()-t0); }
+G3.register('lanefix',{build:function(){},update:function(dt,G){ if(LF.done||LF.bad||!window.ROADSMOOTH||!ROADSMOOTH.done||(window.SIGNALS&&!SIGNALS.ready&&!SIGNALS.bad)) return; try{ build(G&&G.scene?G:window.G3); }catch(e){ LF.bad=true; console.warn('[lanefix]',e); } }});
+})();
