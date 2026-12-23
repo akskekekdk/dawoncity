@@ -18,13 +18,14 @@ function hexs(c){ return '#'+('000000'+c.toString(16)).slice(-6); }
 
 /* ───────── 입구 정의 ───────── */
 var DEF=[
- {id:'cave_crystal',name:'수정 동굴',sub:'CRYSTAL CAVE · 빛나는 보석의 방',anchor:[26,14],kind:'cave',rock:0x7a7480,glow:0x7ad8ff,sg:['#1a2a48','#9ae8ff']},
+ {id:'cave_crystal',name:'수정 동굴',sub:'CRYSTAL CAVE · 빛나는 보석의 방',anchor:[26,14],at:[86,8],kind:'cave',rock:0x7a7480,glow:0x7ad8ff,sg:['#1a2a48','#9ae8ff']},
  {id:'cave_mine',name:'옛 광산 동굴',sub:'OLD MINE · 갱도와 박쥐',anchor:[-36,200],kind:'cave',rock:0x8a7a62,glow:0xffc060,sg:['#3a2a18','#ffd890']},
  {id:'tunnel_sea',name:'해저터널',sub:'SEA TUNNEL · 바다 밑을 걸어요',anchor:null,kind:'tunnel',rock:0xb8c4cc,glow:0x66d0ff,sg:['#0e3a5a','#bff0ff']}
 ];
 window.UG_ENTRANCES=DEF;
 
-function free(x,z,r){ var q=COL.resolve(x,z,r); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.05) return false; if(COL.inWater(x,z)) return false;
+function roadGap(x,z){ var m=99; (window.ROADS2||[]).concat(window.ROADS||[]).forEach(function(q){ for(var i=0;i<q.pts.length;i++){ var p=q.pts[i], dx=p[0]-x, dz=p[1]-z; if(dx>24||dx<-24||dz>24||dz<-24) continue; m=Math.min(m,Math.hypot(dx,dz)-q.w/2); } }); return m; }   // 차도 가장자리까지
+function free(x,z,r){ if(roadGap(x,z)<5.5) return false; var q=COL.resolve(x,z,r); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.05) return false; if(COL.inWater(x,z)) return false;
   var h=GHf(x,z); for(var a=0;a<8;a++){ var px=x+Math.cos(a*PI/4)*r, pz=z+Math.sin(a*PI/4)*r; if(COL.inWater(px,pz)) return false; if(Math.abs(GHf(px,pz)-h)>0.9) return false; }
   var T0=G3.state().TOWN; if(x<T0.minX+6||x>T0.maxX-6||z<T0.minZ+6||z>T0.maxZ-6) return false; if(window.LAYOUT&&LAYOUT.near(x,z+1,2.4,1.6)) return false; return true; }
 function findSpot(ax,az){ for(var rad=0;rad<=110;rad+=2.5) for(var k=0;k<(rad?16:1);k++){ var an=k/16*PI*2+rad*0.3, x=ax+Math.cos(an)*rad, z=az+Math.sin(an)*rad; if(free(x,z,4.2)&&!(Math.abs(x+60)<9&&z>232&&z<306)) return [x,z]; } return null; }
@@ -182,7 +183,7 @@ var placed=[];
 G3.register('underground',{
   build:function(G3b){ registerRooms(); var X=K();
     DEF.forEach(function(d){
-      var p=d.anchor?findSpot(d.anchor[0],d.anchor[1]):findCoast(); if(!p&&d.anchor) p=findSpot(d.anchor[0]+14,d.anchor[1]+10); if(!p&&d.anchor&&window.LAYOUT){ var ap=LAYOUT.annexSpot(2.4,1.6,'ug',d.id); if(ap) p=[ap[0],ap[1]-1]; } if(!p) return;
+      var p=d.at?[d.at[0],d.at[1]]:d.anchor?findSpot(d.anchor[0],d.anchor[1]):findCoast(); if(!p&&d.anchor) p=findSpot(d.anchor[0]+14,d.anchor[1]+10); if(!p&&d.anchor&&window.LAYOUT){ var ap=LAYOUT.annexSpot(2.4,1.6,'ug',d.id); if(ap) p=[ap[0],ap[1]-1]; } if(!p) return;
       var g=ext(d,p[0],p[1]); G3b.scene.add(g); placed.push({g:g,d:d,x:p[0],z:p[1]});
       var hw=2.4, hd=1.6; COL.box(p[0],p[1]+1.0,hw,hd); var dz=p[1]-1.0; COL.door({id:d.id,room:d.id,x:p[0],z:dz,r:0.6});
       window.WORLD_RESERVE.push([p[0],p[1],7]); window.BLD_REG.push({id:d.id,name:d.name,x:p[0],z:p[1]+1,hw:hw,hd:hd,door:{x:p[0],z:dz},theme:'landmark'});

@@ -752,7 +752,7 @@ G3.register('buildings', {
           for(var ru=0;ru<REG.length;ru++){ var re=REG[ru]; if(re.hw==null) continue; var rdx=Math.max(0,Math.abs(nx-re.x)-re.hw), rdz=Math.max(0,Math.abs(nz-re.z)-re.hd), qdx=Math.max(0,Math.abs(nx-re.x)-1.4), qdz=Math.max(0,Math.abs(nz-re.z)-1.4); if(Math.hypot(rdx,rdz)<26.5||Math.hypot(qdx,qdz)<26.5) bad=true; } if(!bad&&window.LAYOUT&&LAYOUT.near(nx,nz,1.4,1.4,null)) bad=true; if(bad) continue;   // 배치 규칙: 중심 반경 25m 안에 다른 건물 발자국 금지(LAYOUT)
           SC_USED.push([nx,nz]); SC_N++; return [nx,nz]; }
         return null; }
-      var FACE_HOME={home2:[1,0],home26:[1,0],home27:[0,-1],home33:[-1,0],home20:[0,1],home32:[0,1]}, NUDGE_HOME={home20:[0,-3.8]};   // home20: 흩뿌린 자리 위로 나중에 도로가 지나가 도로 밖으로 3.8m 물리고 도로(+z) 쪽을 보게 함
+      var FACE_HOME={home2:[1,0],home26:[1,0],home27:[0,-1],home33:[-1,0],home20:[0,1],home32:[0,1]}, NUDGE_HOME={home20:[0,-3.8],home25:[5,2],home10:[2.2,2.2],home34:[-1.2,-2.2],home3:[-1.2,-3]};   // home20: 흩뿌린 자리 위로 나중에 도로가 지나가 도로 밖으로 3.8m 물리고 도로(+z) 쪽을 보게 함
       function cottage(x,z,seed,to){
         { var sc_=scat(x,z); if(sc_){ x=sc_[0]; z=sc_[1]; to=null; } }
         var hn=++HOME_N, htheme=HOME_THEMES[(hn-1)%HOME_THEMES.length];

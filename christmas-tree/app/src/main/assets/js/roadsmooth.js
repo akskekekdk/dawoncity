@@ -83,6 +83,8 @@ function run(G){ var R2=window.ROADS2||[], st=window.ROADSMOOTH; if(!graded){ gr
           if(WM(x+nx*1.2,z+nz*1.2)&&clear(x,z,.05)&&clear(x+nx*1.5,z+nz*1.5,.05)) cur=[x,z,nx,nz,gy(x,z)];
           if(cur&&pv){ wall(B,pv,cur,.05,.34,.22); wall(S,pv,cur,.78,.86,.10); wall(S,pv,cur,.55,.60,.06); if(run2++%2===0){ var k2=.05, e=[cur[0]+tx/l*k2*2,cur[1]+tz/l*k2*2,nx,nz,cur[4]]; wall(S,cur,e,.30,.84,.09); wall(S,e,cur,.30,.84,.09); } cnt++; } pv=cur; } } });
     mk(B,0xb9b4a8,0,'rs_rail'); mk(S,0x8d979e,0,'rs_rail'); return cnt; }
+  /* ⑤ 노면인데 물로 판정되는 틈: 다리로 등록해 차가 빠지거나 멈추지 않게 */
+  st.dry=0; roads.forEach(function(r){ var P=r.P, n=P.length; for(i=0;i<n;i++){ var a=P[Math.max(0,i-1)], b=P[Math.min(n-1,i+1)], tx=b[0]-a[0], tz=b[1]-a[1], l=Math.hypot(tx,tz)||1; for(var f=-.92;f<=.93;f+=.23){ var x=P[i][0]-tz/l*r.W*f, z=P[i][1]+tx/l*r.W*f; if(COL.inWater(x,z)){ COL.bridge(x,z,.9,.9); st.dry++; } } } });
   if(grp){ G.scene.remove(grp); grp.traverse(function(o){ if(o.geometry) o.geometry.dispose(); }); } grp=new T.Group(); grp.name='roadsmooth'; G.scene.add(grp);
   function mk(q,c,po,nm){ if(!q.i.length) return; var g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(q.p,3)); g.setIndex(q.i); g.computeVertexNormals(); var N=g.attributes.normal; for(var j=0;j<N.count;j++) if(N.getY(j)<0) N.setXYZ(j,-N.getX(j),-N.getY(j),-N.getZ(j)); var m=G.mat(c,{roughness:.95}); m.polygonOffset=true; m.polygonOffsetFactor=m.polygonOffsetUnits=po; m.side=T.DoubleSide; var me=new T.Mesh(g,m); me.name=nm; me.receiveShadow=true; grp.add(me); }
   mk(A,0x585b63,-16,'rs_asp'); mk(E,0xa8a49a,-17,'rs_curb'); mk(F,0x585b63,-16,'rs_asp'); st.rail=rails(); st.ms=Math.round(performance.now()-t0); }
