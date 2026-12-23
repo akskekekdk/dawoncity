@@ -178,7 +178,8 @@ function stepBus(b,dt){ var ln=b.line, L=ln.L, o={x:0,z:0,h:0}, n=ln.stops.lengt
   var tgt=ln.stopS[b.next], d=((tgt-b.s)%L+L)%L; if(d>L-0.4) d=0;
   var p1=atLine(ln,b.s,o), h1=p1.h, p2=atLine(ln,b.s+7,{x:0,z:0,h:0}), turn=Math.abs(wrap(p2.h-h1));
   var vmax=7.0*(1-0.55*Math.min(1,turn/1.0)), brake=Math.sqrt(2*2.4*d)+0.7, target=Math.min(vmax,brake);
-  b.v+=clamp(target-b.v,-6*dt,2.0*dt); if(b.v<0.5&&d>0.8) b.v=0.5;
+  var sgl=window.SIGNALS&&SIGNALS.ready&&b.x!=null?SIGNALS.limit(b.x,b.z,b.h||0,3.2):Infinity; if(sgl<target) target=sgl;
+  b.v+=clamp(target-b.v,-6*dt,2.0*dt); if(b.v<0.5&&d>0.8&&sgl>.6) b.v=0.5;
   b.s=(b.s+b.v*dt)%L;
   if(d<0.4||(((tgt-b.s)%L+L)%L>L-1.0&&b.v<1.5)){ b.s=tgt; b.v=0; b.state='dwell'; b.t=0; b.k=b.next; b.next=(b.next+1)%n; b.dwell=6; if(b.rider){ toast('🚌 '+ln.stops[b.k].name+' 정류장 도착'+(b.wantOff?'':' · 내리려면 [내리기]')); } }
   wheelSpin(b,dt); }

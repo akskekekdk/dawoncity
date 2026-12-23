@@ -16,12 +16,14 @@
       osc.type='sawtooth'; osc2.type='triangle'; filt.type='lowpass'; filt.frequency.value=420; gain.gain.value=0;
       osc.connect(filt); osc2.connect(filt); filt.connect(gain); gain.connect(AC.destination); osc.start(); osc2.start();
     }catch(e){ AC=null; } }
+  var gearN=1, cut=0;
   function engineSet(speed,max,on){
     if(!AC||!gain) return; var t=AC.currentTime, r=clamp(speed/Math.max(1,max),0,1);
-    var f=48+r*62+Math.min(speed,8.4)*6;
+    /* 자동 변속: 단마다 회전수가 올랐다가 뚝 떨어진다 */ var ks=speed*11, G=[0,16,32,52,76,120], gi=1; while(gi<5&&ks>G[gi]*(gearN>=gi+1?.86:1)) gi++; if(gi!==gearN){ gearN=gi; cut=.16; } cut=Math.max(0,cut-.016);
+    var rv=clamp((ks-G[gi-1]*.72)/(G[gi]-G[gi-1]*.72),0,1); var f=on&&ks<2?46+Math.sin(t*9)*.8:52+rv*66+gi*3; window.CAR_RPM=on?(ks<2?.8:1.1+rv*3.1):0;
     osc.frequency.setTargetAtTime(f,t,0.08); osc2.frequency.setTargetAtTime(f*0.5,t,0.08);
     filt.frequency.setTargetAtTime(260+r*700,t,0.1);
-    gain.gain.setTargetAtTime(on?(0.012+0.02*r):0,t,0.12); }
+    gain.gain.setTargetAtTime(on?(0.012+0.02*r)*(cut>0?.55:1):0,t,0.07); }
 
   function build(G3){
     THREE=G3.THREE; scene=G3.scene; cam=G3.camera; BASE_FOV=cam.fov||36; fov=BASE_FOV;

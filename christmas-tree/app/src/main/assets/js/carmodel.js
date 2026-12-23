@@ -65,6 +65,7 @@ function make(kind,color){ var tx=kind==='taxi', B=build(tx?'sedan':kind), S=mat
   [[1,P.fz],[-1,P.fz],[1,P.rz],[-1,P.rz]].forEach(function(q){ var pv=new T.Group(); pv.position.set(q[0]*(P.w/2-.075),.255,q[1]); pv.add(new T.Mesh(wheelGeo(),S.wheel)); g.add(pv); o.wheels.push(pv); });
   SG=SG||new T.PlaneGeometry(1.5,2.9); var s=m(SG,S.sh); s.rotation.x=-PI/2; s.position.y=.03;
   o.lights=function(brake,l,r,night){ var on=((performance.now()/380)|0)%2===0; o._t.material=brake?S.brake:(night?S.tailN:S.tail); o._h.material=night?S.headOn:S.head; o._l.material=l&&on?S.sigOn:S.sig; o._r.material=r&&on?S.sigOn:S.sig; };
+  var fine=[a,b,s,o._l,o._r], isFar=null; o.lod=function(f){ if(f===isFar) return; isFar=f; fine.forEach(function(q){ q.visible=!f; }); };   // 멀면 번호판·그림자·깜빡이를 그리지 않는다
   return o; }
 window.CARMODEL={make:make,kinds:['sedan','sedan','suv','hatch','taxi','truck'],colors:[0xf2f3f5,0xf2f3f5,0x24272c,0x24272c,0x8e949c,0xb9bec5,0x1f3f7a,0xa81f22,0x4d5a4a,0xd8cbb0,0x5a7fa8]};
 })();
