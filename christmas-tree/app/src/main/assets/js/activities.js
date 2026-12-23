@@ -121,7 +121,7 @@ var HUD=window.RIDE_HUD=(function(){ var el=null, bar=null, tx=null, last=0;
   return {show:function(label,sec,frac){ if(!el){ if(!document.body) return; mk(); } last=performance.now(); sec=Math.max(0,Math.ceil(sec)); var m=Math.floor(sec/60), s=sec%60; tx.textContent=label+'  '+(m>0?m+'분 ':'')+(s<10&&m>0?'0':'')+s+'초'; bar.style.width=Math.round(clamp(frac,0,1)*100)+'%'; el.style.display='block'; }}; })();
 
 /* ═════════════ RIDE 런타임 ═════════════ */
-var RIDE=window.RIDE={riding:false,cur:null,t:0,vx:0,vz:0,stops:stops,_h:0};
+var RIDE=window.RIDE={riding:false,cur:null,t:0,vx:0,vz:0,stops:stops,_h:0}; RIDE.trainPath=TR_FW;
 function vehPose(d,t){ return d.pose(t); }
 function rideClock(d){ return d.ambient?clock%d.period:RIDE.t; }
 function placeSeats(d,P,M3,D3,pz){ var veh=VEH[d.id]; var carObj=null, seats;
