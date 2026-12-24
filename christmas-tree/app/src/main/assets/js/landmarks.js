@@ -418,7 +418,7 @@ function stall0(B,cx,cz,s,kind,id,nm){
   S.box(cx-s*1.3,-0.05,cz-0.7,0.5,0.6,0.5,0xc8a878); S.cyl(cx-s*1.3,-0.05,cz+0.8,0.2,0.2,0.7,0xb8bcc4,8);
   // 주방 입장: 골목(x 16.2..21.8) 쪽 앞마당에 문 — 충돌은 뒷판~카운터까지만
   LC.box(cx,cz,1.1,1.5);
-  var dxs=cx+s*1.9; doorMark(B,id,id,dxs,cz,st.awn,1.5); regB(id,(window.BLDVAR?BLDVAR.name(nm+' 노점',id.length*7+cz+cx):nm+' 노점')+' (주방)',cx,cz,1.1,1.5,dxs,cz,'landmark');
+  var dxs=cx+s*1.9; doorMark(B,id,id,dxs,cz,st.awn,1.5); regB(id,(({nmstall1:'원조 소룡포',nmstall2:'왕 닭튀김',nmstall3:'흑당 버블티',nmstall4:'골목 취두부',nmstall5:'바다굴전',nmstall6:'소금 닭튀김',nmstall7:'딸기 탕후루',nmstall8:'망고 빙수',nmstall9:'진주 밀크티',nmstall10:'왕할머니 만두',nmstall11:'바삭 소금닭',nmstall12:'숯불 취두부',nmstall13:'지파이 전문',nmstall14:'오징어 구이',nmstall15:'육즙가득 소룡포',nmstall16:'타로 밀크티',nmstall17:'철판 굴전',nmstall18:'대만식 파전',nmstall19:'매콤 닭튀김',nmstall20:'마라 취두부'})[id]||nm)+' 노점',cx,cz,1.1,1.5,dxs,cz,'landmark');
 }
 function buildMarket(){
   /* 야시장: 노점 20채는 각자 신시가지 필지로 옮겨 가고(stall), 홀(nightmarket)·먹거리 2호관(nm_hall)도 각자 필지로 간다.
@@ -536,7 +536,7 @@ function buildSkkuStation(){
     LC.box(p[0],p[1],0.7,0.2); });
   // 1호선 열차 승차: 동쪽 승강장 계단 아래
   B.sign({bg:'#2b64b4',fg:'#fff',fg2:'#cfe2ff',lines:['승강장 ▲','1호선 열차 승차'],rel:0.5,border:'#fff'},-7.6,0.55,89.55,2.3,0.55,PI,140);
-  doorMark(B,'skkutrain','skkutrain',-7.6,88.3,BLUE,2.0); regB('skkutrain','1호선 열차 (승강장)',-7.6,94,1.35,4.5,-7.6,88.3,'station');
+  doorMark(B,'skkutrain','skkutrain',-7.6,88.3,BLUE,2.0); regB('skkutrain','성균관대역 1호선 승강장',-7.6,94,1.35,4.5,-7.6,88.3,'station');
   doorMark(B,'skkustation','skkustation',cx,88.95,BLUE,2.6);
   LC.box(cx,cz,9.9,4.4); regB('skkustation','성균관대역 (1호선)',cx,cz,10,4.5,cx,88.95,'station');
   // 앞뜰 나무/벤치/자전거
@@ -686,7 +686,7 @@ function buildDongtan(){
     S.box(p[0],-0.05,p[1]+0.5,2.4,2.4,0.1,0x9fb4c4); B.w.box(p[0],0.4,p[1]+0.5,2.3,1.9,0.06,0xbcd8ea); S.box(p[0],2.35,p[1],2.8,0.12,1.3,0x3a8a5a); S.box(p[0]-1.2,-0.05,p[1],0.08,2.4,0.08,0x9aa0a8); S.box(p[0]+1.2,-0.05,p[1],0.08,2.4,0.08,0x9aa0a8);
     bench(B,p[0],p[1]+0.15,0,0xb7905c);
     B.sign({bg:'#3a8a5a',fg:'#fff',fg2:'#e8ffe8',lines:['버스정류장 BUS',k?'광역 M5422 · 1007':'7 · 9 · 1004'],rel:0.5,border:'#fff'},p[0],2.78,p[1]-0.4,2.0,0.5,PI,140); LC.box(p[0],p[1]+0.3,1.3,0.5); LC.circle(p[0]-1.2,p[1],0.18); LC.circle(p[0]+1.2,p[1],0.18);
-    var bid=k?'busstop2':'busstop'; doorMark(B,bid,bid,p[0],145.3,0x3a8a5a,1.8); regB(bid,k?'버스 정류장 2 (광역)':'버스 정류장 1',p[0],p[1]+0.3,1.3,0.5,p[0],145.3,'landmark'); });
+    var bid=k?'busstop2':'busstop'; doorMark(B,bid,bid,p[0],145.3,0x3a8a5a,1.8); regB(bid,k?'동탄역 광역버스 정류장':'동탄역 버스 정류장',p[0],p[1]+0.3,1.3,0.5,p[0],145.3,'landmark'); });
   // 버스 + 택시
   S.box(8.0,0.0,142.9,7.2,2.2,2.5,0xd8503f,0); S.box(8.0,0.9,141.62,7.1,0.9,0.06,0xe6f0f8); S.box(8.0,0.2,141.62,7.2,0.3,0.06,0xf3e7d6);
   for(i=0;i<6;i++) B.w.box(5.3+i*1.08,1.0,141.6,0.9,0.8,0.04,0x6a86a8);
@@ -705,7 +705,7 @@ function buildDongtan(){
     S.box(sx-1.16,top+0.25,(z0+z1)/2,0.07,0.07,z1-z0,0x6b3e8a,0,0,0); S.box(sx+1.16,top+0.25,(z0+z1)/2,0.07,0.07,z1-z0,0x6b3e8a,0,0,0);
     B.sign({bg:'#6b3e8a',fg:'#fff',fg2:'#e8dcf5',lines:['SRT 승강장','▲ 탑승 계단'],rel:0.5,border:'#fff'},sx,1.7,z0-0.04,2.2,0.6,PI,140);
     LC.box(sx,(z0+z1)/2,1.2,(z1-z0)/2-0.05); LC.bridge(sx,(z0+z1)/2,1.2,(z1-z0)/2);
-    doorMark(B,'srt','srt',sx,149.75,0x6b3e8a,2.0); regB('srt','SRT 수서행 열차 (승강장)',sx,(z0+z1)/2,1.2,(z1-z0)/2,sx,149.75,'station'); })();
+    doorMark(B,'srt','srt',sx,149.75,0x6b3e8a,2.0); regB('srt','동탄역 SRT 승강장',sx,(z0+z1)/2,1.2,(z1-z0)/2,sx,149.75,'station'); })();
   [[-14.5,144.9],[-19.3,144.9]].forEach(function(p,tk){ S.box(p[0],0.18,p[1],3.6,0.5,1.6,0xf2a65a); S.box(p[0]-0.1,0.66,p[1],1.9,0.5,1.4,0xf2a65a); B.w.box(p[0]-0.1,0.7,p[1]-0.71,1.7,0.4,0.04,0x9fc0d8); S.box(p[0],0.92,p[1],0.7,0.18,0.3,0xf3e7d6); G.box(p[0],1.1,p[1],0.5,0.12,0.2,0xfff0c0);
     S.cyl(p[0]-1.2,0.05,p[1]-0.8,0.26,0.26,0.2,0x4a4a52,8,PI/2,0); S.cyl(p[0]+1.2,0.05,p[1]-0.8,0.26,0.26,0.2,0x4a4a52,8,PI/2,0); LC.box(p[0],p[1],1.8,0.8);
     S.box(p[0]+0.9,-0.02,p[1]-0.79,0.8,0.5,0.05,0xe08a3a); S.box(p[0]+0.9,0.5,p[1]-0.8,0.04,0.04,0.04,0x3a2e2a); // 승차 문

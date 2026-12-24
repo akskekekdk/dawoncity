@@ -374,7 +374,7 @@ G3.register('yeosu',{
     });
     POCHA_POS.forEach(function(pc){ var nm=POCHA[pc.i], g=pochaTent(pc,nm); root.add(g); groups.push({g:g,x:pc.cx,z:pc.cz});
       var dx=pc.cx+pc.fx*(1.7+.9), dz=pc.cz+pc.fz*(1.7+.9); COL.box(pc.cx,pc.cz,1.65,1.65); COL.door({id:pc.id,room:pc.id,x:dx,z:dz,r:.6});
-      window.BLD_REG=window.BLD_REG||[]; window.BLD_REG.push({id:pc.id,name:nm[0]+' (이순신포차거리)',x:pc.cx,z:pc.cz,hw:1.7,hd:1.7,door:{x:dx,z:dz},theme:'landmark'}); });
+      window.BLD_REG=window.BLD_REG||[]; window.BLD_REG.push({id:pc.id,name:nm[0],x:pc.cx,z:pc.cz,hw:1.7,hd:1.7,door:{x:dx,z:dz},theme:'landmark'}); });
     // 전구 줄(포차 거리 위): 인스턴스
     var n=0, pts=[]; POCHA_POS.forEach(function(pc){ var cs=Math.cos(pc.yaw), sn=Math.sin(pc.yaw); function W(lx,lz){ return [pc.cx+lx*cs+lz*sn, pc.cz-lx*sn+lz*cs]; } for(var s2=0;s2<=10;s2++){ var u=s2/10, a=W(-2.3,-2.0+u*4.0), b=W(2.3,-2.0+u*4.0); pts.push([a[0],3.0-Math.sin(u*PI)*.35,a[1]]); pts.push([b[0],3.1-Math.sin(u*PI)*.3,b[1]]); } });   // 포차마다 전구 줄(신시가지 이전 후)
     bulbs=new T.InstancedMesh(new T.SphereGeometry(.09,6,5),(ext.bulbMat=G.mat(0xffe8b0,{roughness:.4})),pts.length); ext.bulbMat.emissive=new T.Color(0xffd070); ext.bulbMat.emissiveIntensity=.5; bulbs.frustumCulled=false;

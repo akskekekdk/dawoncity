@@ -10,7 +10,7 @@
 if(!window.IG||!window.T2||!window.T2.bld||!window.T2.bld.defs||!window.IG.defs.recipe) return;
 var IG=window.IG, T2=window.T2, BL=T2.bld, DEFS=BL.defs;
 function hash(s){ var x=7; s=String(s); for(var i=0;i<s.length;i++) x=(Math.imul(x,31)+s.charCodeAt(i))>>>0; return x; }
-function ST(game,set){ var d=IG.defs[game]; return {k:'ig',e:d.e,l:d.label,game:game,set:set,title:d.name}; }
+function ST(game,set){ var d=IG.defs[game], q=d.sets&&set&&d.sets[set]; /* 약국은 '시약 배합', 우체국은 '우편 분류'처럼 업종에 맞는 말로 */ return {k:'ig',e:d.e,l:(q&&typeof q.t==='string'&&q.t.length<=10)?q.t:d.label,game:game,set:set,title:d.name}; }
 var KEEP={eat:1,rest:1,watch:1,rhythm:1,bowling:1,typing:1,give:1,fashion:1,closet:1,escape:1,ig:1};
 /* ── 마을 상점 37업종: 이모지 → [대표 게임들], 추가로 남길 기존 종류 ── */
 var TYPE={
@@ -46,6 +46,7 @@ function patchType(d,T){ var keep=Object.assign({},KEEP,T.keep||{}), out=[];
   if(T.typing) out.push({k:'typing',e:'⌨️',l:'타자 연습',title:'PC방 타자 연습'});
   (d.st||[]).forEach(function(s){ if(keep[s.k]) out.push(s); });
   if(out.length<2){ var r=rest(); if(r&&!out.some(function(s){ return s.k==='rest'; })) out.push(r); }
+  var sn={}; out=out.filter(function(s){ var k=s.k+(s.l||''); if(sn[k]) return false; sn[k]=1; return true; });
   d.st=out.slice(0,5); d._ig=1; }
 function patchGeneric(d){ var L=d.st; if(!L||!L.length) return; var pool=POOL[d.theme]||(d.theme==='hall'||d.theme==='gate'||d.theme==='stadium'?null:null); var out=[], changed=false;
   L.forEach(function(s,i){ var gm=GENERIC[s.k]; if(!gm||!gm[s.l]||!pool){ out.push(s); return; }
@@ -55,7 +56,7 @@ function patchGeneric(d){ var L=d.st; if(!L||!L.length) return; var pool=POOL[d.
     var h0=hash(d.id+':'+i), pick=null; for(var k=0;k<pool.length;k++){ var q=pool[(h0+k)%pool.length]; if(!has(out,q[0])&&!has(L,q[0])){ pick=q; break; } }
     if(!pick){ return; } out.push(ST(pick[0],pick[1])); changed=true; });
   if(changed){ d.st=out.slice(0,6); d._ig=1; } }
-function patch(d){ try{ if(!d||d._ig||!d.st) return; var T=/^fm_/.test(d.id)?TYPE[d.e]:null; if(T) patchType(d,T); else patchGeneric(d); }catch(e){ console.warn('[ig_hook]',e); } }
+function patch(d){ try{ if(!d||d._ig||!d.st) return; var T=/^fm_/.test(d.id)?(d.games?{g:d.games,keep:(d.xf||[]).reduce(function(o,k){ o[k==='craft'?'rounds':k==='sing'?'rhythm':k]=1; return o; },{})}:TYPE[d.e]):null; if(T) patchType(d,T); else patchGeneric(d); }catch(e){ console.warn('[ig_hook]',e); } }
 /* 이미 방이 등록된 건물(스크립트 로드 중에 세계가 먼저 지어진 경우)은 방 스테이션을 다시 등록한다. 방 연결(link)이 있는 건물은 원래대로 둔다. */
 var redo=[]; DEFS.forEach(function(d){ var had=d.st; patch(d); if(d._ig&&d.st!==had&&T2.rm&&T2.rm.ST&&T2.rm.ST[d.id]){ if(d.link||d.parent){ d.st=had; d._ig=0; } else redo.push(d); } });
 redo.forEach(function(d){ try{ BL.room(d); }catch(e){ console.warn('[ig_hook] room',d.id,e); } });

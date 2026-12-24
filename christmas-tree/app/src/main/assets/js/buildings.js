@@ -738,7 +738,7 @@ G3.register('buildings', {
       }
       // 좌표 기반 무작위 코티지
       var HOME_N=0, CAB_N=0, STALL_N=0, TENT_N=0, BOAT_N=0, SILO_N=0, HUT_N=0;
-      var STALL_NAMES=['과일 노점','채소 노점','꽃 노점','과일 노점 2','채소 노점 2','꽃 노점 2','간식 노점','잡화 노점'];
+      var STALL_NAMES=['햇과일 노점','텃밭채소 노점','봄꽃 수레','이모네 과일','할머니 채소전','길모퉁이 꽃수레','호두과자 노점','만물 잡화상'];
       var HOME_THEMES=['painter','musician','gardener','scientist','bookworm','gamer','chef','fisher','sleepy','collector','tailor','athlete'];
       var HOME_NAMES=['민수','서연','지호','하은','도윤','수아','예준','지우','시우','나은','현우','다인','준서','유나','건우','소율','은우','채원','서진','가온','태양','보라','우진','미래','한결','다솜','이안','새봄','민재','아린','시현','초롱','주원','하늘','영재','별이','동하','소망','라온','푸름'];
       // 🏘️ 집들을 남쪽 마을에 몰아 두지 않고 육지 곳곳에 흩뿌린다 (물·알려진 호수/바다·다른 집과 일정 거리 확보)
@@ -1008,7 +1008,7 @@ G3.register('buildings', {
         bx(0,0.4,zc,0.64,0.5,0.62,0xf3e7d6); gb(0,0.9,zc,0.8,0.78,0.2,hull,0); bx(0,0.86,zc,0.7,0.05,0.68,WOOD);
         pushT(0,0.4,zc,dry); doorP(0,-0.32,0.28,0.4,hull); popT();
         pushT(0,0.4,zc,dry+Math.PI); win(0,0.36,-0.32,0.2,0.2,WHITE); popT();
-        pushT(0,0.48,zc,dry); doorV('boat'+bn,'보트 '+bn+' 선실',0,-0.32,0.32,0.31,'small:boat',hull); popT();
+        pushT(0,0.48,zc,dry); doorV('boat'+bn,(['해돋이호','갈매기호','은파호','순풍호'][(bn-1)%4])+' 선실',0,-0.32,0.32,0.31,'small:boat',hull); popT();
         NEWSTATS.structs++;
       }
       function fishMarket(x,z,to){
@@ -1334,7 +1334,7 @@ G3.register('buildings', {
         s=s||1; begin(x,z,faceRy(x,z,to)); shade(1.9*s,1.5*s);
         var w=3.0*s, d=2.2*s, h=1.3, c1=0xb4875a, c2=0x9e7448;
         cB(0,0,w/2,d/2,0);
-        var cn_=++CAB_N; doorV('cabin'+cn_,'통나무집 '+cn_,-w*0.18,-d/2-0.85,w/2,d/2,'cabin',roofC||0x6f9a78);
+        var cn_=++CAB_N; doorV('cabin'+cn_,'통나무 산장 '+cn_+'호',-w*0.18,-d/2-0.85,w/2,d/2,'cabin',roofC||0x6f9a78);
         if(s>=1){
           canoe(w/2+1.3,-0.9,0.12,0xe8a04a); woodpileL(-w/2-1.5,-1.4,0.25); lanternPost(w/2+0.4,-d/2-0.6,0xffc070); stonePath(-w*0.18,-d/2-1.2,-w*0.18,-d/2-3.0,4); }
         for(var i=0;i<6;i++) bx(0,i*0.22,0,w+(i%2)*0.1,0.22,d+(i%2)*0.1,i%2?c2:c1);
@@ -1449,7 +1449,7 @@ G3.register('buildings', {
           tr(0,0,-0.77,0.65,0.95,0xf7eee0,0); tr(0,0,-0.77,-0.65,0.95,0xf7eee0,0);
           tr(0,0,-0.78,0.3,0.7,0x8b7a88,0); tr(0,0,-0.78,-0.3,0.7,0x8b7a88,0);
           bx(0,0.95,0,0.05,0.05,1.55,WOOD);
-          var tn=++TENT_N; doorV('tent'+tn,'텐트 '+tn,0,-0.78,0.65,0.75,'small:tent',tc[(t+(seed||0))%4][0]);
+          var tn=++TENT_N; doorV('tent'+tn,'캠핑장 '+'ABC'[(tn-1)%3]+'-'+Math.ceil(tn/3)+'번 텐트',0,-0.78,0.65,0.75,'small:tent',tc[(t+(seed||0))%4][0]);
           baseM=_sv; curRy=_sry; curS=_ss; cur=_scur; curChunk=_sch; stack.length=0; ryStack.length=0;
         }
         if(!noTents){ var la=1.9+(seed||0)*0.2+1.05; lampLocal(Math.cos(la)*3.1,0,Math.sin(la)*3.1); }
@@ -1539,7 +1539,7 @@ G3.register('buildings', {
         var COREB={
           xmas:function(){ cC(0,0,0.72,0); doorV('xmas','크리스마스',0,-0.74,0.74,0.74,'xmas',0x2f8a56); },
           photo:function(){ cB(0,0,0.76,0.63,0); doorV('photo','사진관',0,-0.63,0.76,0.63,'photo',0x8a5a9c); },
-          jai:function(){ cB(0,0,0.6,0.56,0); doorV('jai','집',0,-0.56,0.6,0.56,'home',0x4a6aa0); },
+          jai:function(){ cB(0,0,0.6,0.56,0); doorV('jai','광장 앞집',0,-0.56,0.6,0.56,'home',0x4a6aa0); },
           letter:function(){ cB(0,0,0.63,0.58,0); doorV('letter','편지집',0,-0.58,0.63,0.58,'letter',0xc25a6e); }
         };
         B.forEach(function(b){ begin(b.px,b.pz,0); if(COREB[b.id]) COREB[b.id](); });
@@ -1556,7 +1556,7 @@ G3.register('buildings', {
               mannequin(-2.3,-0.8,PINK); mannequin(-2.3,-1.6,SKY); mannequin(1.5,-0.9,YEL); fabricRack(-2.9,-2.4,0); pot(1.6,-1.6,0xb8775a,LAV); break;
             case 'cafe': cB(0,0,0.51,0.48,0); doorV('corecafe','카페',-0.3,-0.48,0.51,0.48,'cafe',0xa9774a);
               parasolTable(1.75,-0.95,0xe79ab0); parasolTable(-2.35,-1.0,0x8fc7d8); cafeSign(2.0,-2.4,'찻집'); break;
-            case 'house': cB(0,0,0.5,0.48,0); var hn_=++HUT_N; doorV('hut'+hn_,'작은 집 '+hn_,0,-0.5,0.5,0.48,'small:house',parseInt(String(d.c1).replace('#',''),16)||0xd98b7a); break;
+            case 'house': cB(0,0,0.5,0.48,0); var hn_=++HUT_N; doorV('hut'+hn_,'다락방 민박 '+hn_+'호',0,-0.5,0.5,0.48,'small:house',parseInt(String(d.c1).replace('#',''),16)||0xd98b7a); break;
             case 'tent': cB(0,0,0.55,0.75,0); doorV('camp','캠핑',0,-0.75,0.55,0.75,'camp',0xe08a4a); break;
             default: cB(0,0,0.5,0.48,0);
           }

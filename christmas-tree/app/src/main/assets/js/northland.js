@@ -54,13 +54,14 @@ G3.register('northland',{ build:function(G){
     plate(PG,'🌺 오동도 입구','동백섬으로 가는 길','#c0392b',3.2,.7,23,2.6,328.3,PI); COL.bridge(23,332,9.2,6.2); COL.bridge(32,326.5,3.2,2.7); try{ T2.reserve(23,332,6); }catch(e){} CG.bake(PG); })();
   /* ── 산굴: 큰 산(높이≥8, 일반형)마다 입구 + 내부 ── */
   var KIND=[['수정 동굴','💎','#3a2a6a',0xb870ff,0x5a4a88],['박쥐 동굴','🦇','#2a2a3a',0x7ad0ff,0x4a4a5a],['광산 동굴','⛏️','#4a3a28',0xffb040,0x6a5a48],['이끼 동굴','🍄','#1f4a38',0x4aff9a,0x3a5a48],['얼음 동굴','🧊','#2a4a6a',0x9ae8ff,0x6a8aa8],['호박 동굴','🔶','#5a3a1a',0xff8a30,0x7a5a38]];
+  /* 굴 이름: 산·골짜기 이름처럼(종류 순서 = KIND 순서) */ var CNAME=['은하수정동굴','황금박쥐굴','옛 금광 갱도','이끼골 동굴','얼음골 동굴','노을빛 석굴','선녀수정굴','밤나무골 박쥐굴','폐은광 갱도','초록벽 동굴','서릿골 빙혈','황토 석굴','별빛동굴','벼락바위굴','옛 탄광 갱도','물안골 동굴','고드름굴','호박석 광혈','옥류동굴','도깨비굴','옛 구리광산','두꺼비굴','한여름 얼음굴','용머리굴','토끼바위굴'];
   var caves=[], ci=0, mts=WORLD_EXT.mountains;
   var CG0=grp(root); CG0.name='cave_mouths';
   mts.forEach(function(H,mi){ if(H.t||H.h<9) return; if(typeof GH!=='function') return;
     var CAVE_FACE={1:PI,9:PI,12:PI,16:0,19:PI/2,23:0}, ang0=(CAVE_FACE[ci+1]!=null?CAVE_FACE[ci+1]:-PI/2), pick=null;   /* 입구가 가장 가까운 도로(측정값) 쪽을 향하도록 그 방향 산비탈부터 찾는다 */
     for(var k=0;k<8&&!pick;k++){ var a=ang0+((k%2)?1:-1)*Math.ceil(k/2)*.5, t=.8, px=H.x+Math.cos(a)*H.rx*t, pz=H.z+Math.sin(a)*H.rz*t;
       if(COL.inWater(px,pz)||COL.inWater(px,pz-2.5)||COL.inWater(px,pz+2.5)) continue; var tooNear=false; for(var cq=0;cq<caves.length;cq++){ var cdx=Math.max(0,Math.abs(px-caves[cq].x)-2.4), cdz=Math.max(0,Math.abs(pz-caves[cq].z)-2); if(Math.hypot(cdx,cdz)<26) tooNear=true; } if(tooNear) continue; /* 배치 규칙: 동굴 사이도 25 이상 */ var busy=false, R=window.WORLD_RESERVE||[]; for(var ri=0;ri<R.length;ri++){ if(Math.hypot(px-R[ri][0],pz-R[ri][1])<R[ri][2]+2.6){ busy=true; break; } } if(busy) continue; pick=[px,pz,a]; }
-    if(!pick) return; var px=pick[0], pz=pick[1], a=pick[2], gy=GH(px,pz), kd=KIND[ci%KIND.length], id='cave_'+(++ci), cvn=window.BLDVAR?BLDVAR.name(kd[0],ci*17+1):kd[0];
+    if(!pick) return; var px=pick[0], pz=pick[1], a=pick[2], gy=GH(px,pz), kd=KIND[ci%KIND.length], id='cave_'+(++ci), cvn=CNAME[ci-1]||kd[0]+' '+ci;
     /* 입구: 바위 기둥 + 상인방 + 어두운 아가리(경사면에 박히게 깊게) */
     var g=grp(CG0); g.position.set(px,gy,pz); var ry=Math.atan2(-Math.cos(a),-Math.sin(a)); g.rotation.y=ry; var cs=Math.cos(ry), sn=Math.sin(ry);
     function wp(lx,lz){ return [px+lx*cs+lz*sn, pz-lx*sn+lz*cs]; }
