@@ -146,7 +146,7 @@ function building(def){
   else if(k==='pocha'){ /* 아래 별도 */ }
   g.userData.top=top;
   var m1=b.mesh(MV); g.add(m1); if(gl.p.length){ var m2=gl.mesh(MG); g.add(m2); }
-  sign(g,Math.min(hw*2+.6,6.4),1.0,def.s,def.bg,'#ffffff',0,top-.4>4?(k==='market'||k==='cable'?4.4:Math.min(top-.6,4.9)):4.1,-hd-.12,PI,.35);
+  sign(g,Math.min(hw*2+.6,6.4),1.0,def.s,def.bg,'#ffffff',0,k==='cafe'?3.4:top-.4>4?(k==='market'||k==='cable'?4.4:Math.min(top-.6,4.9)):4.1,k==='cafe'?-hd*1.3-.75:-hd-.12,PI,.35);   /* 카페는 지붕 위가 아니라 처마 앞에 단다 */
   return g;
 }
 function pochaTent(pc,nm){

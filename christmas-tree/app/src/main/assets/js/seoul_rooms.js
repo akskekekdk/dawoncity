@@ -156,7 +156,7 @@ room({id:'metro',f:0x9aa0a8,w:0xd0d8e0,b:0x4a5a78,r:0x2a8a4a,lc:0xf0f4ff,t:['서
 function door(def){ var dz=def.cz-def.hd-.75; COL.door({id:def.id,room:def.id,x:def.cx,z:dz,r:.6}); window.BLD_REG=window.BLD_REG||[]; window.BLD_REG.push({id:def.id,name:def.name,x:def.cx,z:def.cz,hw:def.hw,hd:def.hd,door:{x:def.cx,z:dz},theme:'landmark'}); return dz; }
 G3.register('seoul_rooms',{ build:function(G){ var root=new T.Group(); root.name='seoul_rooms'; G.scene.add(root); this._r=root; var M=T2.M, bx=T2.bx, plate=T2.plate, padRing=T2.padRing;
   function SHX(id,x,z,hw,hd){ return (window.LAYOUT&&LAYOUT.shiftXY)?LAYOUT.shiftXY(id,x,z,hw,hd):[x,z]; }
-  function enter(def,sign){ var _p=SHX(def.id,def.cx,def.cz,def.hw,def.hd); def.cx=_p[0]; def.cz=_p[1]; var dz=door(def); padRing(root,def.cx,dz,0xffb84a,0.04); plate(root,sign,def.name,'#a8501a',2.6,0.6,def.cx,2.3,dz+0.2,PI); }
+  function enter(def,sign,own){ var _p=SHX(def.id,def.cx,def.cz,def.hw,def.hd); def.cx=_p[0]; def.cz=_p[1]; var dz=door(def); padRing(root,def.cx,dz,0xffb84a,0.04); if(!own) plate(root,sign,def.name,'#a8501a',2.6,0.6,def.cx,2.3,dz+0.2,PI); }
   /* 기존 외관에 출입구 */
   enter({id:'lotte',name:'롯데월드타워',cx:50,cz:Z0+44,hw:2.6,hd:2.6},'롯데월드타워');
   enter({id:'nseoul',name:'N서울타워',cx:-4,cz:Z0+66,hw:1.6,hd:.9},'N서울타워');
@@ -165,11 +165,11 @@ G3.register('seoul_rooms',{ build:function(G){ var root=new T.Group(); root.name
   enter({id:'bukchon_hanok',name:'북촌 한옥',cx:-48,cz:Z0+78,hw:3.2,hd:2.4},'북촌 한옥');
   enter({id:'conv',name:'한강 편의점',cx:-30,cz:Z0+7,hw:1.7,hd:1.4},'한강 편의점');
   /* 새 건물 */
-  function shop(id,name,cx,cz,hw,hd,wall,roof,sign){ var _p=SHX(id,cx,cz,hw,hd); cx=_p[0]; cz=_p[1]; var g=new T.Group(); root.add(g); bx(g,wall,cx,1.6,cz,hw*2,3.2,hd*2); bx(g,roof,cx,3.35,cz,hw*2+.5,.3,hd*2+.5); bx(g,0x4a3a2a,cx,1.0,cz-hd-.02,1.2,2.0,.05); bx(g,0xcfe4f6,cx-hw*.6,1.8,cz-hd-.02,.8,.9,.05); bx(g,0xcfe4f6,cx+hw*.6,1.8,cz-hd-.02,.8,.9,.05); plate(g,sign[0],sign[1],sign[2],hw*1.8,.8,cx,3.9,cz-hd-.1,PI); COL.box(cx,cz,hw-.05,hd-.05); enter({id:id,name:name,cx:cx,cz:cz,hw:hw,hd:hd},name); return g; }
+  function shop(id,name,cx,cz,hw,hd,wall,roof,sign){ var _p=SHX(id,cx,cz,hw,hd); cx=_p[0]; cz=_p[1]; var g=new T.Group(); root.add(g); bx(g,wall,cx,1.6,cz,hw*2,3.2,hd*2); bx(g,roof,cx,3.35,cz,hw*2+.5,.3,hd*2+.5); var f=cz-hd-.02; bx(g,0x3a3e44,cx,1.2,f,hw*2-.3,2.3,.05); [-.42,.42].forEach(function(q){ bx(g,0xb9d2dc,cx+q,1.15,f-.04,.76,2.1,.04); bx(g,0xd8dade,cx+q*.3,1.1,f-.08,.04,.5,.04); }); [-1,1].forEach(function(q){ var w0=hw-1.12, xm=cx+q*(.95+w0/2); bx(g,0xa9c4d0,xm,1.5,f-.04,w0,1.5,.04); bx(g,roof,xm,.42,f-.04,w0,.5,.04); }); plate(g,sign[0],sign[1],sign[2],hw*1.8,.8,cx,3.9,cz-hd-.1,PI); COL.box(cx,cz,hw-.05,hd-.05); enter({id:id,name:name,cx:cx,cz:cz,hw:hw,hd:hd},name,1); return g; }
   shop('myeong','명동교자',12,Z0+46,2.6,2.2,0xf0d8a8,0xc8402a,['🍜 명동교자','칼국수 · 만두','#a8321a']);
   shop('club','홍대 라이브클럽',-26,Z0+50,2.8,2.2,0x4a3a6a,0x2a1a4a,['🎹 LIVE CLUB','홍대 인디 라이브','#2a1a4a']);
-  shop('metro','지하철 시청역',12,Z0+31,2.2,1.6,0x6a7a8a,0x2a9a4a,['🚇 2호선','순환선 · 승강장','#1a8a3a']);
-  var _cp=SHX('club',-26,Z0+50,2.8,2.2); for(var i=0;i<6;i++) bx(root,i%2?0x3a2a5a:0x5a3a8a,_cp[0]+(i-2.5)*.9,3.9,_cp[1]-2.3,.3,.3,.05);
+  shop('metro','지하철 시청역',12,Z0+31,2.2,1.6,0x6a7a8a,0x2a9a4a,['🚇 시청역','2호선 · 타는 곳','#1a8a3a']);
+  var _cp=SHX('club',-26,Z0+50,2.8,2.2); for(var i=0;i<6;i++) bx(root,i%2?0x3a2a5a:0x5a3a8a,_cp[0]+(i-2.5)*.9,4.44,_cp[1]-2.26,.3,.16,.05);
 }, update:function(dt,G){ if(this._r) this._r.visible=G.state().MODE==='hub'; } });
 T2.rm={room:room,link:link,skyline:skyline,need:need,grant:grant,menu:menu,res:res,QZ:QZ,B:B,ST:ST,META:META,EAT:EAT,door:door,lettersUI:lettersUI,ymd:ymd};
 T2.seoulRooms={ST:ST,ids:['lotte','lotte_sky','gyeongbok','gwang_guard','nseoul','nseoul_deck','ddp_hall','ddp_media','bukchon_hanok','hanok_ondol','myeong','club','conv','metro']};
