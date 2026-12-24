@@ -77,6 +77,34 @@ G3.register('layout_roads',{ build:function(G){
     });
   }catch(e){ console.warn('[layout_roads] connect',e); }
   window.__spurs={planned:LY.spurs.length, lateNew:nNew, lateFail:nFail, adjacent:nAdj, failed:failed,conn:nConn,connTry:connTry};
+  /* ── 진입로 정리: ① 남의 건물 벽에 붙어 지나면 바깥으로 비켜 가고 ② 이웃 진입로와 나란히 겹치면 그 길로 합류하고 끝난다 ── */
+  try{ spurTidy(); }catch(e){ console.warn('[layout_roads] tidy',e); }
+  function spurTidy(){ var SM=window.SPURTIDY={push:0,pushBad:0,merge:0,mergeBad:0}, NEED=HALF+1, L=LY.spurs.filter(function(s){ return s.pts&&s.pts.length>2&&!s.adj&&!HIDE0(s); });
+    function HIDE0(s){ return !!s.hidden; }
+    function solid(x,z,r){ if(COL.inWater(x,z)) return true; var q=COL.resolve(x,z,r); return Math.abs(q[0]-x)+Math.abs(q[1]-z)>.06; }
+    function plen(P){ var l=0; for(var i=1;i<P.length;i++) l+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]); return l; }
+    var BH={}; B.forEach(function(b){ if(!b||!isFinite(b.hw)||!isFinite(b.hd)) return; var k=Math.floor(b.x/20)+','+Math.floor(b.z/20); (BH[k]=BH[k]||[]).push(b); });
+    function wall(x,z,own){ var cx=Math.floor(x/20), cz=Math.floor(z/20), best=null, bd=NEED; for(var i=-1;i<=1;i++) for(var j=-1;j<=1;j++) (BH[(cx+i)+','+(cz+j)]||[]).forEach(function(b){ if(b.id===own) return; var ex=x-b.x, ez=z-b.z, px=Math.max(-b.hw,Math.min(b.hw,ex)), pz=Math.max(-b.hd,Math.min(b.hd,ez)), d=Math.hypot(ex-px,ez-pz); if(d<bd){ bd=d; var nx=ex-px, nz=ez-pz, l=Math.hypot(nx,nz); if(l<.05){ nx=ex; nz=ez; l=Math.hypot(nx,nz)||1; } best=[d,nx/l,nz/l]; } }); return best; }
+    L.forEach(function(s){ var P=s.pts, n=P.length, hit=false, i, it; for(i=2;i<n-2;i++) if(wall(P[i][0],P[i][1],s.id)){ hit=true; break; } if(!hit) return;
+      var Q=P.map(function(q){ return q.slice(); });
+      for(it=0;it<40;it++){ for(i=2;i<n-2;i++){ var w=wall(Q[i][0],Q[i][1],s.id); if(w){ var m=(NEED-w[0])*.5; Q[i][0]+=w[1]*m; Q[i][1]+=w[2]*m; } }
+        if(it<36) for(i=2;i<n-2;i++){ if(Math.hypot(Q[i][0]-P[i][0],Q[i][1]-P[i][1])<.02&&Math.hypot(Q[i-1][0]-P[i-1][0],Q[i-1][1]-P[i-1][1])<.02&&Math.hypot(Q[i+1][0]-P[i+1][0],Q[i+1][1]-P[i+1][1])<.02) continue; Q[i][0]=Q[i][0]*.6+(Q[i-1][0]+Q[i+1][0])*.2; Q[i][1]=Q[i][1]*.6+(Q[i-1][1]+Q[i+1][1])*.2; } }
+      for(i=2;i<n-2;i++) if(solid(Q[i][0],Q[i][1],1.2)&&!solid(P[i][0],P[i][1],1.2)){ SM.pushBad++; return; }
+      s.pts=Q; SM.push++; });
+    /* 짧은 길이 먼저 자리를 잡고 긴 길이 거기에 합류한다(서로 물고 물리지 않게 이미 정한 길에만 붙인다) */
+    var GH6={}, C=6; function put(s){ var P=s.pts, acc=0; for(var i=1;i<P.length;i++){ var a=P[i-1], b=P[i], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1e-6, m=Math.max(1,Math.round(l)); for(var k=0;k<m;k++){ var f=k/m, x=a[0]+(b[0]-a[0])*f, z=a[1]+(b[1]-a[1])*f; if(acc+l*f<3) continue; var K=Math.floor(x/C)+','+Math.floor(z/C); (GH6[K]=GH6[K]||[]).push([x,z,(b[0]-a[0])/l,(b[1]-a[1])/l,s]); } acc+=l; } }
+    function side(x,z,tx,tz){ var cx=Math.floor(x/C), cz=Math.floor(z/C), best=null, bd=4.8; for(var i=-1;i<=1;i++) for(var j=-1;j<=1;j++) (GH6[(cx+i)+','+(cz+j)]||[]).forEach(function(q){ var d=Math.hypot(q[0]-x,q[1]-z); if(d<bd&&Math.abs(q[2]*tx+q[3]*tz)>.75){ bd=d; best=q; } }); return best; }
+    L.map(function(s){ return [plen(s.pts),s]; }).sort(function(a,b){ return a[0]-b[0]; }).forEach(function(e){ var s=e[1], P=s.pts, i, D=[], acc=0;
+      if(e[0]>14&&!s.reg){ for(i=1;i<P.length;i++){ var a=P[i-1], b=P[i], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1e-6, m=Math.max(1,Math.round(l)); for(var k=0;k<m;k++) D.push([a[0]+(b[0]-a[0])*k/m,a[1]+(b[1]-a[1])*k/m,(b[0]-a[0])/l,(b[1]-a[1])/l,i-1]); }
+        var i0=-1, run=0; for(i=5;i<D.length;i++){ if(side(D[i][0],D[i][1],D[i][2],D[i][3])){ if(i0<0) i0=i; run++; if(run>=7) break; } else { i0=-1; run=0; } }
+        if(run>=7){ /* 합류 지점: 나란해지기 5m 전부터 9m 앞의 이웃 길 중심으로 굽어 든다 */
+          var s0=Math.max(4,i0-5), t=null, i1; for(i1=Math.min(D.length-1,i0+5);i1>i0&&!t;i1--) t=side(D[i1][0],D[i1][1],D[i1][2],D[i1][3]);
+          if(t){ var A=D[s0], R=P.slice(0,A[4]+1), sg=(t[2]*A[2]+t[3]*A[3])<0?-1:1, dd=Math.hypot(t[0]-A[0],t[1]-A[1]), M=Math.max(3,Math.round(dd/2)), ok=dd>4;
+            while(R.length>1&&Math.hypot(R[R.length-1][0]-A[0],R[R.length-1][1]-A[1])<1) R.pop();
+            for(k=0;k<=M;k++){ var u=k/M, u2=u*u, u3=u2*u, x=(2*u3-3*u2+1)*A[0]+(u3-2*u2+u)*dd*A[2]+(3*u2-2*u3)*t[0]+(u3-u2)*dd*t[2]*sg, z=(2*u3-3*u2+1)*A[1]+(u3-2*u2+u)*dd*A[3]+(3*u2-2*u3)*t[1]+(u3-u2)*dd*t[3]*sg; if(k<M&&solid(x,z,1)) ok=false; R.push([x,z]); }
+            if(ok&&R.length>3){ s.pts=R; s.into=t[4].id; SM.merge++; } else SM.mergeBad++; } } }
+      put(s); });
+  }
   /* ── 메시 ── */
   var gy=window.GH_NOLIFT||window.GH||function(){ return 0; };
   function mat(c,po){ var m=G.mat(c,{roughness:0.95}); m.polygonOffset=true; m.polygonOffsetFactor=po; m.polygonOffsetUnits=po; m.side=T.DoubleSide; return m; }
