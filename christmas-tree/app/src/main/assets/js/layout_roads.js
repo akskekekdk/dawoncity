@@ -49,6 +49,7 @@ G3.register('layout_roads',{ build:function(G){
     RS.forEach(function(r,ri){ if(r.spur||!r.pts||r.pts.length<2) return; [0,1].forEach(function(e){ var P=r.pts, q=e?P[P.length-1]:P[0]; if(q[1]<14||q[1]>1040) return; var best=null, bd=1e9, cx=Math.floor(q[0]/SC), cz=Math.floor(q[1]/SC), a, b, l, o;
         for(a=-2;a<=2;a++) for(b=-2;b<=2;b++){ l=SH[(cx+a)+','+(cz+b)]; if(!l) continue; for(o=0;o<l.length;o++){ if(l[o][2]===ri) continue; var d=Math.hypot(q[0]-l[o][0],q[1]-l[o][1]); if(d<bd){ bd=d; best=l[o]; } } }
         if(!best||bd<3.2||bd>18) return; for(var s=1;s<=5;s++){ var x=q[0]+(best[0]-q[0])*s/5, z=q[1]+(best[1]-q[1])*s/5; if(COL.inWater(x,z)) return; }
+        /* 옆·뒤에 있는 점을 붙이면 갈고리처럼 꺾여 톱니와 떠 있는 차선이 생긴다 → 진행 방향 앞쪽만 */ { var q9=P[e?Math.max(0,P.length-4):Math.min(P.length-1,3)], ux=q[0]-q9[0], uz=q[1]-q9[1]; if((ux*(best[0]-q[0])+uz*(best[1]-q[1]))<.6*(Math.hypot(ux,uz)||1)*(Math.hypot(best[0]-q[0],best[1]-q[1])||1)){ window.__snapSkip=(window.__snapSkip||0)+1; return; } }
         if(e) P.push([best[0],best[1]]); else P.unshift([best[0],best[1]]); nSnap++; }); });
   }catch(e){ console.warn('[layout_roads] snap',e); }
   window.__snapEnds=nSnap;
@@ -208,7 +209,7 @@ G3.register('layout_roads',{ build:function(G){
     function nearDoor(q,r){ var cx=Math.floor(q[0]/10), cz=Math.floor(q[1]/10); for(var a=-1;a<=1;a++) for(var b2=-1;b2<=1;b2++){ var l=DH[(cx+a)+','+(cz+b2)]; if(!l) continue; for(var m=0;m<l.length;m++) if(Math.hypot(q[0]-l[m].x,q[1]-l[m].z)<r) return true; } return false; }
     function edgeEnd(q){ return q[1]<14||q[1]>1040||q[0]<-278||q[0]>1388; }
     function shoreEnd(p,e){ var P=p.pts, q=e?P[P.length-1]:P[0], q2=P[e?Math.max(0,P.length-3):Math.min(P.length-1,2)], hx=q[0]-q2[0], hz=q[1]-q2[1], hl=Math.hypot(hx,hz)||1; hx/=hl; hz/=hl; for(var d=1.5;d<=9;d+=1.5) if(COL.inWater(q[0]+hx*d,q[1]+hz*d)) return true; return false; }
-    function deadList(){ var out=[]; PCS.forEach(function(p){ [0,1].forEach(function(e){ var q=e?p.pts[p.pts.length-1]:p.pts[0]; if(e===0&&p.door0) return; if(edgeEnd(q)||nearDoor(q,9)) return; if(e?p.l1:p.l0) return; if(shoreEnd(p,e)) return; out.push([p.id,e]); }); }); return out; }
+    function deadList(){ var out=[]; PCS.forEach(function(p){ [0,1].forEach(function(e){ var q=e?p.pts[p.pts.length-1]:p.pts[0]; if(e===0&&p.door0) return; if(edgeEnd(q)||nearDoor(q,9)) return; if(e?p.l1:p.l0) return; if(shoreEnd(p,e)) NF.shore=(NF.shore||0)+1;   /* 다리를 못 놓은 물가 끝도 가까운 도로로 돌려 잇는다 */ out.push([p.id,e]); }); }); return out; }
     var cs0=compStats(); NF.comps0=cs0.n; NF.mainPct0=+cs0.pct.toFixed(4); NF.dead0=deadList().length;
     /* 평활: 2m 등간격 점열을 [1,2,1]/4 로 반복(시작 두 점·끝점 고정) */
     function evenPts(path,step){ var out=[path[0].slice()], acc=0, a=path[0]; for(var q=1;q<path.length;q++){ var b=path[q], d=Math.hypot(b[0]-a[0],b[1]-a[1]); while(acc+d>=step){ var f=(step-acc)/d; a=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]; out.push(a); d=Math.hypot(b[0]-a[0],b[1]-a[1]); acc=0; } acc+=d; a=b; } var lst=path[path.length-1], ol=out[out.length-1]; if(Math.hypot(lst[0]-ol[0],lst[1]-ol[1])>0.4) out.push(lst.slice()); else out[out.length-1]=lst.slice(); return out; }

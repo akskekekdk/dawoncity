@@ -7,6 +7,9 @@
 'use strict';
 var RB=window.ROADBRIDGE={n:0,merged:0,tee:0,skip:0,list:[]};
 RB.link=function(plans,half,SW){ var COL=window.COL; if(!COL) return plans;
+  /* 끝이 옆이나 뒤로 꺾인 갈고리·건너뛴 끝점은 톱니와 떠 있는 차선을 만든다 → 끝점을 버리고, 그래서 남는 짧은 외톨이는 없앤다 */
+  RB.hook=[]; plans.forEach(function(pl){ var P=pl.P, cut=0; for(var e=0;e<2;e++){ var g=0; while(P.length>3&&g++<4){ var a=P[0], b=P[1], c=P[2], h1=Math.atan2(b[0]-a[0],b[1]-a[1]), h2=Math.atan2(c[0]-b[0],c[1]-b[1]), d=Math.abs(h2-h1); if(d>Math.PI) d=Math.PI*2-d; if(d<.95&&Math.hypot(b[0]-a[0],b[1]-a[1])<8) break; P=P.slice(1); cut++; } P=P.slice().reverse(); } if(cut){ RB.hook.push([Math.round(pl.P[0][0]),Math.round(pl.P[0][1]),pl.P.length,cut]); pl.P=P; if(P.length<7) pl.drop=1; } });
+  plans=plans.filter(function(pl){ return !pl.drop; });
   function wet(x,z){ return COL.inWater(x,z); } function carved(x,z){ return !!(window.RIVER&&RIVER.inWater&&RIVER.inWater(x,z)); }
   function ends(){ var E=[]; plans.forEach(function(pl){ var P=pl.P, n=P.length; if(n<5) return; [[0,Math.min(3,n-1)],[n-1,Math.max(0,n-4)]].forEach(function(q,k){ var a=P[q[0]], b=P[q[1]], l=Math.hypot(a[0]-b[0],a[1]-b[1])||1, e={pl:pl,k:k,x:a[0],z:a[1],dx:(a[0]-b[0])/l,dz:(a[1]-b[1])/l,w:half(pl.L.k)}, w=0; for(var s=0;s<=9;s+=1.5) if(wet(e.x+e.dx*s,e.z+e.dz*s)) w=1; if(w) E.push(e); }); }); return E; }
   /* 두 끝을 잇는 3차 곡선(약 3m 간격) */

@@ -1161,6 +1161,8 @@ function finish(){
     if(i>0&&L[c-1]-s1>v) v=L[c-1]-s1; if(j>0){ if(L[c-NX]-s1>v) v=L[c-NX]-s1; if(i>0&&L[c-NX-1]-s2>v) v=L[c-NX-1]-s2; if(i<NX-1&&L[c-NX+1]-s2>v) v=L[c-NX+1]-s2; } L[c]=v; }
   for(j=NZ-1;j>=0;j--) for(i=NX-1;i>=0;i--){ c=j*NX+i; var w=L[c];
     if(i<NX-1&&L[c+1]-s1>w) w=L[c+1]-s1; if(j<NZ-1){ if(L[c+NX]-s1>w) w=L[c+NX]-s1; if(i<NX-1&&L[c+NX+1]-s2>w) w=L[c+NX+1]-s2; if(i>0&&L[c+NX-1]-s2>w) w=L[c+NX-1]-s2; } L[c]=w; if(w>mx) mx=w; }
+  /* 차도 안에 남은 작은 발판 높이(옛 소품·난간 자국)는 차가 덜컥거리게 하므로 지운다. 높은 구조물(.8m 이상)은 그대로 */
+  stat.roadClear=0; (window.ROADS2||[]).forEach(function(r){ if(r.spur||!r.pts) return; var W=r.w/2-.2; for(var p=1;p<r.pts.length;p++){ var a=r.pts[p-1], b=r.pts[p], l=Math.hypot(b[0]-a[0],b[1]-a[1]), m=Math.max(1,Math.ceil(l/(CS*.7))), tx=(b[0]-a[0])/(l||1), tz=(b[1]-a[1])/(l||1); for(var q=0;q<=m;q++) for(var f=-W;f<=W;f+=CS*.7){ var ii=Math.floor((a[0]+tx*l*q/m-tz*f-X0)/CS), jj=Math.floor((a[1]+tz*l*q/m+tx*f-Z0)/CS); if(ii<0||jj<0||ii>=NX||jj>=NZ) continue; var cc=jj*NX+ii; if(L[cc]>.02&&L[cc]<.8){ L[cc]=0; stat.roadClear++; } } } });
   stat.max=mx; S=null; G0=null; LG=null; state=3; window.WALKLIFT.ready=true;
 }
 function lift(x,z){
