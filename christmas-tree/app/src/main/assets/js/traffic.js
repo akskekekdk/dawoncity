@@ -198,6 +198,9 @@
     v.x+=Math.sin(v.h)*v.speed*dt; v.z+=Math.cos(v.h)*v.speed*dt;
     // 진행도: 실제 이동만큼 + 도로에서 너무 벗어나면 늦춤
     posOn(rt,v.s,v.dir,v.lane,o); var off=Math.hypot(v.x-o.x,v.z-o.z); v.s+=v.dir*v.speed*dt*(off>5+Math.abs(v.lane)*2?0.2:1)*Math.max(0.35,Math.cos(Math.min(1.2,Math.abs(ad)))); v.s=clamp(v.s,0,rt.L);
+    /* 진행도를 실제 위치에 맞춘다: 어긋나 있으면 목표점이 너무 멀리 잡혀 모퉁이를 자르고 차선으로 늦게 돌아온다(크게 돌고 있을 때는 제자리 맴돌기를 막으려 맞추지 않는다) */
+    if(Math.abs(ad)<1.0){ posOn(rt,v.s,v.dir,v.lane,o); var al=(v.x-o.x)*Math.sin(o.h)+(v.z-o.z)*Math.cos(o.h); v.s=clamp(v.s+v.dir*clamp(al,-6,6)*Math.min(1,dt*3),0,rt.L); }
+    /* 목표점이 회전 반지름 안에 들어 제자리를 맴돌면 목표를 앞으로 민다 */ if(rt.isUT) v.tw=0; else { v.tw=(v.tw||0)*(1-dt*.1)+v.yaw*dt; if(Math.abs(v.tw)>5){ v.s=clamp(v.s+v.dir*5,0,rt.L); v.tw=0; } }
     if(off>14+Math.abs(v.lane)*2.5){ v.speed*=0.5; v.offT=(v.offT||0)+dt; var P2=G3.state().P; if(v.offT>6||(v.offT>2&&Math.hypot(v.x-P2.px,v.z-P2.pz)>120)){ v.x=o.x; v.z=o.z; v.h=o.h; v.yaw=0; v.offT=0; v.tp=1; } } else v.offT=0;
   }
 
