@@ -929,8 +929,14 @@ function updateHud(el){
   if(sLet){ let n=0; for(const p of parts) if(el>p.delay) n++; sLet.textContent=(n+1240).toLocaleString(); }
 }
 let prevTs=0;
+/* 프레임 간격이 들쭉날쭉해도 움직임은 고르게: 평균 간격을 쓰되 실제 시간과의 차이는 조금씩 갚는다 */
+let sdt=0.033, sdr=0;
+function smoothDt(d){ if(Math.abs(d-sdt)>0.03){ sdt=d; sdr=0; return d; } sdt+=(d-sdt)*0.15; sdr+=d-sdt; const p=Math.max(-0.004,Math.min(0.004,sdr*0.12)); sdr-=p; return sdt+p; }
+/* 탈것을 탈 때는 기기가 버티면 초당 60장까지 그린다. 평균이 24ms 를 넘게 밀리면 30장으로 돌아가 30초 뒤 다시 시도한다 */
+let hfAvg=16, hfOff=0, hfN=0;
+function frameGap(ts){ const fast=!!((window.FPV&&FPV.on)||(window.CAR&&CAR.driving)); if(!fast||ts<hfOff){ hfN=0; return 30; } const g=ts-lastFrame; if(g>4&&g<200){ hfAvg+=(g-hfAvg)*0.04; if(++hfN>75&&hfAvg>24){ hfOff=ts+30000; hfAvg=16; hfN=0; } } return 13; }
 function render(ts){
-  const dt=Math.min(0.05,(ts-prevTs)/1000)||0.016; prevTs=ts;
+  const dt=smoothDt(Math.min(0.05,(ts-prevTs)/1000)||0.016); prevTs=ts;
   if(!worldInit) initWorld();
   if(MODE==='hub'){ updateHub3(dt); drawHub3(ts,dt); return; }   // 집=동물의숲식 3D 마을
   if(isRoom3(MODE)){             // 실내 3D 디오라마
@@ -969,7 +975,7 @@ function drawXmasScene(ts,dt){
   updateHud(elapsed);
 }
 let lastFrame=0;
-function loop(ts){ requestAnimationFrame(loop); if(!window.COL||!window.G3||ts-lastFrame<30) return; if(!window.__renderGo&&window.engine3d&&engine3d._info&&engine3d._info().built) return; /* 로딩 중엔 3D 첫 빌드 이후 프레임을 그리지 않는다(오버레이 뒤). js/preload.js 가 준비 단계에서 __renderGo 를 켠다 */ lastFrame=ts; render(ts); }
+function loop(ts){ requestAnimationFrame(loop); if(!window.COL||!window.G3||ts-lastFrame<13||ts-lastFrame<frameGap(ts)) return; if(!window.__renderGo&&window.engine3d&&engine3d._info&&engine3d._info().built) return; /* 로딩 중엔 3D 첫 빌드 이후 프레임을 그리지 않는다(오버레이 뒤). js/preload.js 가 준비 단계에서 __renderGo 를 켠다 */ lastFrame=ts; render(ts); }
 
 // ---------- audio: Jingle Bells ----------
 function noteHz(n){
@@ -2643,6 +2649,7 @@ var SCRIPTS=[
   ["js/interiors_h.js",102],
   ["js/stories_a.js",15],
   ["js/stories_b.js",44],
+  ["js/drivefeel.js",3],
   ["js/car.js",14],
   ["js/roads.js",3],
   ["js/balloon.js",7],
@@ -2746,6 +2753,7 @@ var SCRIPTS=[
   ["js/roadside.js",18],
   ["js/fpv_kit.js",40],
   ["js/fpv.js",24],
+  ["js/avm.js",16],
   ["js/fpv_snd.js",4],
   ["js/lod.js",4],
   ["js/ig_3d.js",22],

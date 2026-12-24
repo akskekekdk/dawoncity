@@ -160,18 +160,18 @@
     // 카메라 팔로우 — 이동 방향에 따라 부드럽게 이동(아래/−z 로 갈 때 뒤로·위로 빠지고 시선은 진행 쪽으로)
     try{ var tx=P.px, tz=P.pz;
       var cm=window.CAM_MOVE||{vx:0,vz:0,ref:1.87,extra:0}, ref=cm.ref||1.87, kk=1-Math.exp(-Math.min(dt||0.016,0.1)*2.4);
-      var dn=Math.max(0,Math.min(1.6,-cm.vz/ref)), lt=Math.max(-1.6,Math.min(1.6,cm.vx/ref)), ex=cm.extra||0;
+      var dn=Math.max(0,Math.min(1.6,-cm.vz/ref)), lt=Math.max(-1.6,Math.min(1.6,cm.vx/ref)), ex=cm.extra||0, nf=Math.min(dt||0.033,0.1)*30, KF=1-Math.pow(1-FOLLOW,nf), KY=1-Math.pow(0.75,nf), KG=1-Math.pow(0.88,nf), KU=1-Math.pow(0.92,nf);   /* 화면 주기가 흔들려도 같은 빠르기로 따라간다 */
       camK.d+=(dn-camK.d)*kk; camK.l+=(lt-camK.l)*kk; camK.e+=(ex-camK.e)*kk;
       var cz=window.CAM_ZOOM||1, back=(CAM_BACK+2.2*camK.d+1.8*camK.e)*cz, hh=(CAM_H+1.1*camK.d+0.9*camK.e)*cz, ahead=LOOK_AHEAD-2.8*camK.d;
-      camPos.x+=((tx+camK.l*0.3)-camPos.x)*FOLLOW; camPos.z+=((tz-back)-camPos.z)*FOLLOW; camPos.y+=(hh-camPos.y)*0.25;
-      camLook.x+=((tx+camK.l*0.7)-camLook.x)*FOLLOW; camLook.z+=((tz+ahead)-camLook.z)*FOLLOW; camLook.y=LOOK_H;
-      var gy=0, up=0; if(window.GH){ gy=GH(P.px,P.pz)+(window.CAM_Y||0); up=Math.max(0,GH(P.px,P.pz+4.5)-gy); } gyS+=(gy-gyS)*0.12; upS+=(up-upS)*0.08; camera.position.set(camPos.x,camPos.y+gyS+upS*0.55,camPos.z); camera.lookAt(camLook.x,camLook.y+gyS+upS*0.12,camLook.z);
+      camPos.x+=((tx+camK.l*0.3)-camPos.x)*KF; camPos.z+=((tz-back)-camPos.z)*KF; camPos.y+=(hh-camPos.y)*KY;
+      camLook.x+=((tx+camK.l*0.7)-camLook.x)*KF; camLook.z+=((tz+ahead)-camLook.z)*KF; camLook.y=LOOK_H;
+      var gy=0, up=0; if(window.GH){ gy=GH(P.px,P.pz)+(window.CAM_Y||0); up=Math.max(0,GH(P.px,P.pz+4.5)-gy); } gyS+=(gy-gyS)*KG; upS+=(up-upS)*KU; camera.position.set(camPos.x,camPos.y+gyS+upS*0.55,camPos.z); camera.lookAt(camLook.x,camLook.y+gyS+upS*0.12,camLook.z);
     }catch(e){}
     applyDayNight();
     if(window.FPV) try{ FPV.pre(dt); }catch(e){}   // 👁️ 1인칭 시점 켜기/끄기(js/fpv.js)
     for(var i=0;i<modules.length;i++){ if(modules[i].update){ try{modules[i].update(dt,G3);}catch(e){} } }
-    if(window.FPV&&FPV.on){ FPV.frame(renderer,scene,camera,dt); return; }
-    renderer.render(scene,camera);
+    if(window.FPV&&FPV.on){ FPV.frame(renderer,scene,camera,dt); if(window.AVM) AVM.frame(renderer,scene,dt); return; }
+    renderer.render(scene,camera); if(window.AVM) AVM.frame(renderer,scene,dt);
   }
 
   window.engine3d={ render:render, setActive:setActive, resize:resize, toScreen:toScreen,

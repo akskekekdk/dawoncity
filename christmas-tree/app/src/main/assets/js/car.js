@@ -44,7 +44,7 @@
   // ── 좌석(월드) ──
   var SEATS={ P:[0.34*SC,0.2*SC,0.2*SC,0.2], M3:[-0.34*SC,0.2*SC,0.2*SC,0.2], D3:[0,0.74*SC,-0.22*SC] };
   function placeSeats(P,M3,D3){
-    var by=CAR.bob+CAR.pitch*0+(window.GH?GH(CAR.x,CAR.z):0); // 약간의 출렁임
+    var by=CAR.bob+(CAR.gy!=null?CAR.gy:(window.GH?GH(CAR.x,CAR.z):0)); // 약간의 출렁임
     var a=CAR.toWorld(SEATS.P[0],SEATS.P[2]); P.seat={x:a[0],y:SEATS.P[1]+by,z:a[1]};
     a=CAR.toWorld(SEATS.M3[0],SEATS.M3[2]); M3.seat={x:a[0],y:SEATS.M3[1]+by,z:a[1]};
     a=CAR.toWorld(SEATS.D3[0],SEATS.D3[2]); D3.seat={x:a[0],y:SEATS.D3[1]+by,z:a[1]};
@@ -53,7 +53,7 @@
   }
   CAR.board=function(P,M3,D3){
     if(CAR.driving) return;
-    CAR.driving=true; CAR.speed=0; P.vx=P.vz=0; P.moving=false; M3.moving=false; D3.moving=false;
+    CAR.driving=true; CAR.speed=0; CAR._a=CAR._w=0; CAR.gy=null; P.vx=P.vz=0; P.moving=false; M3.moving=false; D3.moving=false;
     placeSeats(P,M3,D3);
   };
   CAR.park=function(P,M3,D3){
@@ -80,15 +80,13 @@
     var mag=joy.active?Math.hypot(joy.dx,joy.dy):0, tvx=-joy.dx, tvz=-joy.dy;
     var throttle=mag>0.1;
     var dh=0;
-    var prev=CAR.speed, FP=joy.phys&&window.FPV?FPV.phys(CAR,dt,MAXV):null;   // 1인칭: 운전대·가속·브레이크/후진 물리
+    var prev=CAR.speed, FP=window.AVM&&AVM.auto?AVM.phys(CAR,dt,joy):joy.phys&&window.FPV?FPV.phys(CAR,dt,MAXV):null;   // 1인칭: 운전대·가속·브레이크/후진 물리
     if(FP){ dh=FP.dh; throttle=FP.thr; }
     else { if(throttle){ var hd=Math.atan2(tvx,tvz); dh=wrap(hd-CAR.h);
       var rate=1.6+2.2*Math.min(1,Math.abs(CAR.speed)/2.5);
-      CAR.h=wrap(CAR.h+clamp(dh,-rate*dt,rate*dt)); }
+      DRIVE.turn(CAR,clamp(dh*5,-rate,rate),dt); } else DRIVE.turn(CAR,0,dt);
     var target=throttle? MAXV*Math.min(1,mag*1.15)*Math.max(0.3,Math.cos(dh)) : 0;
-    if(target>CAR.speed) CAR.speed+=Math.min(target-CAR.speed,(2.4+MAXV*0.35)*dt);
-    else CAR.speed-=Math.min(CAR.speed-target,(throttle?5:2.3)*dt);
-    if(CAR.speed<0.02 && !throttle) CAR.speed=0; }
+    DRIVE.speed(CAR,target,2.4+MAXV*0.35,throttle?5:2.3,dt); }
     var nx=CAR.x+Math.sin(CAR.h)*CAR.speed*dt, nz=CAR.z+Math.cos(CAR.h)*CAR.speed*dt;
     var r=COL.move(CAR.x,CAR.z,nx,nz,RAD,{nodyn:true});
     r[0]=clamp(r[0],T.minX+0.8,T.maxX-0.8); r[1]=clamp(r[1],T.minZ+1.0,T.maxZ-1.0);
@@ -97,20 +95,21 @@
     // ── 갇힘 해소: 고체 속에 끼었거나(바로) 한참 막혀 있으면(2.5초) 가장 가까운 빈 자리로 빼 준다 ──
     { var emb=orr(r[0],r[1],RAD); var embedded=Math.abs(emb[0]-r[0])+Math.abs(emb[1]-r[1])>0.03;
       if(throttle && moved<0.35) CAR._stk=(CAR._stk||0)+dt; else CAR._stk=Math.max(0,(CAR._stk||0)-dt*2);
-      if((embedded && CAR._stk>0.4) || CAR._stk>2.5){ var best=null, g0=window.GH?GH(CAR.x,CAR.z):0;
+      if(!embedded && CAR._stk>3 && window.AVM && !AVM.auto && AVM.escape()) { r=[CAR.x,CAR.z]; }
+      else if((embedded && CAR._stk>0.4) || CAR._stk>4.5){ var best=null, g0=window.GH?GH(CAR.x,CAR.z):0;
         for(var rad=1.0; rad<=9 && !best; rad+=0.7) for(var k=0;k<24;k++){ var an=k/24*Math.PI*2+rad, cx=CAR.x+Math.sin(an)*rad, cz=CAR.z+Math.cos(an)*rad;
           if(cx<T.minX+1||cx>T.maxX-1||cz<T.minZ+1||cz>T.maxZ-1) continue; if(COL.inWater(cx,cz)) continue;
           var q=orr(cx,cz,RAD+0.1); if(Math.abs(q[0]-cx)+Math.abs(q[1]-cz)>0.02) continue;
           if(window.GH && Math.abs(GH(cx,cz)-g0)>0.6*rad) continue; best=[cx,cz,an]; break; }
         if(best){ r=[best[0],best[1]]; CAR.speed=0; CAR._stk=0; CAR.h=wrap(best[2]+Math.PI); if(window.showToast) try{ showToast('🚗 막힌 곳에서 빠져나왔어요'); }catch(er){} } } }
-    CAR.x=r[0]; CAR.z=r[1];
+    CAR.x=r[0]; CAR.z=r[1]; if(!(window.AVM&&AVM.auto)) DRIVE.after(CAR,mx,mz,dt); else DRIVE.after(CAR,0,0,dt);
     CAR.vx=mx/Math.max(dt,1e-4); CAR.vz=mz/Math.max(dt,1e-4);
     // 연출용 상태
     var acc=(CAR.speed-prev)/Math.max(dt,1e-4), k=Math.min(1,dt*8);
     CAR.pitch+=(clamp(-acc*0.012,-0.05,0.05)-CAR.pitch)*k;
     CAR.roll+=(clamp(-dh*CAR.speed*0.012,-0.08,0.08)*(throttle?1:0)-CAR.roll)*k;
     CAR.steer+=(clamp(dh,-0.6,0.6)*(throttle?1:0)-CAR.steer)*Math.min(1,dt*7);
-    CAR._t+=dt; CAR.bob=Math.sin(CAR._t*16)*0.012*Math.min(1,CAR.speed/MAXV);
+    CAR._t+=dt; CAR.bob=Math.sin(CAR._t*9)*0.006*Math.min(1,Math.abs(CAR.speed)/MAXV);
     CAR.spin+=CAR.speed*dt/0.26;
     placeSeats(P,M3,D3);
     P.vx=CAR.vx; P.vz=CAR.vz; P.moving=false; P.dir=CAR.vx>0.3?-1:(CAR.vx<-0.3?1:P.dir);
@@ -204,8 +203,8 @@
     },
     update:function(dt,G3){
       var R=this._r; if(!R) return;
-      R.root.position.set(CAR.x,(window.GH?GH(CAR.x,CAR.z):0),CAR.z); R.root.rotation.y=CAR.h;
-      R.tilt.rotation.x=CAR.pitch; R.tilt.rotation.z=CAR.roll; R.tilt.position.y=CAR.bob;
+      R.root.position.set(CAR.x,CAR.driving&&CAR.gy!=null?CAR.gy:(window.GH?GH(CAR.x,CAR.z):0),CAR.z); R.root.rotation.y=CAR.h;
+      R.tilt.rotation.x=CAR.pitch+(CAR.sp||0); R.tilt.rotation.z=CAR.roll+(CAR.bk||0); R.tilt.position.y=CAR.bob;
       for(var i=0;i<R.wheels.length;i++) R.wheels[i].rotation.x=CAR.spin;
       for(var j=0;j<R.pivots.length;j++) R.pivots[j].rotation.y=CAR.steer;
       var n=G3.night(), k=clamp((n-0.25)/0.5,0,1);

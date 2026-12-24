@@ -3,7 +3,7 @@
  */
 (function(){
 'use strict';
-var T=window.THREE; if(!T||!window.G3) return; var L=[], at=0, scan=0, cam=new T.Vector3(), c=new T.Vector3(), O=window.LOD={on:true,px:6,n:0,hid:0}, SKIP=/^(traffic|bus|fpv|skyfx|signals|player)/;
+var T=window.THREE; if(!T||!window.G3) return; var L=[], at=0, scan=0, cam=new T.Vector3(), c=new T.Vector3(), O=window.LOD={on:true,px:6,n:0,hid:0}, SKIP=/^(traffic|bus|fpv|skyfx|signals|player|car|characters)/;
 var ST=null, NL=null;
 /* 마을 전체를 한 번에 훑으면 프레임이 튀므로 프레임마다 900개씩 나눠 모은 뒤 바꿔 끼운다 */
 function start(G){ ST=[]; NL=[]; G.scene.children.forEach(function(t){ if(!SKIP.test(t.name||'')) ST.push(t); }); }

@@ -81,11 +81,12 @@ G3.register('transit',{
     [['cruise','cruise'],['train','train'],['luge','luge'],['swan','swan']].forEach(function(p){ var d=D[p[0]]; if(d){ var old=d.done; d.done=function(){ T2.stamp(p[1]); T2.countRide(p[1]); if(old) old(); }; } });
     // ── 공항 ──
     try{ var ag=new T.Group(); root.add(ag); var rx=AP.rx, zc=(AP.z0+AP.z1)/2, L=AP.z1-AP.z0;
-      var rw=new T.Mesh(new T.PlaneGeometry(AP.hw*2,L),G.mat(0x3e4249,{roughness:0.95})); rw.rotation.x=-PI/2; rw.position.set(rx,0.07,zc); ag.add(rw);
+      var rw=new T.Mesh(new T.PlaneGeometry(AP.hw*2,L),G.mat(0x3e4249,{roughness:0.95})); rw.rotation.x=-PI/2; rw.position.set(rx,0.07,zc); ag.add(rw); rw.userData.runway=-14;
       for(var z=AP.z0+2;z<AP.z1-1;z+=3.2) bx(ag,0xf4f4f4,rx,0.085,z,0.18,0.01,1.5); [-1,1].forEach(function(s){ bx(ag,0xe8e8e8,rx+s*(AP.hw-0.12),0.085,zc,0.08,0.01,L); for(var k=0;k<6;k++){ bx(ag,0xf4f4f4,rx+s*(0.5+k*0.34),0.09,AP.z0+1.2,0.16,0.01,1.5); bx(ag,0xf4f4f4,rx+s*(0.5+k*0.34),0.09,AP.z1-1.2,0.16,0.01,1.5); } });
       bx(ag,0xf4f4f4,rx,0.09,AP.z0+4.4,0.16,0.01,0.9); bx(ag,0xf4f4f4,rx,0.09,AP.z1-4.4,0.16,0.01,0.9);
       // 유도로+계류장
       bx(ag,0x4a4e55,-56.3,0.068,255.2,5.4,0.01,2.6,0.6); bx(ag,0x4a4e55,-54.6,0.066,266,6.5,0.01,9); [[-52.8,262.4],[-55.6,267],[-52.5,268.4]].forEach(function(p){ bx(ag,0xf0c040,p[0],0.08,p[1],0.1,0.01,2.4); });
+      ag.children.forEach(function(o){ if(o.isMesh&&!o.userData.runway) o.userData.runway=o.position.y<.07?-13:-16; }); // 활주로·유도로 판: roadsmooth 가 잔디 위로 조금 올린다
       // 활주로등(야간 점등, 인스턴스)
       var lc=[]; for(z=AP.z0;z<=AP.z1;z+=3) [-1,1].forEach(function(s){ lc.push([rx+s*(AP.hw+0.25),z]); }); var lm=new T.InstancedMesh(new T.SphereGeometry(0.1,6,5),G.mat(0xfff0b0,{roughness:0.4}),lc.length); lm.material.emissive=new T.Color(0xffe080); lm.material.emissiveIntensity=0; var dm=new T.Object3D(); lc.forEach(function(p,i){ dm.position.set(p[0],0.13,p[1]); dm.updateMatrix(); lm.setMatrixAt(i,dm.matrix); }); lm.frustumCulled=false; ag.add(lm); root.userData.rwl=lm;
       // 풍향계

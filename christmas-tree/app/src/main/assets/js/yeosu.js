@@ -219,17 +219,22 @@ function sea(){
   // 바다 격자(셀 단위) — 깊이(해안 거리)에 따라 청록→짙은 청색
   var C=2, ps=[], cs=[], ns=[], fp=[], sd=[], sdc=[], bed=[], bedc=[];
   function pushQuad(arr,carr,x,y,z,s,col){ arr.push(x,y,z, x,y,z+s, x+s,y,z+s, x,y,z, x+s,y,z+s, x+s,y,z); for(var i=0;i<6;i++) carr.push(col.r,col.g,col.b); }
+  /* 칸마다 한 색이면 바둑판처럼 보인다 → 꼭짓점마다 해안 거리로 색을 정해 이웃 칸과 이어지게 */
+  function vc(x,z,o){ var d=Math.min(3.2,Math.max(0,distLand(x,z)))/3.2; o.copy(shal).lerp(deep,Math.pow(d,.8)); return o; }
+  var vq=new T.Color(), fcol=[]; function pushV(arr,carr,x,y,z,s,mix){ [[0,0],[0,s],[s,s],[0,0],[s,s],[s,0]].forEach(function(q){ arr.push(x+q[0],y,z+q[1]); vc(x+q[0],z+q[1],vq); if(mix) vq.lerp(bedC,mix); carr.push(vq.r,vq.g,vq.b); }); }
+  function foamA(x,z){ var d=distLand(x,z); if(d>1.7||d>50) return 0; d=Math.max(0,d)+.28*Math.sin(x*1.9+z*.7)+.2*Math.sin(z*2.3-x*1.1); return Math.max(0,Math.min(1,1.25-d*.95)); }
   var shal=new T.Color(0x5fe0e0), deep=new T.Color(0x0a4a9a), cc=new T.Color(), sandC=new T.Color(0xf2e3a8), bedC=new T.Color(0xcfc29a);
-  for(var x=XMIN-1;x<70;x+=C) for(var z=182;z<340;z+=C){ var mx=x+C/2, mz=z+C/2, wet=isSea(mx,mz);
-    if(wet){ var d=Math.min(3,Math.max(0,distLand(mx,mz)))/3; cc.copy(shal).lerp(deep,Math.pow(d,.8)); pushQuad(ps,cs,x,.3,z,C,cc); pushQuad(bed,bedc,x,.06,z,C,cc.clone().lerp(bedC,.35)); for(var q=0;q<18;q++) ns.push(0,1,0);
+  for(var x=XMIN-1;x<70;x+=C) for(var z=182;z<340;z+=C){ var mx=x+C/2, mz=z+C/2, wet=isSea(mx,mz), nw=0, W4=[], wi, wj; for(wi=0;wi<4;wi++) for(wj=0;wj<4;wj++){ var w1=isSea(x+wi*.5+.25,z+wj*.5+.25); W4.push(w1); if(w1) nw++; }
+    if(nw>0&&nw<16){ /* 해안선이 지나는 칸은 0.5m 로 잘게 → 계단 모양이 줄어든다 */ for(wi=0;wi<4;wi++) for(wj=0;wj<4;wj++) if(W4[wi*4+wj]){ pushV(ps,cs,x+wi*.5,.3,z+wj*.5,.5,0); pushV(bed,bedc,x+wi*.5,.06,z+wj*.5,.5,.35); } }
+    if(nw>0){ if(nw===16){ pushV(ps,cs,x,.3,z,C,0); pushV(bed,bedc,x,.06,z,C,.35); } for(var q=0;q<18;q++) ns.push(0,1,0);
       // 해안 접한 셀에 거품
-      if(distLand(mx,mz)<2.1) pushQuad(fp,[],x,.31,z,C,cc); }
+      if(distLand(mx,mz)<3.2) for(var fi=0;fi<4;fi++) for(var fj=0;fj<4;fj++){ var fx=x+fi*.5, fz=z+fj*.5, a4=[foamA(fx,fz),foamA(fx,fz+.5),foamA(fx+.5,fz+.5),foamA(fx+.5,fz)]; if(a4[0]+a4[1]+a4[2]+a4[3]<.02) continue; [[0,0,0],[0,.5,1],[.5,.5,2],[0,0,0],[.5,.5,2],[.5,0,3]].forEach(function(q){ fp.push(fx+q[0],.31,fz+q[1]); fcol.push(1,1,1,a4[q[2]]); }); } }
     else if(distSea(mx,mz)<2.6 && z>190){ pushQuad(sd,sdc,x,.045,z,C,sandC); } }
   function mk(pos,cols,mat,flatNormals){ var g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); var nn=[]; for(var i=0;i<pos.length/3;i++) nn.push(0,1,0); g.setAttribute('normal',new T.Float32BufferAttribute(nn,3)); if(cols&&cols.length) g.setAttribute('color',new T.Float32BufferAttribute(cols,3)); return new T.Mesh(g,mat); }
   var wm=G3.mat(0xffffff,{transparent:true,opacity:.62,roughness:.25}); wm.vertexColors=true; var water=mk(ps,cs,wm);
-  var seabed=mk(bed,bedc,(function(){ var m=G3.mat(0xffffff); m.vertexColors=true; return m; })());
-  var sand=mk(sd,sdc,(function(){ var m=G3.mat(0xffffff); m.vertexColors=true; return m; })());
-  var fm=G3.mat(0xffffff,{transparent:true,opacity:.5}); fm.depthWrite=false; var foam=mk(fp,null,fm); ext.foamMat=fm;
+  var seabed=mk(bed,bedc,(function(){ var m=G3.mat(0xffffff); m.vertexColors=true; m._fw=1; return m; })());
+  var sand=mk(sd,sdc,(function(){ var m=G3.mat(0xffffff); m.vertexColors=true; m._fw=1; /* 보도블록 무늬 제외 */ return m; })());
+  var fm=G3.mat(0xffffff,{transparent:true,opacity:.5}); fm.depthWrite=false; fm.vertexColors=true; var foam=mk(fp,null,fm); foam.geometry.setAttribute('color',new T.Float32BufferAttribute(fcol,4)); foam.name='water_foam'; ext.foamMat=fm;
   [water,seabed,sand,foam].forEach(function(m){ m.frustumCulled=false; });
   ext.waterMat=wm; return [seabed,sand,water,foam];
 }
