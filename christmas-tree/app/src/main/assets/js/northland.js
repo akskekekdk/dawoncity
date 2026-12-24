@@ -43,7 +43,7 @@ G3.register('northland',{ build:function(G){
   COL.water(function(x,z){ return z>Z0&&Math.abs(x)>69.5&&Math.abs(x)<NW+40&&inRiver(z,0); });
   /* 동쪽 바다 + 바깥 바다 */ plane(SEA_E[2],SEA_E[3],SEA_E[0],SEA_E[1],0x4a8ac8,.07,.2,8);
   COL.water(function(x,z){ return x>SEA_E[2]&&x<SEA_E[3]&&z>SEA_E[0]&&z<SEA_E[1]; });
-  plane(-NW-90,-NW,Z0,Z1,0x4a8ac8,.04,.2,12); plane(NW,NW+90,Z0,Z1,0x4a8ac8,.04,.2,12); plane(-NW-90,NW+90,Z1,Z1+90,0x4a8ac8,.04,.2,12);
+  plane(-NW-90,-NW,Z0,Z1,0x4a8ac8,.04,.2,12); if(!(window.LAYOUT&&LAYOUT.annexSpot)) plane(NW,NW+90,Z0,Z1,0x4a8ac8,.04,.2,12); /* 신시가지가 있으면 그 아래 바다는 깔지 않는다(잔디 위로 파랗게 비침) */ plane(-NW-90,NW+90,Z1,Z1+90,0x4a8ac8,.04,.2,12);
   /* 바깥 바다·북쪽 끝은 벽 */ COL.water(function(x,z){ return z>Z0&&((x<-NW||(x>NW&&!(window.LAYOUT&&x<window.LAYOUT.annex.xMax+14)))||z>Z1-2); });
   /* 다리 — 강마다 양쪽 x=±150: 걸을 수 있는 땅만 등록. 노면은 도로망, 난간은 roadsmooth.js 가 실제 도로를 따라 만든다 */ var BR=grp(root);
   RIVERS.forEach(function(r){ var len=r[1]-r[0]+6, cz=(r[0]+r[1])/2; [-150,150].forEach(function(cx){ COL.bridge(cx,cz,3,len/2); }); });

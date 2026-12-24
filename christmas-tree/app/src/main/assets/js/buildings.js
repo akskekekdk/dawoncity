@@ -438,13 +438,16 @@ G3.register('buildings', {
       var FACE_OVR={boat1:[0,1],boat3:[-1,0],home21:[0,1],tent9:[0,1]};   // 최종 도로(측정값) 쪽으로 문을 돌린다(우선). 도로가 23~35m 떨어진 소형 건물
       var XO_NUDGE={jai:[3,-3],tailor:[0,-1.2],home21:[0,-5.5]};                                          // 도로 옆(문이 도로 3.5m 안)으로 살짝 붙인다
       var DOORBACK=/^stall\d+$/;     // 노점은 손님 쪽이 앞이고 출입문은 뒤(+z)라 문이 도로를 향하려면 뒤집어 세운다
+      /* 옛 마을 건물은 폭 1.6~2.7m 로 사람보다 조금 큰 장난감 크기였다. 필지로 옮겨지는 건물은 마당 소품까지 통째로 키운다(필지 간격 25m 이상) */
+      var XK=1.65, XK_RE=/^(bakery|flower|post|pharmacy|cafe|store|fish|surfshop|boathouse|beachcafe|home\d+|farmhouse|barn|silo2?|windmill|greenhouse|coop|stable|farmstand|school|townhall|church|library|observatory|manor|cabin\d|teahouse|pagoda|inn|gatehouse|clocktower)$/;
+      function xk(a){ return a[5]&&(!a.off||a.off[0]||a.off[1])&&XK_RE.test(a[0])?XK:1; }
       function xoAnchor(x,z){
         if(!XO_ON) return null;
         var best=null,bd=1e9;
         for(var i=0;i<XO_TAB.length;i++){ var a=XO_TAB[i], dx=x-a[1], dz=z-a[2], d=Math.sqrt(dx*dx+dz*dz), R=Math.max(a[3],a[4])+4.5;
           if(d<R && d<bd){ bd=d; best=a; } }
         if(!best||(!best[5]&&!FACE_TAB[best[0]]&&!FACE_OVR[best[0]])) return null;
-        if(!best.off){ var p=best[5]?LAYOUT.annexSpot(best[3],best[4],'core',best[0]):null; best.off=p?[p[0]-best[1],p[1]-best[2]]:[0,0]; if(XO_NUDGE[best[0]]){ best.off[0]+=XO_NUDGE[best[0]][0]; best.off[1]+=XO_NUDGE[best[0]][1]; } }
+        if(!best.off){ var p=best[5]?LAYOUT.annexSpot(best[3]*xk(best),best[4]*xk(best),'core',best[0]):null; best.off=p?[p[0]-best[1],p[1]-best[2]]:[0,0]; if(XO_NUDGE[best[0]]){ best.off[0]+=XO_NUDGE[best[0]][0]; best.off[1]+=XO_NUDGE[best[0]][1]; } }
         best._d=bd; return best;
       }
       function xoOff(x,z){ var a=xoAnchor(x,z); return a?a.off:null; }
@@ -458,6 +461,7 @@ G3.register('buildings', {
             A.th=yw==null?0:(yw-A.ryNat); }
           th=A.th||0;
           var rx=x-A[1], rz=z-A[2]; if(th){ var c_=Math.cos(th), s_=Math.sin(th), qx=rx*c_+rz*s_, qz=-rx*s_+rz*c_; rx=qx; rz=qz; ry=(ry||0)+th; }
+          var k_=xk(A); rx*=k_; rz*=k_; if(k_!==1){ sc=(sc||1)*k_; y=(y||0)*k_; }
           x=A[1]+A.off[0]+rx; z=A[2]+A.off[1]+rz;
         }
         curChunk=chunk(x,z); cur=curChunk; curRy=ry||0; curS=sc||1;

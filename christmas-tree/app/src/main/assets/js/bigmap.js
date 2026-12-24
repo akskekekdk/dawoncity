@@ -23,7 +23,7 @@ G3.register('bigmap',{ build:function(G){
   var tw=G.state().TOWN; tw.minX=XW; tw.maxX=Math.max(XE,tw.maxX);
   /* 지역(z>338)은 옆이 허공 → 벽 */ COL.water(function(x,z){ return !window.NORTH_W&&z>Z1&&Math.abs(x)>69.5; });
   /* ── 땅 ── */
-  function ground(x0,x1,z0,z1,col,y){ var m=new T.Mesh(new T.PlaneGeometry(x1-x0,z1-z0,Math.ceil((x1-x0)/6),Math.ceil((z1-z0)/6)),G.mat(col,{roughness:1})); m.rotation.x=-PI/2; m.position.set((x0+x1)/2,y||.02,(z0+z1)/2); if(x0>0){ m.material.polygonOffset=true; m.material.polygonOffsetFactor=-12; m.material.polygonOffsetUnits=-12; } root.add(m); return m; }
+  function ground(x0,x1,z0,z1,col,y){ var m=new T.Mesh(new T.PlaneGeometry(x1-x0,z1-z0,Math.ceil((x1-x0)/6),Math.ceil((z1-z0)/6)),G.mat(col,{roughness:1})); m.rotation.x=-PI/2; m.position.set((x0+x1)/2,y||.02,(z0+z1)/2); if(x0>0){ m.material.polygonOffset=true; m.material.polygonOffsetFactor=-1; m.material.polygonOffsetUnits=-1; } root.add(m); return m; }
   ground(XW,-67,Z0,Z1,0x86c866,.02); ground(69,XE,Z0,Z1,0x8acb6a,.12);
   ground(69,205,Z0,152,0x8acb6a,.12); CG.land(69,150,Z0,Z1,[]); CG.land(150,205,Z0,62,[]); CG.land(150,205,118,Z1,[]); CG.land(205,XE+10,Z0,Z1,[[262,262,6.4]]);
   /* 지대별 색 패치 */ [[-260,60,60,0x6fb85a],[-130,250,50,0x9ad070],[-180,160,40,0x78c060],[-90,300,40,0x8ccc66],[150,60,40,0xa6d878],[230,170,36,0x93cc68],[130,280,36,0x9ad070]].forEach(function(p){ var m=new T.Mesh(new T.CircleGeometry(p[2],36,0,PI*2),G.mat(p[3],{roughness:1})); m.rotation.x=-PI/2; m.position.set(p[0],(p[0]>0?.13:.03),p[1]); root.add(m); });

@@ -20,8 +20,8 @@ G3.register('layout',{ build:function(G){
   var gy=window.GH||function(){ return 0; };
   /* 땅·물띠 */
   var land=[], zc=-15; BANDS.forEach(function(b){ land.push([zc,b[0]]); zc=b[1]; }); land.push([zc,1066]);
-  land.forEach(function(b){ var m=new T.Mesh(new T.PlaneGeometry(x1-x0,b[1]-b[0],Math.ceil((x1-x0)/40),Math.ceil((b[1]-b[0])/40)),G.mat(GR,{roughness:1})); m.rotation.x=-Math.PI/2; m.position.set((x0+x1)/2,0.13,(b[0]+b[1])/2); m.material.polygonOffset=true; m.material.polygonOffsetFactor=-12; m.material.polygonOffsetUnits=-12; root.add(m); });
-  BANDS.forEach(function(b){ var m=new T.Mesh(new T.PlaneGeometry(x1-x0,b[1]-b[0]),G.mat(0x4a8ac8,{roughness:.2})); m.rotation.x=-Math.PI/2; m.position.set((x0+x1)/2,0.06,(b[0]+b[1])/2); root.add(m); });
+  land.forEach(function(b){ var m=new T.Mesh(new T.PlaneGeometry(x1-x0,b[1]-b[0],Math.ceil((x1-x0)/11),Math.ceil((b[1]-b[0])/11)) /* 칸이 40m 이면 둥근 지평선 셰이더에서 가운데가 처져 아래 물·바닥이 비쳤다 */,G.mat(GR,{roughness:1})); m.rotation.x=-Math.PI/2; m.position.set((x0+x1)/2,0.13,(b[0]+b[1])/2); m.material.polygonOffset=true; m.material.polygonOffsetFactor=-1; m.material.polygonOffsetUnits=-1; root.add(m); });
+  BANDS.forEach(function(b){ var m=new T.Mesh(new T.PlaneGeometry(x1-x0,b[1]-b[0],Math.ceil((x1-x0)/14),Math.ceil((b[1]-b[0])/14)),G.mat(0x4a8ac8,{roughness:.2})); m.rotation.x=-Math.PI/2; m.position.set((x0+x1)/2,0.06,(b[0]+b[1])/2); root.add(m); });
   COL.water(function(x,z){ if(x<300) return false; for(var q=0;q<BANDS.length;q++) if(z>BANDS[q][0]+1&&z<BANDS[q][1]-1) return true; return false; });
   /* 다리(대로 4줄 × 물띠 6개): 건널 수 있는 사각 + 상판 + 난간 */
   var DK={p:[],i:[]};
