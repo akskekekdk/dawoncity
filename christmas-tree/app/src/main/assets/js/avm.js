@@ -10,7 +10,8 @@ var PI=Math.PI, A=window.AVM={open:false,auto:null,sense:[],near:9}, RT=null, ca
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); } function wrap(a){ while(a>PI)a-=PI*2; while(a<-PI)a+=PI*2; return a; }
 function gh(x,z){ var h=window.GH?GH(x,z):0; return isFinite(h)?h:0; }
 function veh(){ var c=window.CAR; try{ if(!c||!c.driving||engine3d.mode()!=='hub') return null; }catch(e){ return null; } if((window.TAXI&&TAXI.active)||(window.BUS&&BUS.riding)) return null; return c; }
-function free(x,z,r){ var q=COL.resolve(x,z,r); return Math.abs(q[0]-x)+Math.abs(q[1]-z)<.02&&!COL.inWater(x,z); }
+function free(x,z,r){ var q=COL.resolve(x,z,r); return Math.abs(q[0]-x)+Math.abs(q[1]-z)<.02&&!COL.inWater(x,z)&&!(r>.5&&shore(x,z,r*.6)); }
+/* 물가에서는 차 폭만큼 떨어져 다닌다 */ function shore(x,z,m){ return COL.inWater(x+m,z)||COL.inWater(x-m,z)||COL.inWater(x,z+m)||COL.inWater(x,z-m); }
 A.can=function(){ return !!veh(); };
 
 /* ── 화면 틀 ── */
