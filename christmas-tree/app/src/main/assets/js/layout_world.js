@@ -24,9 +24,9 @@ G3.register('layout',{ build:function(G){
   BANDS.forEach(function(b){ var m=new T.Mesh(new T.PlaneGeometry(x1-x0,b[1]-b[0]),G.mat(0x4a8ac8,{roughness:.2})); m.rotation.x=-Math.PI/2; m.position.set((x0+x1)/2,0.06,(b[0]+b[1])/2); root.add(m); });
   COL.water(function(x,z){ if(x<300) return false; for(var q=0;q<BANDS.length;q++) if(z>BANDS[q][0]+1&&z<BANDS[q][1]-1) return true; return false; });
   /* 다리(대로 4줄 × 물띠 6개): 건널 수 있는 사각 + 상판 + 난간 */
-  var DK={p:[],i:[]}, RL={p:[],i:[]};
-  NET.bridges.forEach(function(b){ COL.bridge(b.x,b.z,b.hw,b.hd); var wdt=b.hw-3.2; boxAdd(DK,b.x,0.1,b.z,2*b.hw-6,0.34,2*(b.hd-3)); for(var sd=-1;sd<=1;sd+=2){ boxAdd(RL,b.x+sd*wdt,0.55,b.z,0.36,0.9,2*(b.hd-3)); } });
-  mk(T,DK,G.mat(0xb4b0a6,{roughness:1}),'annex_deck',root); mk(T,RL,G.mat(0x9a968c,{roughness:0.9}),'annex_rail',root);
+  var DK={p:[],i:[]};
+  NET.bridges.forEach(function(b){ COL.bridge(b.x,b.z,b.hw,b.hd); boxAdd(DK,b.x,0.1,b.z,2*b.hw-6,0.34,2*(b.hd-3)); }); /* 난간은 실제 도로 가장자리를 따라 roadsmooth ④가 세운다(여기서 곧은 벽을 세우면 땅 위 인도까지 가로지른다) */
+  mk(T,DK,G.mat(0xb4b0a6,{roughness:1}),'annex_deck',root);
   /* 하천 */
   var RV=NET.river, P=RV.P, n=P.length, TN=[];
   for(i=0;i<n;i++){ var a=P[Math.max(0,i-1)], c=P[Math.min(n-1,i+1)], dx=c[0]-a[0], dz=c[1]-a[1], l=Math.hypot(dx,dz)||1; TN.push([dx/l,dz/l]); }
