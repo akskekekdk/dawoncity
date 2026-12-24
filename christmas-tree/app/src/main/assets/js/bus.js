@@ -71,7 +71,10 @@ function relaxLoop(P,km){ var ds=1.5, pts=resample(P,ds), it, i, n;
     for(i=0;i<n;i++){ var a=pts[(i-1+n)%n], b=pts[i], c=pts[(i+1)%n], h1=Math.atan2(b[0]-a[0],b[1]-a[1]), h2=Math.atan2(c[0]-b[0],c[1]-b[1]), th=Math.abs(wrap(h2-h1));
       if(th>km*ds*0.92){ var f=th>1?0.7:0.5; var nx=b[0]+((a[0]+c[0])/2-b[0])*f, nz=b[1]+((a[1]+c[1])/2-b[1])*f; if(COL.inWater(nx,nz)&&!COL.inWater(b[0],b[1])) continue; nxt[i][0]=nx; nxt[i][1]=nz; moved++; } }
     nxt[n]=[nxt[0][0],nxt[0][1]]; pts=nxt; if(!moved) break; if(it%40===39){ pts=resample(pts,ds); var g=pts[0]; pts[pts.length-1]=[g[0],g[1]]; } }
-  pts=resample(pts,ds); var g2=pts[0]; pts[pts.length-1]=[g2[0],g2[1]];
+  pts=resample(pts,ds); var g2=pts[0]; pts[pts.length-1]=[g2[0],g2[1]]; if(pts.length>9&&Math.hypot(pts[pts.length-2][0]-g2[0],pts[pts.length-2][1]-g2[1])<ds*.6) pts.splice(pts.length-2,1);
+  /* 처음·끝이 만나는 자리와 남은 뾰족한 꺾임을 둘레 점끼리 펴서 버스가 홱 돌지 않게 한다 */
+  n=pts.length-1; var sh=[0]; for(i=0;i<n;i++){ var a3=pts[(i-1+n)%n], b3=pts[i], c3=pts[(i+1)%n]; if(Math.abs(wrap(Math.atan2(c3[0]-b3[0],c3[1]-b3[1])-Math.atan2(b3[0]-a3[0],b3[1]-a3[1])))>.8) sh.push(i); }
+  sh.forEach(function(c){ for(var pass=0;pass<60;pass++) for(var w=-7;w<=7;w++){ var j=((c+w)%n+n)%n, p0=pts[(j-1+n)%n], p1=pts[(j+1)%n], mx=pts[j][0]+((p0[0]+p1[0])/2-pts[j][0])*.6, mz=pts[j][1]+((p0[1]+p1[1])/2-pts[j][1])*.6; if(COL.inWater(mx,mz)&&!COL.inWater(pts[j][0],pts[j][1])) continue; pts[j][0]=mx; pts[j][1]=mz; } }); pts[n]=[pts[0][0],pts[0][1]];
   var cum=[0], L=0; for(i=1;i<pts.length;i++){ L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); cum.push(L); }
   return {pts:pts,cum:cum,L:L,iters:it,uturns:NU}; }
 function legOK(rp){ return rp&&rp.length>1; }
@@ -177,14 +180,14 @@ function stepBus(b,dt){ var ln=b.line, L=ln.L, o={x:0,z:0,h:0}, n=ln.stops.lengt
   // 달리는 중: 다음 정류장까지 남은 거리로 감속
   var tgt=ln.stopS[b.next], d=((tgt-b.s)%L+L)%L; if(d>L-0.4) d=0;
   var p1=atLine(ln,b.s,o), h1=p1.h, p2=atLine(ln,b.s+7,{x:0,z:0,h:0}), turn=Math.abs(wrap(p2.h-h1));
-  var vmax=7.0*(1-0.55*Math.min(1,turn/1.0)), brake=Math.sqrt(2*2.4*d)+0.7, target=Math.min(vmax,brake);
+  var vmax=7.0*(1-0.55*Math.min(1,turn/1.0)), brake=Math.sqrt(2*2.0*d)+0.12, target=Math.min(vmax,brake);
   var sgl=window.SIGNALS&&SIGNALS.ready&&b.x!=null?SIGNALS.limit(b.x,b.z,b.h||0,3.2):Infinity; if(sgl<target) target=sgl;
-  b.v+=clamp(target-b.v,-6*dt,2.0*dt); if(b.v<0.5&&d>0.8&&sgl>.6) b.v=0.5;
-  b.s=(b.s+b.v*dt)%L;
-  if(d<0.4||(((tgt-b.s)%L+L)%L>L-1.0&&b.v<1.5)){ b.s=tgt; b.v=0; b.state='dwell'; b.t=0; b.k=b.next; b.next=(b.next+1)%n; b.dwell=6; if(b.rider){ toast('🚌 '+ln.stops[b.k].name+' 정류장 도착'+(b.wantOff?'':' · 내리려면 [내리기]')); } }
+  b.v+=clamp(target-b.v,-6*dt,2.0*dt); if(b.v<0.35&&d>0.05&&sgl>.6) b.v=0.35;
+  b.s=(b.s+Math.min(b.v*dt,d>0?d:b.v*dt))%L;   // 정류장을 지나치거나 건너뛰지 않게 딱 맞춰 선다
+  if(d<0.06||(((tgt-b.s)%L+L)%L>L-1.0&&b.v<1.5)){ b.s=tgt; b.v=0; b.state='dwell'; b.t=0; b.k=b.next; b.next=(b.next+1)%n; b.dwell=6; if(b.rider){ toast('🚌 '+ln.stops[b.k].name+' 정류장 도착'+(b.wantOff?'':' · 내리려면 [내리기]')); } }
   wheelSpin(b,dt); }
 function wheelSpin(b,dt){ b.spin+=b.v*dt/0.4; for(var i=0;i<b.m.wheels.length;i++) b.m.wheels[i].rotation.x=b.spin; }
-function place(b,dt,P){ var o={x:0,z:0,h:0}; atLine(b.line,b.s,o); b.x=o.x; b.z=o.z; b.h=wrap(b.h+clamp(wrap(o.h-b.h),-1.2*dt,1.2*dt)); b.m.root.position.set(b.x,gy(b.x,b.z),b.z); b.m.root.rotation.y=b.h;
+function place(b,dt,P){ var o={x:0,z:0,h:0}; atLine(b.line,b.s,o); b.x=o.x; b.z=o.z; b.h=wrap(b.h+clamp(wrap(o.h-b.h),-1.2*dt,1.2*dt)); b.m.root.position.set(b.x,window.DRIVE?DRIVE.ride(b,b.x,b.z,b.h,dt,1.6):gy(b.x,b.z),b.z); b.m.root.rotation.order='YXZ'; b.m.root.rotation.y=b.h; b.m.root.rotation.x=b.sp||0;
   var near=Math.abs(b.x-P.px)<150&&Math.abs(b.z-P.pz)<150; b.m.root.visible=near||b.rider; }
 
 /* ───────── 탑승/하차 ───────── */

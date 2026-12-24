@@ -242,7 +242,7 @@ var DT_DEF={
     BL.forEach(function(b){ window.BLD_REG=window.BLD_REG||[]; window.BLD_REG.push({id:b.id,name:b.name,x:b.x,z:b.z,hw:b.hw,hd:b.hd,door:{x:b.x,z:b.z-b.hd-.55},theme:'landmark'}); });
   },
   update:function(dt,G){
-    var g=S0.g; if(!g) return; var P=G.state().P; var dd=Math.hypot(P.px-52,P.pz-128); g.visible=dd<200; if(!g.visible) return;
+    var g=S0.g; if(!g) return; var P=G.state().P; var dd=Math.hypot(P.px-52,P.pz-128); g.visible=dd<200||(window.NEARGRP&&NEARGRP(g,P.px,P.pz,170)); if(!g.visible) return;
     dt=Math.min(dt||.016,.05); S0.t+=dt; var t=S0.t, na=nightA();
     S0.matW.emissiveIntensity=na*.95; S0.matL.emissiveIntensity=.15+na*1.3;
     // 반짝임

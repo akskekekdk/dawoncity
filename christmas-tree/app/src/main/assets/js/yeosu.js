@@ -387,8 +387,8 @@ G3.register('yeosu',{
   },
   update:function(dt,G){
     if(!built) return; if(dt>.1) dt=.1; ext.t+=dt; var t=ext.t, st=G.state(), P=st.P, px=P.px, pz=P.pz, night=G.night();
-    var near=pz>150&&px>-10; ext.g.visible=near; if(!near) return;
-    groups.forEach(function(o){ var d=Math.hypot(px-o.x,pz-o.z); o.g.visible=d<180; });
+    var near=(pz>150&&px>-10&&px<300)||(window.NEARGRP&&NEARGRP(ext.g,px,pz,180)); ext.g.visible=near; if(!near) return;
+    groups.forEach(function(o){ o.g.visible=window.NEARGRP?NEARGRP(o.g,px,pz,180):Math.hypot(px-o.x,pz-o.z)<180; });
     signMats.forEach(function(m){ m.emissiveIntensity=m.userData.base+night*1.1; }); MG.emissiveIntensity=.25+night*1.3; if(ext.bulbMat) ext.bulbMat.emissiveIntensity=.5+night*1.6;
     ext.waterMat.opacity=.6+Math.sin(t*.8)*.04; ext.foamMat.opacity=.35+Math.sin(t*2.2)*.2;
     // 보트

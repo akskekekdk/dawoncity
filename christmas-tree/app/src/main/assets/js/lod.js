@@ -1,6 +1,8 @@
 /* lod.js — 🪶 멀어서 화면에 몇 픽셀도 안 되는 작은 물체를 그리지 않는다(모습은 그대로, 그리기 횟수만 줄인다).
  *  visible 은 다른 모듈이 쓰므로 건드리지 않고 layers 0 번만 끄고 켠다. 몇백 개씩 나눠 훑어 프레임이 튀지 않는다. window.LOD: {on,px,n,hid}
  */
+/* 묶음(그룹) 안의 물체 중 하나라도 (x,z) 에서 r 안에 있는가. 건물이 처음 자리에서 외곽으로 옮겨져도 실제 자리를 기준으로 한다(중심점은 시작 뒤 20초 동안만 몇 번 다시 모은다) */
+window.NEARGRP=function(g,x,z,r){ var c=g._ng, now=performance.now(); if(!c||(c.k<4&&now-c.t>5000)){ c=g._ng={t:now+Math.random()*900,p:[],k:c?c.k+1:0}; var b=new THREE.Box3(), seen={}; g.updateMatrixWorld(true); g.children.forEach(function(o){ if(o.isLight||o.isPoints) return; if(!o.isInstancedMesh) b.setFromObject(o); else b.makeEmpty(); if(!isFinite(b.min.x)) return; var X=(b.min.x+b.max.x)/2, Z=(b.min.z+b.max.z)/2, k=Math.round(X/12)+','+Math.round(Z/12); if(!seen[k]){ seen[k]=1; c.p.push(X,Z,Math.max(b.max.x-b.min.x,b.max.z-b.min.z)/2); } }); } for(var i=0;i<c.p.length;i+=3) if(Math.hypot(c.p[i]-x,c.p[i+1]-z)<r+c.p[i+2]) return true; return false; };
 (function(){
 'use strict';
 var T=window.THREE; if(!T||!window.G3) return; var L=[], at=0, scan=0, cam=new T.Vector3(), c=new T.Vector3(), O=window.LOD={on:true,px:6,n:0,hid:0}, SKIP=/^(traffic|bus|fpv|skyfx|signals|player|car|characters)/;

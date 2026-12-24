@@ -177,9 +177,9 @@ function build(){ if(ST.built) return; ST.built=true; var G=G3, M=function(c,o){
   var c2=document.createElement('canvas'); c2.width=c2.height=64; var g2=c2.getContext('2d'); var gr=g2.createRadialGradient(32,32,2,32,32,32); gr.addColorStop(0,'rgba(0,0,0,0.5)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g2.fillStyle=gr; g2.fillRect(0,0,64,64);
   var sh=new T.Mesh(new T.PlaneGeometry(2.1,3.0),G.curveMat(new T.MeshBasicMaterial({map:new T.CanvasTexture(c2),transparent:true,depthWrite:false}))); sh.rotation.x=-PI/2; sh.position.y=0.03; root.add(sh);
   root.scale.setScalar(SC); root.visible=false; G.scene.add(root); ST.root=root; }
-function place(x,z,h,moving){ ST.x=x; ST.z=z; ST.h=h; var r=ST.root; r.position.set(x,gy(x,z),z); r.rotation.y=h; }
+function place(x,z,h,moving){ ST.x=x; ST.z=z; ST.h=h; var r=ST.root, y=gy(x,z), now=performance.now(), dt=Math.min(.1,(now-(ST._pt||0))/1000); ST._pt=now; if(window.DRIVE&&dt<.1) y=DRIVE.ride(ST,x,z,h,dt); else { ST.gy=y; ST.sp=0; } r.position.set(x,y,z); r.rotation.order='YXZ'; r.rotation.y=h; r.rotation.x=ST.sp||0; }
 function toWorld(lx,lz){ var s=Math.sin(ST.h), c=Math.cos(ST.h); return [ST.x+lx*c+lz*s, ST.z-lx*s+lz*c]; }
-function setSeats(P,M3,D3){ var by=gy(ST.x,ST.z), a=toWorld(0.34*SC*1.35,-0.38*SC*1.35); P.seat={x:a[0],y:0.2*SC+by+0.12,z:a[1]}; P.px=a[0]; P.pz=a[1];
+function setSeats(P,M3,D3){ var by=ST.gy!=null?ST.gy:gy(ST.x,ST.z), a=toWorld(0.34*SC*1.35,-0.38*SC*1.35); P.seat={x:a[0],y:0.2*SC+by+0.12,z:a[1]}; P.px=a[0]; P.pz=a[1];
   a=toWorld(-0.34*SC*1.35,-0.38*SC*1.35); M3.seat={x:a[0],y:0.2*SC+by+0.12,z:a[1]}; M3.px=a[0]; M3.pz=a[1];
   a=toWorld(0,-0.72*SC*1.35); D3.seat={x:a[0],y:0.5*SC+by,z:a[1]}; D3.px=a[0]; D3.pz=a[1]; }
 function animateCar(dt,moved,steer){ ST.spin+=moved/0.26; for(var i=0;i<ST.wheels.length;i++) ST.wheels[i].rotation.x=ST.spin; for(i=0;i<ST.fronts.length;i++) ST.fronts[i].rotation.y=steer; ST.body.rotation.z+=(clamp(-steer*ST.speed*0.01,-0.06,0.06)-ST.body.rotation.z)*Math.min(1,dt*6); ST.body.position.y=Math.sin(performance.now()*0.018)*0.01*Math.min(1,ST.speed/6); }

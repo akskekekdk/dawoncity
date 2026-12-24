@@ -189,7 +189,7 @@
     var ts=clamp(v.s+v.dir*Ld,0,rt.L); posOn(rt,ts,v.dir,v.lane,o); var dx=o.x-v.x, dz=o.z-v.z, dist=Math.max(1.5,Math.hypot(dx,dz)), ad=angd(Math.atan2(dx,dz),v.h);
     var wd=spd*2*Math.sin(clamp(ad,-1.5,1.5))/dist, wmax=Math.min(spd*ty.k,car?1.35:1.6); wd=clamp(wd,-wmax,wmax);
     v.yaw=v.yaw||0; v.yaw+=clamp(wd-v.yaw,-ty.A*dt,ty.A*dt); v.h+=v.yaw*dt; if(v.h>PI) v.h-=PI*2; else if(v.h<-PI) v.h+=PI*2;
-    var slow=1-Math.min(0.7,Math.abs(ad)*1.0); var tgt=v.stopT>0?0:v.v0*slow; if(rt.isUT&&tgt>(car?2.9:1.8)) tgt=car?2.9:1.8;   // U턴 곡선에서는 천천히 v.stopT=Math.max(0,v.stopT-dt);
+    var slow=1-Math.min(0.7,Math.abs(ad)*1.0); var tgt=v.stopT>0?0:v.v0*slow; if(rt.isUT&&tgt>(car?2.9:1.8)) tgt=car?2.9:1.8;   /* U턴 곡선에서는 천천히 */ v.stopT=Math.max(0,v.stopT-dt);
     v.wait=false; if(window.SIGNALS&&SIGNALS.ready&&v.mesh.g.visible){ var sl=car&&!rt.isUT?SIGNALS.limit(v.x,v.z,v.h):Infinity, fl=SIGNALS.follow(v,TR.V); if(sl<tgt){ tgt=sl; if(sl<.6) v.wait=true; } if(fl<tgt){ tgt=fl; if(fl<.6) v.wait=(v.fw=(v.fw||0)+dt)<14; } else v.fw=0; }   // 빨간불·앞차
     v.speed+=(tgt-v.speed)*Math.min(1,dt*(tgt>v.speed?1.2:tgt?3.2:4));
     v.x+=Math.sin(v.h)*v.speed*dt; v.z+=Math.cos(v.h)*v.speed*dt;
@@ -264,8 +264,8 @@
       }
       var near=Math.abs(v.x-P.px)<110&&Math.abs(v.z-P.pz)<110;
       var g=v.mesh.g; g.visible=near&&!(v.type==='car'&&v.hiddenCar);
-      if(!g.visible) continue;
-      v.spin+=v.speed*dt/0.28; g.position.set(v.x,gy(v.x,v.z)+(v.type==='car'?Math.sin(v.ph+performance.now()*0.012)*0.01*Math.min(1,v.speed/4):0),v.z);
+      if(!g.visible){ v.gy=null; continue; }
+      v.spin+=v.speed*dt/0.28; g.position.set(v.x,(window.DRIVE?DRIVE.ride(v,v.x,v.z,v.h,dt):gy(v.x,v.z))+(v.type==='car'?Math.sin(v.ph+performance.now()*0.012)*0.01*Math.min(1,v.speed/4):0),v.z);
       if(v.mesh.lights){ /* 비탈·제동에 따라 차체가 기울고, 감속하면 브레이크등·돌면 방향지시등 */ var hs=Math.sin(v.h), hc=Math.cos(v.h), dv=v.speed-(v.pv==null?v.speed:v.pv), dyw=Math.atan2(Math.sin(v.h-(v.ph2==null?v.h:v.ph2)),Math.cos(v.h-(v.ph2==null?v.h:v.ph2)))/Math.max(dt,.004), pt=-Math.atan((gy(v.x+hs*.8,v.z+hc*.8)-gy(v.x-hs*.8,v.z-hc*.8))/1.6)-Math.max(-.02,Math.min(.02,dv/Math.max(dt,.004)*.006)), k5=Math.min(1,dt*6);
         v.pv=v.speed; v.ph2=v.h; v.yr=(v.yr||0)+(dyw-(v.yr||0))*Math.min(1,dt*3); v.bk=dv<-.4*dt||v.speed<.15?.35:Math.max(0,(v.bk||0)-dt); g.rotation.x+=(pt-g.rotation.x)*k5; g.rotation.z+=(Math.max(-.04,Math.min(.04,v.yr*.02))-g.rotation.z)*k5; v.mesh.lights(v.bk>0,v.yr>.22,v.yr<-.22,NIGHTV>.35); if(v.mesh.lod) v.mesh.lod(Math.abs(v.x-P.px)+Math.abs(v.z-P.pz)>62); }
       g.rotation.y=v.h;
