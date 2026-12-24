@@ -492,7 +492,7 @@ function buildMarket(){
   [-1.8,0,1.8].forEach(function(dx){ G.box(mx+dx,3.1,mf-0.06,1.0,1.3,0.1,0xffd89a); S.box(mx+dx,3.05,mf-0.1,1.15,0.06,0.1,RED); S.box(mx+dx,4.45,mf-0.1,1.15,0.06,0.1,RED); });
   S.box(mx,-0.05,mf-0.08,1.2,2.2,0.12,0x6a3a2a); G.box(mx,0.1,mf-0.15,0.95,1.9,0.06,0xffd89a); S.box(mx,1.05,mf-0.19,0.05,2.0,0.06,0x6a3a2a);
   [-1.2,1.2].forEach(function(dx){ G.sph(mx+dx,2.2,mf-0.4,0.26,0.3,0.26,0xe0463a); S.cyl(mx+dx,2.5,mf-0.4,0.05,0.05,0.4,GOLD,5); });
-  B.sign({bg:'#1f1830',fg:'#ff9ab8',fg2:'#9dffe0',lines:['SNACK HALL 2F','먹거리 2호관 · 간식 홀'],rel:0.5,border:'#ff9ab8',neon:1},mx,4.0,mf-0.3,4.6,0.8,PI,160);
+  B.sign({bg:'#1f1830',fg:'#ff9ab8',fg2:'#9dffe0',lines:['야시장 먹거리 2호관','분식 · 꼬치 · 간식'],rel:0.5,border:'#ff9ab8',neon:1},mx,4.0,mf-0.3,4.6,0.8,PI,160);
   doorMark(B,'nm_hall','nm_hall',mx,mf-0.6,0xc8433a,2.2);
   LC.box(mx,mz,mhw-0.1,mhd-0.1); regB('nm_hall','야시장 먹거리 2호관',mx,mz,mhw,mhd,mx,mf-0.6,'landmark');
   }finally{ XOID=null; }
@@ -749,7 +749,7 @@ function buildCJ(){
     B.w.box(s[0],0.2,s[1]-s[3]-0.06,s[2]*2-0.6,1.9,0.1,0x9fc0d8);
     B.sign({bg:s[8],fg:'#fff',fg2:'#fff',lines:[s[5],s[6]],rel:0.45,border:'#fff',neon:1},s[0],s[4]-0.4,s[1]-s[3]-0.22,s[2]*2,0.78,PI,150);
     S.box(s[0],-0.02,s[1]-s[3]-0.7,s[2]*2-0.2,0.05,0.8,0xd6ccbc); LC.box(s[0],s[1],s[2]-0.1,s[3]-0.1);
-    var dz=s[1]-s[3]-0.6; S.box(s[0],-0.05,s[1]-s[3]-0.12,1.2,2.3,0.1,0x5a4a3a); S.box(s[0]+0.4,0.95,s[1]-s[3]-0.19,0.08,0.08,0.06,0xf0c24a);
+    var dz=s[1]-s[3]-0.6; S.box(s[0],-0.05,s[1]-s[3]-0.12,1.5,2.3,0.1,0x34383e); [-1,1].forEach(function(q){ S.box(s[0]+q*0.34,0.08,s[1]-s[3]-0.18,0.6,2.05,0.03,0x9cc0d0); S.box(s[0]+q*0.08,0.85,s[1]-s[3]-0.22,0.04,0.6,0.05,0xe8e8ea); }); var gn=Math.round(s[2]*1.6), gi; for(gi=0;gi<=gn;gi++) S.box(s[0]-s[2]+0.3+(s[2]*2-0.6)*gi/gn,0.15,s[1]-s[3]-0.13,0.06,2.0,0.06,0x34383e);
     doorMark(B,s[9],s[9],s[0],dz,s[7],2.0); regB(s[9],s[10],s[0],s[1],s[2],s[3],s[0],dz,'landmark'); });
   // 카페 키오스크
   S.box(16.4,-0.3,146.5,2.6,2.3,2.0,0xf4c6d2); S.box(16.4,2.0,146.5,3.2,0.14,2.6,0xe79ab0); B.w.box(16.4,0.4,145.5,2.0,1.2,0.06,0xbcd8ea);

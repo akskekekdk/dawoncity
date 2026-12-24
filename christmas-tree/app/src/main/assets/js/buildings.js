@@ -440,13 +440,14 @@ G3.register('buildings', {
       var DOORBACK=/^stall\d+$/;     // 노점은 손님 쪽이 앞이고 출입문은 뒤(+z)라 문이 도로를 향하려면 뒤집어 세운다
       /* 옛 마을 건물은 폭 1.6~2.7m 로 사람보다 조금 큰 장난감 크기였다. 필지로 옮겨지는 건물은 마당 소품까지 통째로 키운다(필지 간격 25m 이상) */
       var XK=1.65, XK_RE=/^(bakery|flower|post|pharmacy|cafe|store|fish|surfshop|boathouse|beachcafe|home\d+|farmhouse|barn|silo2?|windmill|greenhouse|coop|stable|farmstand|school|townhall|church|library|observatory|manor|cabin\d|teahouse|pagoda|inn|gatehouse|clocktower)$/;
-      function xk(a){ return a[5]&&(!a.off||a.off[0]||a.off[1])&&XK_RE.test(a[0])?XK:1; }
+      /* 제자리에 남은 집도 길과 떨어진 채는 같은 비율로(길에 바짝 붙은 home3·13·18·25·30·35 는 그대로) */ var STAY=/^home(2|5|8|10|11|12|14|15|16|20|21|23|26|27|28|31|32|33|34)$/;
+      function xk(a){ return (STAY.test(a[0])||a[5]&&(!a.off||a.off[0]||a.off[1]))&&XK_RE.test(a[0])?XK:1; }
       function xoAnchor(x,z){
         if(!XO_ON) return null;
         var best=null,bd=1e9;
         for(var i=0;i<XO_TAB.length;i++){ var a=XO_TAB[i], dx=x-a[1], dz=z-a[2], d=Math.sqrt(dx*dx+dz*dz), R=Math.max(a[3],a[4])+4.5;
           if(d<R && d<bd){ bd=d; best=a; } }
-        if(!best||(!best[5]&&!FACE_TAB[best[0]]&&!FACE_OVR[best[0]])) return null;
+        if(!best||(!best[5]&&!FACE_TAB[best[0]]&&!FACE_OVR[best[0]]&&!STAY.test(best[0]))) return null;
         if(!best.off){ var p=best[5]?LAYOUT.annexSpot(best[3]*xk(best),best[4]*xk(best),'core',best[0]):null; best.off=p?[p[0]-best[1],p[1]-best[2]]:[0,0]; if(XO_NUDGE[best[0]]){ best.off[0]+=XO_NUDGE[best[0]][0]; best.off[1]+=XO_NUDGE[best[0]][1]; } }
         best._d=bd; return best;
       }

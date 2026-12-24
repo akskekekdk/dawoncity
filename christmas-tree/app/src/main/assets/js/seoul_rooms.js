@@ -156,7 +156,7 @@ room({id:'metro',f:0x9aa0a8,w:0xd0d8e0,b:0x4a5a78,r:0x2a8a4a,lc:0xf0f4ff,t:['서
 function door(def){ var dz=def.cz-def.hd-.75; COL.door({id:def.id,room:def.id,x:def.cx,z:dz,r:.6}); window.BLD_REG=window.BLD_REG||[]; window.BLD_REG.push({id:def.id,name:def.name,x:def.cx,z:def.cz,hw:def.hw,hd:def.hd,door:{x:def.cx,z:dz},theme:'landmark'}); return dz; }
 G3.register('seoul_rooms',{ build:function(G){ var root=new T.Group(); root.name='seoul_rooms'; G.scene.add(root); this._r=root; var M=T2.M, bx=T2.bx, plate=T2.plate, padRing=T2.padRing;
   function SHX(id,x,z,hw,hd){ return (window.LAYOUT&&LAYOUT.shiftXY)?LAYOUT.shiftXY(id,x,z,hw,hd):[x,z]; }
-  function enter(def,sign){ var _p=SHX(def.id,def.cx,def.cz,def.hw,def.hd); def.cx=_p[0]; def.cz=_p[1]; var dz=door(def); padRing(root,def.cx,dz,0xffb84a,0.04); plate(root,'🚪 '+sign,def.name+' 들어가기','#a8501a',2.6,0.6,def.cx,2.3,dz+0.2,PI); }
+  function enter(def,sign){ var _p=SHX(def.id,def.cx,def.cz,def.hw,def.hd); def.cx=_p[0]; def.cz=_p[1]; var dz=door(def); padRing(root,def.cx,dz,0xffb84a,0.04); plate(root,sign,def.name,'#a8501a',2.6,0.6,def.cx,2.3,dz+0.2,PI); }
   /* 기존 외관에 출입구 */
   enter({id:'lotte',name:'롯데월드타워',cx:50,cz:Z0+44,hw:2.6,hd:2.6},'롯데월드타워');
   enter({id:'nseoul',name:'N서울타워',cx:-4,cz:Z0+66,hw:1.6,hd:.9},'N서울타워');

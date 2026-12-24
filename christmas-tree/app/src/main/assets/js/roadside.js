@@ -19,7 +19,9 @@ RS.roadD=roadD;
 function bldNear(x,z,h){ var g=BG[Math.floor(x/20)+'_'+Math.floor(z/20)]; if(!g) return false; var fx=Math.sin(h), fz=Math.cos(h); for(var i=0;i<g.length;i++){ var b=g[i], m=b.yaw?1.6:.9; if(Math.abs(x-b.x)<(b.hw||3)+m&&Math.abs(z-b.z)<(b.hd||3)+m) return true; var d=b.door; if(d){ var dx=x-d.x, dz=z-d.z, D=Math.hypot(dx,dz); if(D<3||(D<13&&Math.abs(dx*fx+dz*fz)<2.3)) return true; } } return false; }
 /* 화면에 물로 보이는 곳(다리 위·물가): 나무·생울타리·풀은 심지 않는다 */
 function wet(x,z){ var W=window.WATERMASK; return !!W&&(W(x,z)||W(x+.9,z)&&W(x-.9,z)||W(x,z+.9)&&W(x,z-.9)); }
-function free(x,z,h,ri,r){ if(roadD(x,z,-1)<SW-.45||roadD(x,z,ri)<SW+.5) return false; if(COL.inWater(x,z)||bldNear(x,z,h)) return false; var q=COL.resolve(x,z,r); return Math.abs(q[0]-x)+Math.abs(q[1]-z)<.03; }
+/* 이음매까지 포함해 실제로 깔린 노면(streetfill 이 만든 지도) */
+function paved(x,z){ var S=window.STREETFILL; return !!(S&&S.paved&&S.paved(x,z)); }
+function free(x,z,h,ri,r){ if(paved(x,z)) return false; if(roadD(x,z,-1)<SW-.45||roadD(x,z,ri)<SW+.5) return false; if(COL.inWater(x,z)||bldNear(x,z,h)) return false; var q=COL.resolve(x,z,r); return Math.abs(q[0]-x)+Math.abs(q[1]-z)<.03; }
 
 /* ── 합치기 빌더 ── */
 function Bd(uv){ this.u=uv?[]:null; this.p=[]; this.n=[]; this.c=[]; this.i=[]; }
@@ -57,7 +59,7 @@ function build(key){ var L=idx[key]||[], g=new T.Group(), B=new Bd(), G=new Bd()
       // 가로수
       var tn=big?3:5; if(kk%tn===1&&(big||hk>.42)){ p=P(SW+(big?.95:1.25)+(H(k,ri)-.5)*.3); if(free(p[0],p[1],h,ri,.55)&&!wet(p[0],p[1])){ y=gy(p[0],p[1]); var ty=big?[0,1,2,3,4,5][Math.floor(hr*6)]:[0,1,4,0,3,1][Math.floor(H(ri,k,5)*6)]; tree(B,p[0],y,p[1],(big?1.75:1.35)*(.85+.35*hk),ty,hk); if(big){ B.add(U.box,0x9a8a70,p[0],y+.03,p[1],1.0,.06,1.0,0,h,0); } rec.col.push(COL.circle(p[0],p[1],.16)); cnt('tree'); } }
       // 생울타리·풀꽃
-      p=P(SW+.38); if((big?H(ri,Math.floor(k/7),sd)>.22:H(ri,Math.floor(k/6),sd+3)>.60)&&free(p[0],p[1],h,ri,.45)&&!wet(p[0],p[1])){ var pa=P(SW+.38,1.5), pb=P(SW+.38,-1.5), ya=gy(pa[0],pa[1]), yc=gy(pb[0],pb[1]); if(roadD(pa[0],pa[1],ri)>SW+.3&&roadD(pb[0],pb[1],ri)>SW+.3&&!COL.inWater(pa[0],pa[1])){ y=(ya+yc)/2; B.add(U.hedge,H(ri,2)>.5?0x5c9a4c:0x6fae56,p[0],y+.24,p[1],.52,.58,3.04,-Math.atan2(ya-yc,3),h,0,.35); if(H(ri,3)>.55) for(i=0;i<5;i++) B.add(U.b2,[0xf2708a,0xffffff,0xf6c84a,0xd66ad0][Math.floor(H(ri,k,i)*4)],p[0]+ox*(H(k,i)-.5)*.34+fx*(i-2)*.6,y+.55,p[1]+oz*(H(k,i)-.5)*.34+fz*(i-2)*.6,.055,.05,.055); cnt('hedge'); } }
+      p=P(SW+.38); if((big?H(ri,Math.floor(k/7),sd)>.22:H(ri,Math.floor(k/6),sd+3)>.60)&&free(p[0],p[1],h,ri,.45)&&!wet(p[0],p[1])){ var pa=P(SW+.38,1.5), pb=P(SW+.38,-1.5), ya=gy(pa[0],pa[1]), yc=gy(pb[0],pb[1]); if(!paved(pa[0],pa[1])&&!paved(pb[0],pb[1])&&roadD(pa[0],pa[1],ri)>SW+.3&&roadD(pb[0],pb[1],ri)>SW+.3&&!COL.inWater(pa[0],pa[1])){ y=(ya+yc)/2; B.add(U.hedge,H(ri,2)>.5?0x5c9a4c:0x6fae56,p[0],y+.24,p[1],.52,.58,3.04,-Math.atan2(ya-yc,3),h,0,.35); if(H(ri,3)>.55) for(i=0;i<5;i++) B.add(U.b2,[0xf2708a,0xffffff,0xf6c84a,0xd66ad0][Math.floor(H(ri,k,i)*4)],p[0]+ox*(H(k,i)-.5)*.34+fx*(i-2)*.6,y+.55,p[1]+oz*(H(k,i)-.5)*.34+fz*(i-2)*.6,.055,.05,.055); cnt('hedge'); } }
       else if(hk>.5){ p=P(SW+.5+H(k,9,sd)*1.4); if(free(p[0],p[1],h,ri,.2)&&!wet(p[0],p[1])){ y=gy(p[0],p[1]); for(i=0;i<3;i++) B.add(U.cyl,0x7fb85c,p[0]+(H(k,i,1)-.5)*.5,y+.12,p[1]+(H(k,i,2)-.5)*.5,.05,.26+H(k,i)*.14,.05,(H(k,i,3)-.5)*.7,0,(H(k,i,4)-.5)*.7,.5); cnt('grass'); } }
     } }
   // 전깃줄
@@ -71,7 +73,7 @@ G3.register('roadside',{
     var gl=G.curveMat(new T.MeshBasicMaterial({color:0xffffff})); var c=document.createElement('canvas'); c.width=c.height=64; var x=c.getContext('2d'), lg=x.createRadialGradient(32,32,2,32,32,32); lg.addColorStop(0,'rgba(255,226,160,.75)'); lg.addColorStop(.5,'rgba(255,210,130,.28)'); lg.addColorStop(1,'rgba(255,200,110,0)'); x.fillStyle=lg; x.fillRect(0,0,64,64);
     var d=G.curveMat(new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,opacity:0,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-24,polygonOffsetUnits:-24})); d.map=new T.CanvasTexture(c); mats={s:s,g:gl,d:d}; DISP.uv=1; },
   update:function(dt,G){ var st=G.state(); if(!root) return; var on=st.MODE==='hub'; root.visible=on; if(!on||!window.BLD_REG||!window.ROADS2||!ROADS2.length||!window.__loadDone) return;
-    var P=st.P, n=ROADS2.length*10000+BLD_REG.length; if(!idx||(sig!==n&&(wait+=dt)>3)){ wait=0; sig=n; index(); Object.keys(live).forEach(drop); }
+    var P=st.P, n=ROADS2.length*10000+BLD_REG.length+(window.STREETFILL&&STREETFILL.paved?.5:0); if(!idx||(sig!==n&&(wait+=dt)>3)){ wait=0; sig=n; index(); Object.keys(live).forEach(drop); }
     var na=G.night(); mats.g.color.setRGB(.55+.45*na,.55+.40*na,.55+.22*na); mats.d.opacity=Math.max(0,na-.25)*.95;
     var fp=window.FPV&&FPV.on, R=fp?125:72, cx=Math.floor(P.px/CH), cz=Math.floor(P.pz/CH), best=null, bd=1e9; for(var i=cx-3;i<=cx+3;i++) for(var j=cz-3;j<=cz+3;j++){ var k=i+'_'+j; if(!idx[k]) continue; var dx=Math.max(0,Math.abs((i+.5)*CH-P.px)-CH/2), dz=Math.max(0,Math.abs((j+.5)*CH-P.pz)-CH/2), D=Math.hypot(dx,dz); if(live[k]) live[k].g.visible=D<R; else if(D<R&&D<bd){ bd=D; best=k; } }
     RS._t=(RS._t||0)+1; if(best&&(bd<8||RS._t%3===0)){ try{ build(best); }catch(e){ console.warn('[roadside]',e); idx[best]=null; } }
