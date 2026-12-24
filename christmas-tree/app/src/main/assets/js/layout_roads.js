@@ -21,6 +21,20 @@ G3.register('layout_roads',{ build:function(G){
       var rx=(d.dox||0)*hw*.55, rz=-hd-.75, dx=x+rx*c+rz*s, dz=z-rx*s+rz*c; if(d._door){ d._door.x=dx; d._door.z=dz; } rg.door={x:dx,z:dz}; rg.hw=sw?hd:hw; rg.hd=sw?hw:hd; rg.yaw=th; nRot++; });
   }catch(e){ console.warn('[layout_roads] rotate',e); }
   window.__rotLate=nRot;
+  /* ── 차도를 침범한 건물(다리·연결로가 나중에 생긴 자리): 차도에서 0.9m 이상 떨어진 가장 가까운 빈 땅으로 민다 ── */
+  try{ offRoad(); }catch(e){ console.warn('[layout_roads] offroad',e); }
+  function offRoad(){ var ST=window.OFFROAD={n:0,moved:[],fail:[]}, H={}, C=16; if(!LY.lateRotate||!LY._dbg) return;
+    (window.ROADS2||[]).forEach(function(r){ if(r.spur||!r.pts) return; for(var i=1;i<r.pts.length;i++){ var a=r.pts[i-1], b=r.pts[i], K=Math.floor((a[0]+b[0])/2/C)+','+Math.floor((a[1]+b[1])/2/C); (H[K]=H[K]||[]).push([a[0],a[1],b[0],b[1],r.w/2]); } });
+    function edge(x,z){ var cx=Math.floor(x/C), cz=Math.floor(z/C), m=1e9; for(var i=-1;i<=1;i++) for(var j=-1;j<=1;j++) (H[(cx+i)+','+(cz+j)]||[]).forEach(function(q){ var dx=q[2]-q[0], dz=q[3]-q[1], l=dx*dx+dz*dz||1, t=Math.max(0,Math.min(1,((x-q[0])*dx+(z-q[1])*dz)/l)), d=Math.hypot(x-q[0]-dx*t,z-q[1]-dz*t)-q[4]; if(d<m) m=d; }); return m; }
+    function gap(x,z,hw,hd){ var m=1e9; for(var u=-1;u<=1;u+=.5) for(var v=-1;v<=1;v+=.5) m=Math.min(m,edge(x+u*hw,z+v*hd)); return m; }
+    var regs=B.filter(function(b){ return b&&isFinite(b.hw)&&isFinite(b.x); }), rid={}; regs.forEach(function(b){ rid[b.id]=b; });
+    ((window.T2&&T2.bld&&T2.bld.defs)||[]).slice().forEach(function(d){ var rg=rid[d.id]; if(!d._g||!rg||!rg.door||d.interior||d.exists||d.door||d.preview) return; if(gap(rg.x,rg.z,rg.hw,rg.hd)>.15) return; ST.n++;
+      var th0=d._yaw||0, best=null, near=regs.filter(function(b){ return b!==rg&&Math.hypot(b.x-rg.x,b.z-rg.z)<34; }); if(d._sol) d._sol.dead=true;
+      for(var r=1;r<=12&&!best;r+=.5) for(var an=0;an<16;an++) [th0,0,Math.PI/2,-Math.PI/2,Math.PI].forEach(function(th,ti){ if(best&&best.s<=ti*2) return; var G=LY._dbg.geomOf(d,th,Math.cos(an*Math.PI/8)*r,Math.sin(an*Math.PI/8)*r); if(gap(G.x,G.z,G.ehw,G.ehd)<.9||edge(G.dx,G.dz)<.3) return;
+        if(near.some(function(b){ return Math.abs(b.x-G.x)<b.hw+G.ehw+2.2&&Math.abs(b.z-G.z)<b.hd+G.ehd+2.2; })) return; var ok=!COL.inWater(G.dx,G.dz); for(var u=-1;u<=1&&ok;u+=.5) for(var v=-1;v<=1&&ok;v+=.5){ var x=G.x+u*(G.ehw+.3), z=G.z+v*(G.ehd+.3); if(COL.inWater(x,z)) ok=false; else { var q=COL.resolve(x,z,.25); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>.06) ok=false; } }
+        if(!ok||!LY._dbg.frontClear(G.dx,G.dz,G.fx,G.fz)) return; var al=LY.doorAlign(G.dx,G.dz,G.fx,G.fz); if(al<.55) return; best={s:ti*2,th:th,dx:G.x-d.x,dz:G.z-d.z}; });
+      if(!best){ if(d._sol) d._sol.dead=false; ST.fail.push(d.id); return; }
+      var x0=d.x, z0=d.z; LY.lateRotate(d.id,best.th,{dx:best.dx,dz:best.dz}); if(!d._yaw) d._yaw=1e-9; ST.moved.push([d.id,Math.round(x0),Math.round(z0),+best.dx.toFixed(1),+best.dz.toFixed(1),+best.th.toFixed(1)]); }); }
   /* ── 문 앞 4m 치우기: 문 앞 길목의 나무·소품(둥근 고체)은 치운다(건물 벽·울타리는 그대로) ── */
   try{ B.forEach(function(b){ if(!b||!b.door||COL.inWater(b.door.x,b.door.z)) return; var fx=b.door.x-b.x, fz=b.door.z-b.z, fl=Math.hypot(fx,fz); if(fl<0.3){ fx=0; fz=-1; } else { fx/=fl; fz/=fl; }
       for(var t=0.8;t<=4.2;t+=0.8) for(var lat=-0.7;lat<=0.71;lat+=0.7){ var px=b.door.x+fx*t-fz*lat, pz=b.door.z+fz*t+fx*lat; (COL._at?COL._at(px,pz,0.6):[]).forEach(function(s){ if(s.t===0&&!s.dead){ s.dead=true; frontCleared++; } }); } });
