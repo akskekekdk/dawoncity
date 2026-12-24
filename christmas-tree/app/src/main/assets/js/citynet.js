@@ -239,6 +239,7 @@ G3.register('citynet',{ build:function(G){
       for(var it=0;it<60&&f.length;it++){ var Q=P.map(function(q){ return q.slice(); }); f.forEach(function(i){ for(var d=-2;d<=2;d++){ var j=i+d; if(j<1||j>=P.length-1) continue; var nx=(P[j-1][0]+P[j][0]*2+P[j+1][0])/4, nz=(P[j-1][1]+P[j][1]*2+P[j+1][1])/4; if(Math.hypot(nx-O[j][0],nz-O[j][1])>6||COL.inWater(nx,nz)) continue; Q[j]=[nx,nz]; } }); P=Q; f=folds(P,R); }
       pl.P=P; RSf.foldAfter+=f.length; if(f.length&&P.length*3<70){ pl.drop=1; RSf.foldDropped++; } });
     plans=plans.filter(function(pl){ return !pl.drop; }); })();
+  if(window.ROADBRIDGE){ try{ plans=ROADBRIDGE.link(plans,half,SW)||plans; }catch(e){ console.warn('[roadbridge]',e); } }
   plans.forEach(function(pl){ pl.P.forEach(function(p){ var key=Math.floor(p[0]/HS)+','+Math.floor(p[1]/HS); (hash[key]||(hash[key]=[])).push([p[0],p[1],pl.L]); }); });
   function nearOther(x,z,L,pad){ var cx=Math.floor(x/HS), cz=Math.floor(z/HS);
     for(var i=-1;i<=1;i++) for(var j=-1;j<=1;j++){ var l=hash[(cx+i)+','+(cz+j)]; if(!l) continue; for(var k=0;k<l.length;k++){ var q=l[k]; if(q[2]===L) continue; if(Math.hypot(x-q[0],z-q[1])<half(q[2].k)+pad) return true; } }
