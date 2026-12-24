@@ -99,9 +99,10 @@ G3.register('layout_roads',{ build:function(G){
     LY.spurs.forEach(function(s){ var P=s.pts; if(!P||P.length<8||s.adj||s.hidden) return; var n=P.length, i, L=1.59, R=.85, D=new Float32Array(n), any=false, big=false, d=0;
       for(i=1;i<n-1;i++){ d+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]); if(d<5) continue; var a=hit(P,i,L,R), b=hit(P,i,-L,R); if(!a&&!b) continue; if(a&&b||Math.max(a,b)>1.6){ big=true; break; } D[i]=a?-(a+.25):(b+.25); any=true; }
       if(!any||big) return; SD.n++; var E=new Float32Array(n), S=new Float32Array(n+1); for(i=1;i<n;i++) S[i]=S[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);
-      for(i=0;i<n;i++) for(var j=0;j<n;j++) if(D[j]){ var t=Math.abs(S[i]-S[j])/9, w=t<1?(1-t*t)*(1-t*t):0, e=D[j]*w; if(Math.abs(e)>Math.abs(E[i])) E[i]=e; }
+      var D0=D, okv=false; [[9,0],[13,0],[9,.4],[13,.5],[17,.3],[6,.2]].forEach(function(TR){ if(okv) return; D=D0.map(function(v){ return v?v+Math.sign(v)*TR[1]:0; }); E=new Float32Array(n);
+      for(i=0;i<n;i++) for(var j=0;j<n;j++) if(D[j]){ var t=Math.abs(S[i]-S[j])/TR[0], w=t<1?(1-t*t)*(1-t*t):0, e=D[j]*w; if(Math.abs(e)>Math.abs(E[i])) E[i]=e; }
       var Q=P.map(function(p,k){ if(k===0||k===n-1) return p.slice(); var f=Math.min(1,S[k]/5,(S[n-1]-S[k])/5), a=P[k-1], b=P[k+1], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1; return [p[0]-(b[1]-a[1])/l*E[k]*f,p[1]+(b[0]-a[0])/l*E[k]*f]; });
-      for(i=1,d=0;i<n-1;i++){ d+=Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]); if(d>=5&&(hit(Q,i,L,.8)>.06||hit(Q,i,-L,.8)>.06)){ SD.bad.push(s.id); return; } } s.pts=Q; SD.ok++; }); }
+      for(i=1,d=0;i<n-1;i++){ d+=Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]); if(d>=5&&(hit(Q,i,L,.8)>.06||hit(Q,i,-L,.8)>.06)) return; } s.pts=Q; SD.ok++; okv=true; }); if(!okv) SD.bad.push(s.id); }); }
   function spurTidy(){ var SM=window.SPURTIDY={push:0,pushBad:0,merge:0,mergeBad:0}, NEED=HALF+1, L=LY.spurs.filter(function(s){ return s.pts&&s.pts.length>2&&!s.adj&&!HIDE0(s); });
     function HIDE0(s){ return !!s.hidden; }
     function solid(x,z,r){ if(COL.inWater(x,z)) return true; var q=COL.resolve(x,z,r); return Math.abs(q[0]-x)+Math.abs(q[1]-z)>.06; }

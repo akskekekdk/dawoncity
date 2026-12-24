@@ -266,7 +266,7 @@ function setLand(on){ land=on; try{ if(window.AndroidApp&&AndroidApp.setLandscap
 function ui(){ mkUi(); if(!box) return; var d=null; try{ d=detect(); }catch(e){} var can=!!(d&&K[d.k]), on=can&&sv.on, c=can?K[d.k]:null, w=window.innerWidth>window.innerHeight;
   box.style.display=can?'flex':'none'; bV.textContent=sv.on?'👁 1인칭':'🎥 3인칭'; bA.style.display=window.AVM&&AVM.can()?'':'none'; bA.style.background=window.AVM&&AVM.open?'rgba(31,122,224,.9)':''; bM.style.display=on?'':'none'; bR.style.display=(can&&window.AndroidApp&&AndroidApp.setLandscape)?'':'none'; bR.textContent=land?'🔄 세로':'🔄 가로';
   var pe=on&&(c.ctl==='drive'||(c.ctl==='chase'&&!c.air)); pG.style.display=pe?'flex':'none'; pB.style.display=pe&&c.ctl==='drive'?'flex':'none'; if(!pe) FPV.gas=FPV.brakeBtn=0;
-  document.body.classList.toggle('fpv',on); document.body.classList.toggle('fpvw',on&&w); var dv=can&&c&&c.ctl==='drive'; /* 직접 운전 중: 다른 단추가 서라운드 뷰·기어를 덮지 않게 감춘다 */ document.body.classList.toggle('drv',dv); document.body.classList.toggle('drvw',dv&&w); if(!can&&land) setLand(false); }
+  document.body.classList.toggle('fpv',on); document.body.classList.toggle('fpvw',on&&w); var dv=can&&c&&(c.ctl==='drive'||c.ctl==='chase'); /* 직접 운전 중: 다른 단추가 서라운드 뷰·기어를 덮지 않게 감춘다 */ document.body.classList.toggle('drv',dv); document.body.classList.toggle('drvw',dv&&w); if(!can&&land) setLand(false); }
 FPV.ui=ui; setTimeout(function(){ if(window.AVM) AVM.label=ui; },0); FPV.set=function(v){ sv.on=!!v; persist(); ui(); }; FPV.enabled=function(){ return sv.on; };
 setInterval(function(){ try{ var d=detect(), k=(d?d.k:'')+sv.on; if(k!==FPV._uk){ FPV._uk=k; ui(); } }catch(e){} },300);
 /* 승객 시점: 화면을 끌어 둘러보기 */
