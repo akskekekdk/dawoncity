@@ -209,6 +209,9 @@
         bd=d; best={ri:ri,rt:rt,s:s,dir:dir}; } }
     if(best){ posOn(best.rt,best.s,best.dir,tlane(best.rt),o); best.x=o.x; best.z=o.z; best.h=o.h; best.d=bd; }
     return best; };
+  /* (x,z) 둘레 maxD 안을 지나는 자동차 길마다 가장 가까운 지점 [{rt,s,d}] · 차로 위 자리 lanePos(rt,s,dir) */
+  TR.roadsNear=function(x,z,maxD){ var out=[]; TR.routes.forEach(function(rt){ if(rt.types.indexOf('car')<0) return; var bd=maxD, bs=0, hit=false; for(var i=1;i<rt.pts.length;i++){ var a=rt.pts[i-1], b=rt.pts[i], bx=b[0]-a[0], bz=b[1]-a[1], t=clamp(((x-a[0])*bx+(z-a[1])*bz)/(bx*bx+bz*bz||1e-6),0,1), d=Math.hypot(x-a[0]-bx*t,z-a[1]-bz*t); if(d<bd){ bd=d; hit=true; bs=rt.cum[i-1]+t*(rt.cum[i]-rt.cum[i-1]); } } if(hit) out.push({rt:rt,s:bs,d:bd}); }); return out; };
+  TR.lanePos=function(rt,s,dir){ var o={x:0,z:0,h:0}; posOn(rt,clamp(s,0,rt.L),dir,tlane(rt),o); return o; };
   var STEPN=4, RG=null;
   function rgBuild(){ var R=TR.routes; RG={ links:[] }; R.forEach(function(rt,ri){ var m={}; (rt.links||[]).forEach(function(lk){ var k=Math.round(lk.s/STEPN); (m[k]||(m[k]=[])).push(lk); }); RG.links[ri]=m; rt._ri=ri; }); }
   // 도로 그래프 A*: 차선 위 점들의 목록([[x,z],…]) 또는 null

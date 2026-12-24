@@ -94,7 +94,7 @@ Player.prototype.tick=function(){ if(this.dead) return; var now=AC.currentTime, 
 Player.prototype.stop=function(){ var me=this; this.g.gain.setTargetAtTime(0.0001,AC.currentTime,0.35); setTimeout(function(){ me.dead=true; try{ me.g.disconnect(); }catch(e){} },2200); };
 var bn=null, bnT=0;
 function banner(txt){ if(!document.body) return; if(!bn){ bn=document.createElement('div'); bn.style.cssText='position:fixed;left:50%;top:128px;transform:translate(-50%,-14px);z-index:56;background:rgba(40,32,60,.82);color:#fff;border-radius:18px;padding:6px 16px;font:800 13px "Noto Sans KR",system-ui,sans-serif;opacity:0;transition:opacity .5s,transform .5s;pointer-events:none;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.3)'; document.body.appendChild(bn); }
-  bn.textContent='♪ '+txt; bn.style.opacity=1; bn.style.transform='translate(-50%,0)'; clearTimeout(bnT); bnT=setTimeout(function(){ bn.style.opacity=0; bn.style.transform='translate(-50%,-14px)'; },3800); }
+  bn.id='bgmName'; bn.textContent='♪ '+txt; bn.style.opacity=1; bn.style.transform='translate(-50%,0)'; clearTimeout(bnT); bnT=setTimeout(function(){ bn.style.opacity=0; bn.style.transform='translate(-50%,-14px)'; },3800); }
 var lastNote=0;
 function play(id){ if(!ensure()) return; if(cur&&cur.id===id) return; if(cur) cur.stop(); cur=TR[id]?new Player(id):null; T2.bgmNow=id; var nw=Date.now(); if(cur&&nw-lastNote>8000&&T2.hub()&&AC.state==='running'){ lastNote=nw; banner(TR[id].n); } }
 T2.bgm={play:play,tracks:TR,state:S,chime:function(){ chime(true); }};
