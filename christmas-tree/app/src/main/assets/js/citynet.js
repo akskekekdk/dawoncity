@@ -285,7 +285,7 @@ G3.register('citynet',{ build:function(G){
       s0=-1; } } });
   function SUB2(){ return 20; }
   if(stationInfo){ var st=stationInfo, skey=Math.floor(st.P[st.s0][0]/CH)+','+Math.floor(st.P[st.s0][1]/CH);
-    strip(acc(skey,'walk'),st.P,RAILOFF-5.4,1.6,0.07,st.s0,st.e0); strip(acc(skey,'walk'),st.P,RAILOFF+5.4,1.6,0.07,st.s0,st.e0); window.__station={x:st.x,z:st.z}; }
+    strip(acc(skey,'walk'),st.P,RAILOFF-5.4,1.6,0.07,st.s0,st.e0); strip(acc(skey,'walk'),st.P,RAILOFF+5.4,1.6,0.07,st.s0,st.e0); var sa=st.P[Math.max(0,Math.round((st.s0+st.e0)/2)-2)], sb=st.P[Math.min(st.P.length-1,Math.round((st.s0+st.e0)/2)+2)], sl0=Math.hypot(sb[0]-sa[0],sb[1]-sa[1])||1; window.__station={x:st.x,z:st.z,dx:(sb[0]-sa[0])/sl0,dz:(sb[1]-sa[1])/sl0}; }
 
   /* ── 큰 녹지(숲·공원·골프장): 가장 넓게 비어 있는 곳을 골라 건물 배치를 비우고 숲을 심는다 ── */
   var RS=WORLD_RESERVE, RHs={}, RC=12, BR=window.BLD_REG||[];
@@ -334,7 +334,7 @@ G3.register('citynet',{ build:function(G){
     APT.forEach(function(sl){ var gb=gy(sl.x,sl.z), ns=sl.hw<sl.hd; [-1,1].forEach(function(sd){ [[sl.cx+4,4.6,1.15,sl.h-1.6],[sl.no,5.6,1.4,sl.h-3.3]].forEach(function(q){ var w=Math.min(q[1],Math.min(sl.hw,sl.hd)*2-.5)/2, h=q[2]/2, y=gb+q[3], n=P3.length/3, cu=(q[0]%8)/8, cvv=1-Math.floor(q[0]/8)/RW;
         /* 읽는 사람 기준 오른쪽이 되도록 가로 축을 바깥쪽 법선에서 정한다 */ var nx=ns?0:sd, nz=ns?sd:0, ax=nz, az=-nx, ox=sl.x+nx*(sl.hw+.04), oz=sl.z+nz*(sl.hd+.04); [[-w,-h],[w,-h],[w,h],[-w,h]].forEach(function(e){ P3.push(ox+ax*e[0],y+e[1],oz+az*e[0]); }); U3.push(cu,cvv-1/RW,cu+1/8,cvv-1/RW,cu+1/8,cvv,cu,cvv); I3.push(n,n+1,n+2,n,n+2,n+3); }); }); });
     var g3=new T.BufferGeometry(); g3.setAttribute('position',new T.Float32BufferAttribute(P3,3)); g3.setAttribute('uv',new T.Float32BufferAttribute(U3,2)); g3.setIndex(I3); g3.computeVertexNormals(); var lm=new T.Mesh(g3,G.curveMat(new T.MeshBasicMaterial({map:tx2,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}))); lm.name='cn_aptlabel'; g.add(lm); })();
-  if(window.__station){ var sc=document.createElement('canvas'); sc.width=192; sc.height=64; var sx2=sc.getContext('2d'); sx2.fillStyle='#2a6ac8'; sx2.fillRect(0,0,192,64); sx2.fillStyle='#fff'; sx2.font='bold 30px sans-serif'; sx2.textAlign='center'; sx2.textBaseline='middle'; sx2.fillText('🚆 새솔역',96,34); var ss=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(sc),transparent:true})); ss.scale.set(16,5.3,1); ss.position.set(window.__station.x,gy(window.__station.x,window.__station.z)+9,window.__station.z); g.add(ss); }
+  /* 역 이름은 공중에 띄우지 않는다: 승강장 지붕과 이름판은 streetfill.js station() 이 세운다 */
   parks.forEach(function(pk){ postReserve.push([pk.x,pk.z,pk.r]); });
   function resClearTree(x,z){ return resClear(x,z,3)<1.5; }
   parks.forEach(function(pk,pi){ var pos=[], idx=[], N=40, i, y0=0.13; pos.push(pk.x,gy(pk.x,pk.z)+y0,pk.z);

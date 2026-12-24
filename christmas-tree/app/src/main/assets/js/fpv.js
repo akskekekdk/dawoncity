@@ -176,7 +176,9 @@ function earthMat(m){ if(m._fw||!m.isMeshStandardMaterial||m.transparent) return
   m.customProgramCacheKey=function(){ return 'fe'+pk; }; m.needsUpdate=true; }
 /* 땅으로 쓰이는 재질만: 정점색 지형, 이름이 땅/인도인 메시, 넓고 납작한 초록 바닥 */
 var EN=/walk|curb|park|lawn|ground|grass|plaza|bank|lot|chunk|terrain|annex|field/;
-function isEarth(o,m){ if(m.map||m.transparent) return false; if(m.vertexColors&&!o.isInstancedMesh) return true; if(EN.test(o.name)||(o.parent&&EN.test(o.parent.name))) return true; var g=o.geometry; if(!g||o.isInstancedMesh) return false; if(!g.boundingBox) g.computeBoundingBox(); var b=g.boundingBox, x=b.max.x-b.min.x, y=b.max.y-b.min.y, z=b.max.z-b.min.z; return Math.max(x,y,z)>9&&Math.min(x,y,z)<Math.max(x,y,z)*.2; }
+/* 가로수·생울타리·묶음 나무: 위를 보는 잎에 잔디 무늬가 얹혀 얼룩지므로 뺀다 */
+var NE=/^(roadside|cn_parktrees)$/;
+function isEarth(o,m){ if(m.map||m.transparent) return false; for(var q=o,i=0;q&&i<4;q=q.parent,i++) if(NE.test(q.name)) return false; if(m.vertexColors&&!o.isInstancedMesh) return true; if(EN.test(o.name)||(o.parent&&EN.test(o.parent.name))) return true; var g=o.geometry; if(!g||o.isInstancedMesh) return false; if(!g.boundingBox) g.computeBoundingBox(); var b=g.boundingBox, x=b.max.x-b.min.x, y=b.max.y-b.min.y, z=b.max.z-b.min.z; return Math.max(x,y,z)>9&&Math.min(x,y,z)<Math.max(x,y,z)*.2; }
 FPV.fxU=WU;
 function wetAll(){ G3.scene.traverse(function(o){ var m=o.material; if(!o.isMesh||!m||Array.isArray(m)||!m.color) return; var h=m.color.getHex(); if(RHX[h]){ roadMat(m); return; } if(h!==0x4a8ac8&&h!==0x8fc7d8&&!m._fw&&!(m.name&&/^water/.test(m.name))&&isEarth(o,m)){ earthMat(m); FPV.earthN=(FPV.earthN||0)+1; return; } if(h===0x4a8ac8||h===0x8fc7d8||(m.vertexColors&&m.transparent&&m.opacity===.62)||(m.name&&/^water/.test(m.name))) wetMat(m); }); FPV.wetN=WM.length; }
 G3.register('fpv',{build:function(){ try{ wetAll(); }catch(e){ console.warn('[fpv] water',e); } }});
