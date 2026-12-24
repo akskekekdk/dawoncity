@@ -21,7 +21,7 @@ function bldNear(x,z,h){ var g=BG[Math.floor(x/20)+'_'+Math.floor(z/20)]; if(!g)
 function wet(x,z){ var W=window.WATERMASK; return !!W&&(W(x,z)||W(x+.9,z)&&W(x-.9,z)||W(x,z+.9)&&W(x,z-.9)); }
 /* 이음매까지 포함해 실제로 깔린 노면(streetfill 이 만든 지도) */
 function paved(x,z){ var S=window.STREETFILL; return !!(S&&S.paved&&S.paved(x,z)); }
-function free(x,z,h,ri,r){ if(paved(x,z)) return false; if(roadD(x,z,-1)<SW-.45||roadD(x,z,ri)<SW+.5) return false; if(COL.inWater(x,z)||bldNear(x,z,h)) return false; var q=COL.resolve(x,z,r); return Math.abs(q[0]-x)+Math.abs(q[1]-z)<.03; }
+function free(x,z,h,ri,r){ if(paved(x,z)) return false; var S=window.STREETFILL; if(S&&S.done&&S.front(x,z,2.3)) return false; if(roadD(x,z,-1)<SW-.45||roadD(x,z,ri)<SW+.5) return false; if(COL.inWater(x,z)||bldNear(x,z,h)) return false; var q=COL.resolve(x,z,r); return Math.abs(q[0]-x)+Math.abs(q[1]-z)<.03; }
 
 /* ── 합치기 빌더 ── */
 function Bd(uv){ this.u=uv?[]:null; this.p=[]; this.n=[]; this.c=[]; this.i=[]; }
@@ -73,7 +73,7 @@ G3.register('roadside',{
     var gl=G.curveMat(new T.MeshBasicMaterial({color:0xffffff})); var c=document.createElement('canvas'); c.width=c.height=64; var x=c.getContext('2d'), lg=x.createRadialGradient(32,32,2,32,32,32); lg.addColorStop(0,'rgba(255,226,160,.75)'); lg.addColorStop(.5,'rgba(255,210,130,.28)'); lg.addColorStop(1,'rgba(255,200,110,0)'); x.fillStyle=lg; x.fillRect(0,0,64,64);
     var d=G.curveMat(new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,opacity:0,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-24,polygonOffsetUnits:-24})); d.map=new T.CanvasTexture(c); mats={s:s,g:gl,d:d}; DISP.uv=1; },
   update:function(dt,G){ var st=G.state(); if(!root) return; var on=st.MODE==='hub'; root.visible=on; if(!on||!window.BLD_REG||!window.ROADS2||!ROADS2.length||!window.__loadDone) return;
-    var P=st.P, n=ROADS2.length*10000+BLD_REG.length+(window.STREETFILL&&STREETFILL.paved?.5:0); if(!idx||(sig!==n&&(wait+=dt)>3)){ wait=0; sig=n; index(); Object.keys(live).forEach(drop); }
+    var P=st.P, n=ROADS2.length*10000+BLD_REG.length+(window.STREETFILL&&STREETFILL.done?.5:0); if(!idx||(sig!==n&&(wait+=dt)>3)){ wait=0; sig=n; index(); Object.keys(live).forEach(drop); }
     var na=G.night(); mats.g.color.setRGB(.55+.45*na,.55+.40*na,.55+.22*na); mats.d.opacity=Math.max(0,na-.25)*.95;
     var fp=window.FPV&&FPV.on, R=fp?125:72, cx=Math.floor(P.px/CH), cz=Math.floor(P.pz/CH), best=null, bd=1e9; for(var i=cx-3;i<=cx+3;i++) for(var j=cz-3;j<=cz+3;j++){ var k=i+'_'+j; if(!idx[k]) continue; var dx=Math.max(0,Math.abs((i+.5)*CH-P.px)-CH/2), dz=Math.max(0,Math.abs((j+.5)*CH-P.pz)-CH/2), D=Math.hypot(dx,dz); if(live[k]) live[k].g.visible=D<R; else if(D<R&&D<bd){ bd=D; best=k; } }
     RS._t=(RS._t||0)+1; if(best&&(bd<8||RS._t%3===0)){ try{ build(best); }catch(e){ console.warn('[roadside]',e); idx[best]=null; } }
