@@ -288,7 +288,7 @@ G3.register('layout_roads',{ build:function(G){
       for(k=0;k<NS2;k++) A.i.push(base,base+1+k,base+1+(k+1)%NS2);
       for(r=1;r<NR;r++) for(k=0;k<NS2;k++){ var a0=base+1+(r-1)*NS2+k, a1=base+1+(r-1)*NS2+(k+1)%NS2, b0=base+1+r*NS2+k, b1=base+1+r*NS2+(k+1)%NS2; A.i.push(a0,b0,a1, a1,b0,b1); } }
     JP.zebra=0; JP.disc2=0; JP.pos=[];
-    function zebra(e){ if(e.W<3.8) return; var base0=2.6, tx=e.t[0], tz=e.t[1], nx=-tz, nz=tx, W=e.W, bars=0, A=AC.wht;
+    var ZB=[]; function zebra(e){ if(e.W<3.8) return; /* 11m 안에 이미 있으면 서로 겹친다 */ if(ZB.some(function(z){ return Math.hypot(z[0]-e.q[0],z[1]-e.q[1])<11; })) return; ZB.push(e.q); var base0=2.6, tx=e.t[0], tz=e.t[1], nx=-tz, nz=tx, W=e.W, bars=0, A=AC.wht;
       for(var off=-W+0.9; off<=W-0.9+0.01; off+=1.0){ var b0=A.p.length/3, c=[[base0-1.2,off-0.28],[base0-1.2,off+0.28],[base0+1.2,off-0.28],[base0+1.2,off+0.28]];
         c.forEach(function(u){ var x=e.q[0]-tx*u[0]+nx*u[1], z=e.q[1]-tz*u[0]+nz*u[1]; A.p.push(x,gy(x,z)+0.058+0.105,z); }); A.i.push(b0,b0+1,b0+2,b0+1,b0+3,b0+2); bars++; } JP.zebra+=bars?1:0; }
     pairs.forEach(function(pr){ var a=ENDS[pr[1]], b=ENDS[pr[2]]; if(a.used||b.used) return; JP.joints++;
