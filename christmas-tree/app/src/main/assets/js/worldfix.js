@@ -9,7 +9,7 @@ if(!T||!window.G3||!window.COL) return;
 var COL=window.COL;
 window.G3.register('worldfix',{ build:function(G){
   var root=new T.Group(); root.name='worldfix'; G.scene.add(root); this._r=root;
-  var wood=G.mat(0xb8946a), rail=G.mat(0x8a6a44), pile=G.mat(0x7a5a3a), lamp=G.mat(0xffe08a,{roughness:0.4}); lamp.emissive=new T.Color(0xffe08a); lamp.emissiveIntensity=0.5;
+  var wood=G.mat(0xb8946a), rail=G.mat(0x8a6a44), pile=G.mat(0x7a5a3a), lamp=G.mat(0xffe08a,{roughness:0.4}); lamp.emissive=new T.Color(0xffe08a); lamp.emissiveIntensity=0.5; wood.polygonOffset=true; wood.polygonOffsetFactor=wood.polygonOffsetUnits=-16; /* 멀리서 물이 다리 판을 덮어 그리지 않게 */
   function box(w,h,d,m,x,y,z){ var o=new T.Mesh(new T.BoxGeometry(w,h,d),m); o.position.set(x,y,z); root.add(o); return o; }
   var made=[], ZS=[4,26,50,100,128,152,176, 190,215,240,265,290,312,330, [352,2,148],[385,2,148],[418,2,148],[446,2,148]];
   ZS.forEach(function(zz){ var z0=zz.length?zz[0]:zz, sx0=zz.length?zz[1]:16, sx1=zz.length?zz[2]:110;

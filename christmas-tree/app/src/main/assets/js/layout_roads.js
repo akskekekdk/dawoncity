@@ -80,8 +80,9 @@ G3.register('layout_roads',{ build:function(G){
   var gy=window.GH_NOLIFT||window.GH||function(){ return 0; };
   function mat(c,po){ var m=G.mat(c,{roughness:0.95}); m.polygonOffset=true; m.polygonOffsetFactor=po; m.polygonOffsetUnits=po; m.side=T.DoubleSide; return m; }
   var MT={asp:mat(0x585b63,-16), walk:mat(0xcfc9bb,-17), yel:mat(0xf4d03a,-18), curb:mat(0xa8a49a,-17)};
-  function strip(a,P,off,hw,y){ var base=a.p.length/3, M=hw>=2.4?Math.ceil(hw*2/2.4):1, k, m; P=window.ROADCURVE(P); for(k=0;k<P.length;k++){ var nx=P[k][2], nz=P[k][3], cx=P[k][0]+nx*off, cz=P[k][1]+nz*off;
-      for(m=0;m<=M;m++){ var t=hw-2*hw*m/M, x1=cx+nx*t, z1=cz+nz*t; a.p.push(x1,gy(x1,z1)+y+0.105,z1); } }
+  function strip(a,P,off,hw,y,tap){ var base=a.p.length/3, M=hw>=2.4?Math.ceil(hw*2/2.4):1, k, m; P=window.ROADCURVE(P); if(tap===3&&P.length<8) return; for(k=0;k<P.length;k++){ var nx=P[k][2], nz=P[k][3], cx=P[k][0]+nx*off, cz=P[k][1]+nz*off;
+      var tf=tap&&window.STRIPTAPER?window.STRIPTAPER(k,P.length,tap):1, ti=off<0?hw:-hw;
+      for(m=0;m<=M;m++){ var t=ti+(hw-2*hw*m/M-ti)*tf, x1=cx+nx*t, z1=cz+nz*t; a.p.push(x1,gy(x1,z1)+y+0.105,z1); } }
     var R=M+1; for(k=0;k<P.length-1;k++) for(m=0;m<M;m++){ var q=base+k*R+m; a.i.push(q,q+1,q+R, q+1,q+R+1,q+R); } }
   /* 진입로 인도·중앙선은 큰 도로의 아스팔트·인도 위로 올라타지 않게 그 구간만 끊는다(접합부에서 경계선이 튀거나 겹치지 않게). 아스팔트는 끝까지 간다. */
   var RDH=null, RDC=10; function roadsHash(){ if(RDH) return RDH; RDH={}; (window.ROADS2||[]).forEach(function(r){ if(r.spur||!r.pts) return; for(var i=0;i<r.pts.length;i++){ var q=r.pts[i], k=Math.floor(q[0]/RDC)+','+Math.floor(q[1]/RDC); (RDH[k]||(RDH[k]=[])).push([q[0],q[1],r.w/2]); } }); return RDH; }
@@ -90,7 +91,7 @@ G3.register('layout_roads',{ build:function(G){
   var LYHALF=HALF, HIDDEN={}, RNG={}, GEOS={}; function mkMesh(list,nm){ var ACC={asp:{p:[],i:[]},walk:{p:[],i:[]},yel:{p:[],i:[]},curb:{p:[],i:[]}};
   list.forEach(function(s){ var P=s.pts, HALF=s.half||LYHALF; if(P.length<2||HIDDEN[s.id]) return; var st0={asp:ACC.asp.p.length/3,walk:ACC.walk.p.length/3,yel:ACC.yel.p.length/3,curb:ACC.curb.p.length/3}; if(s.id) RNG[s.id]={nm:nm,r:st0}; strip(ACC.asp,P,0,HALF,0.045);
     var ok=P.map(function(q){ var d=edgeDist(q[0],q[1]); RS.spurSamples++; if(d<-0.05) RS.spurFloatBefore++; return d>1.8; }), i0=-1, i;
-    for(i=0;i<=P.length;i++){ if(i<P.length&&ok[i]){ if(i0<0) i0=i; } else if(i0>=0){ var i1=i-1; if(i1>i0){ var Q=P.slice(i0,i1+1); strip(ACC.walk,Q,HALF+WALK/2,WALK/2,0.07); strip(ACC.walk,Q,-(HALF+WALK/2),WALK/2,0.07); var CQ=window.ROADCURVE(P,i0,i1); window.CURBSTRIP(ACC.curb.p,ACC.curb.i,CQ,HALF,gy); window.CURBSTRIP(ACC.curb.p,ACC.curb.i,CQ,-HALF,gy); strip(ACC.yel,Q,0,0.06,0.06); Q.forEach(function(q){ if(edgeDist(q[0],q[1])<-0.05) RS.spurFloatAfter++; }); } i0=-1; } }
+    for(i=0;i<=P.length;i++){ if(i<P.length&&ok[i]){ if(i0<0) i0=i; } else if(i0>=0){ var i1=i-1; if(i1>i0){ var Q=P.slice(i0,i1+1); strip(ACC.walk,Q,HALF+WALK/2,WALK/2,0.07,3); strip(ACC.walk,Q,-(HALF+WALK/2),WALK/2,0.07,3); var CQ=window.ROADCURVE(P,i0,i1); window.CURBSTRIP(ACC.curb.p,ACC.curb.i,CQ,HALF,gy); window.CURBSTRIP(ACC.curb.p,ACC.curb.i,CQ,-HALF,gy); strip(ACC.yel,Q,0,0.06,0.06); Q.forEach(function(q){ if(edgeDist(q[0],q[1])<-0.05) RS.spurFloatAfter++; }); } i0=-1; } }
     if(s.id){ var rg=RNG[s.id]; rg.e={asp:ACC.asp.p.length/3,walk:ACC.walk.p.length/3,yel:ACC.yel.p.length/3,curb:ACC.curb.p.length/3}; } });
   Object.keys(ACC).forEach(function(k){ var a=ACC[k]; if(!a.i.length) return; var geo=new T.BufferGeometry(); geo.setAttribute('position',new T.Float32BufferAttribute(a.p,3)); geo.setIndex(a.i); geo.computeVertexNormals(); var me=new T.Mesh(geo,MT[k]); me.name=(nm||'lr_')+k; g.add(me); GEOS[(nm||'lr_')+k]=geo; }); }
   /* 고아 조각의 메시를 접어 없앤다(꼭짓점 범위를 한 점으로) */

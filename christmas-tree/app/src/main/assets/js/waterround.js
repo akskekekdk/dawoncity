@@ -31,7 +31,8 @@ function compute(){
   var owned=new Uint8Array(NX*NZ);
   function mark(cells,pad){ cells.forEach(function(c){ owned[c]=1; }); }
   LAKES.forEach(function(L,li){
-    var cells=boxCells(L[0],L[1],L[2],L[3]), mx0=1e9,mx1=-1,mz0=1e9,mz1=-1, nW=0; var WB={}; cells.forEach(function(c){ var cx0=c%NX, cz0=(c-cx0)/NX; if(W[c]&&!COL.onBridge(X0+cx0*ST,Z0+cz0*ST)) WB[c]=1; });   // 다리판(땅 타일·부두) 위는 호수가 아니다
+    var cells=boxCells(L[0],L[1],L[2],L[3]), mx0=1e9,mx1=-1,mz0=1e9,mz1=-1, nW=0; var WB={}; cells.forEach(function(c){ var cx0=c%NX, cz0=(c-cx0)/NX; if(W[c]&&!COL.onBridge(X0+cx0*ST,Z0+cz0*ST)) WB[c]=1; });
+    /* 두 물판 사이에 남은 폭 6m 이하의 곧은 땅 틈은 물로 잇는다(호수를 가로지르던 풀 띠) */ var fillC=[]; cells.forEach(function(c){ var cx1=c%NX, cz1=(c-cx1)/NX; if(WB[c]||cx1<3||cx1>NX-4||COL.onBridge(X0+cx1*ST,Z0+cz1*ST)) return; if((WB[c-1]||WB[c-2])&&(WB[c+1]||WB[c+2])) fillC.push(c); }); fillC.forEach(function(c){ var n4=0; for(var q=-4;q<=4;q++) if(fillC.indexOf(c+q*NX)>=0) n4++; if(n4>=6){ WB[c]=1; W[c]=1; info.gap=(info.gap||0)+1; } });   // 다리판(땅 타일·부두) 위는 호수가 아니다
     cells.forEach(function(c){ if(WB[c]){ nW++; var cx=c%NX, cz=(c-cx)/NX; if(cx<mx0)mx0=cx; if(cx>mx1)mx1=cx; if(cz<mz0)mz0=cz; if(cz>mz1)mz1=cz; } }); if(nW<200) return;
     // 호수 윤곽: 원래 물 상자에 내접하는 타원 + 부드러운 반경 변화(2·3·5차 조화) → 직각 모서리 없이 동그란 호숫가.
     // 상자 안의 원래 육지(다리·부두 줄, 섬)는 그대로 육지로 두고, 상자 모서리 물만 걷어낸다(호수는 줄어들기만 함).

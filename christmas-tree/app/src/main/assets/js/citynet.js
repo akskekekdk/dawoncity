@@ -89,12 +89,13 @@ function planLine(L){
 /* ── 메시 빌더(청크별 병합) ── */
 var CH=150;
 function mkAcc(){ return {pos:[],idx:[]}; }
-function strip(acc,P,off,hw,y,from,to){   // P 의 [from,to] 구간 리본(넓은 띠는 가로로 잘게 나눠 지면을 따라간다)
+window.STRIPTAPER=function(i,n,tap){ var d=99; if(tap&1) d=i; if(tap&2) d=Math.min(d,n-1-i); if(n<6||d>3) return 1; return [.04,.62,.86,.97][d]; }; // 인도 끝을 연석 쪽으로 둥글게 좁힌다
+function strip(acc,P,off,hw,y,from,to,tap){   // P 의 [from,to] 구간 리본(넓은 띠는 가로로 잘게 나눠 지면을 따라간다)
   var base=acc.pos.length/3, n=0, M=1, i, m;
   if(hw>=2.4){ var dv=0; for(i=from;i<=to;i+=1){ var a0=P[Math.max(0,i-1)], b0=P[Math.min(P.length-1,i+1)], dx0=b0[0]-a0[0], dz0=b0[1]-a0[1], l0=Math.hypot(dx0,dz0)||1, nx0=-dz0/l0, nz0=dx0/l0, cx0=P[i][0]+nx0*off, cz0=P[i][1]+nz0*off, g1=gy(cx0+nx0*hw,cz0+nz0*hw), g2=gy(cx0-nx0*hw,cz0-nz0*hw), gm=gy(cx0,cz0), g3=gy(cx0+nx0*hw*0.5,cz0+nz0*hw*0.5), g4=gy(cx0-nx0*hw*0.5,cz0-nz0*hw*0.5); dv=Math.max(dv,Math.abs(gm-(g1+g2)/2),Math.abs(g3-(g1*0.5+gm*0.5)),Math.abs(g4-(g2*0.5+gm*0.5))); if(dv>0.3) break; } M=dv>0.3?Math.ceil(hw*2/1.8):(dv>0.12?Math.ceil(hw*2/3.6):1);
     if(dv>0.6){ var Q=[], i2; for(i2=from;i2<=to;i2++){ Q.push(P[i2]); if(i2<to){ var mA=P[i2], mB=P[i2+1]; Q.push([(mA[0]+mB[0])/2,(mA[1]+mB[1])/2]); } } P=Q; from=0; to=Q.length-1; } }
-  var CV=window.ROADCURVE(P,from,to); for(i=0;i<CV.length;i++){ var nx=CV[i][2], nz=CV[i][3], cx=CV[i][0]+nx*off, cz=CV[i][1]+nz*off;
-    for(m=0;m<=M;m++){ var t=hw-2*hw*m/M, x1=cx+nx*t, z1=cz+nz*t; acc.pos.push(x1,gy(x1,z1)+y+0.105,z1); } n++; }
+  var CV=window.ROADCURVE(P,from,to); if(tap===3&&CV.length<8) return; /* 교차로 사이 6m 안팎의 짧은 인도 토막은 두지 않는다 */ for(i=0;i<CV.length;i++){ var nx=CV[i][2], nz=CV[i][3], cx=CV[i][0]+nx*off, cz=CV[i][1]+nz*off;
+    var tf=tap?window.STRIPTAPER(i,CV.length,tap):1, ti=off<0?hw:-hw; for(m=0;m<=M;m++){ var t=ti+(hw-2*hw*m/M-ti)*tf, x1=cx+nx*t, z1=cz+nz*t; acc.pos.push(x1,gy(x1,z1)+y+0.105,z1); } n++; }
   var R=M+1; for(i=0;i<n-1;i++) for(m=0;m<M;m++){ var q=base+i*R+m; acc.idx.push(q,q+1,q+R, q+1,q+R+1,q+R); } }
 
 G3.register('citynet',{ build:function(G){
@@ -248,7 +249,7 @@ G3.register('citynet',{ build:function(G){
     for(var s=0;s<n-1;s+=SUB){ var e=Math.min(n-1,s+SUB), key=Math.floor(P[s][0]/CH)+','+Math.floor(P[s][1]/CH);
       strip(acc(key,'asp'),P,0,W,0.045,s,e);
       // 인도(교차로에서는 끊음)
-      for(var side=-1;side<=1;side+=2){ var a0=-1; for(var i=s;i<=e;i++){ var ok=!nearOther(P[i][0],P[i][1],L,SW+1.0); if(ok&&a0<0) a0=i; if((!ok||i===e)&&a0>=0){ var b0=ok?i:i-1; if(b0>a0){ strip(acc(key,'walk'),P,side*(W+SW/2),SW/2,0.07,a0,b0); { var cA=acc(key,'curb'); window.CURBSTRIP(cA.pos,cA.idx,window.ROADCURVE(P,a0,b0),side*W,gy); } } a0=-1; } } }
+      for(var side=-1;side<=1;side+=2){ var a0=-1; for(var i=s;i<=e;i++){ var ok=!nearOther(P[i][0],P[i][1],L,SW+1.0); if(ok&&a0<0) a0=i; if((!ok||i===e)&&a0>=0){ var b0=ok?i:i-1; if(b0>a0){ strip(acc(key,'walk'),P,side*(W+SW/2),SW/2,0.07,a0,b0,(a0>s||s===0||nearOther(P[s-1][0],P[s-1][1],L,SW+1.0)?1:0)|(b0<e||e===n-1||nearOther(P[e+1][0],P[e+1][1],L,SW+1.0)?2:0)); { var cA=acc(key,'curb'); window.CURBSTRIP(cA.pos,cA.idx,window.ROADCURVE(P,a0,b0),side*W,gy); } } a0=-1; } } }
       // 가장자리 실선
       (function(){ var RSx=window.__rs=window.__rs||{}; RSx.edgeSamples=(RSx.edgeSamples||0)+(e-s+1); var a0=-1, i2;   // 교차로 안(다른 도로 아스팔트 위)에서는 가장자리선을 끊는다 → 다른 도로 위로 튀지 않음
         for(i2=s;i2<=e;i2++){ if(nearOther(P[i2][0],P[i2][1],L,-0.05)) RSx.edgeFloatBefore=(RSx.edgeFloatBefore||0)+1; }
