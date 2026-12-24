@@ -18,7 +18,7 @@
     [-56,28,12,22,4.2,2],[-52,64,10,14,3.6,2],[-56,84,11,13,5.5,1],[-62,108,7,9,7.5,4],[-12,296,11,11,2.4],[-40,330,10,8,1.6,1]
   ];
   // 호수 [x,z,r] — 산 위 작은 연못(동탄 호수공원·여수 바다는 각 지역 모듈이 만든다)
-  var LK=[[-6,236,8],[-30,168,8]];
+  var LK=[[-6,236,8],[-30,168,8]];   // 두 못은 마을길 한가운데라, 자동 배치가 끝난 뒤 streetfill.js pools() 가 걷어 낸다(여기서 지우면 건물·도로 배치가 통째로 달라진다)
   var ext=MT.map(function(a){ return {x:a[0],z:a[1],rx:a[2],rz:a[3],h:a[4],t:a[5]||0}; });
   // 코사인 종 모양: 가장자리 경사 0 → 완만하게 걸어 올라감(최대 경사 ≈ 1.57·h/R)
   function eh(x,z){ var hh=0; for(var i=0;i<ext.length;i++){ var H=ext[i], dx=(x-H.x)/H.rx, dz=(z-H.z)/H.rz, r2=dx*dx+dz*dz;
@@ -71,8 +71,8 @@
       var wm=G3.mat(0x5fc4e0,{transparent:true,opacity:0.82}), sm=G3.mat(0xf2e3a8);
       function mkLk(L){
         var sand=new T.Mesh(new T.CircleGeometry(L[2]+1.8,36),sm); sand.rotation.x=-PI/2; sand.position.set(L[0],0.02,L[1]); g.add(sand);
-        var w=new T.Mesh(new T.CircleGeometry(L[2],36),wm); w.rotation.x=-PI/2; w.position.set(L[0],0.05,L[1]); g.add(w);
-        (function(L){ COL.water(function(x,z){ var dx=x-L[0], dz=z-L[1]; return dx*dx+dz*dz<(L[2]-0.4)*(L[2]-0.4); }); })(L);
+        var w=new T.Mesh(new T.CircleGeometry(L[2],36),wm); w.rotation.x=-PI/2; w.position.set(L[0],0.05,L[1]); g.add(w); L.ms=[sand,w];
+        (function(L){ COL.water(function(x,z){ if(L.dry) return false; var dx=x-L[0], dz=z-L[1]; return dx*dx+dz*dz<(L[2]-0.4)*(L[2]-0.4); }); })(L);
       }
       function mkLks(){ for(;lkBuilt<LK.length;lkBuilt++) mkLk(LK[lkBuilt]); }
       mkLks();

@@ -20,6 +20,7 @@
       var T=G3.THREE, g=new T.Group(); g.name='roads'; G3.scene.add(g);
       var asphalt=G3.mat(0x585b63,{roughness:0.95}), lineM=G3.mat(0xf4e27a,{roughness:0.8}), edgeM=G3.mat(0xe8e8e8,{roughness:0.8});
       function blocked(x,z){
+        if(Math.hypot(x+6,z-236)<9||Math.hypot(x+30,z-168)<9) return false;   // 배치 뒤 걷어 낼 못 두 곳(streetfill.js pools): 길은 이어 둔다
         return !!(window.COL&&COL.inWater&&COL.inWater(x,z));   // 물 위만 비운다(예전에는 덤불 하나에도 길이 끊겼다)
       }
       function ribbon(pts,off,hw,y,m){   // pts: [[x,z,ok]], 중심선에서 off 만큼 옆, 폭 hw
@@ -35,6 +36,8 @@
         /* 꺾인 점을 반경 몇 m 의 둥근 굽이로 편다(원래 선에서 1.1m 넘게는 벗어나지 않는다) */
         for(var it=0;it<16;it++){ var Q=S.map(function(q){ return [q[0],q[1],q[2],q[3]||q]; }); for(i=1;i<S.length-1;i++){ var o=Q[i][3], nx=(S[i-1][0]+S[i][0]*2+S[i+1][0])/4, nz=(S[i-1][1]+S[i][1]*2+S[i+1][1])/4; if(Math.hypot(nx-o[0],nz-o[1])<1.1){ Q[i][0]=nx; Q[i][1]=nz; } } S=Q; }
         ribbon(S,0,r.w/2,0.045,asphalt);
+        /* 연구실 길 끝은 서쪽 외곽도로와 나란히 붙는다: 사이 틈을 메워 한 길로 만들고 겹치는 구간의 선은 긋지 않는다 */
+        if(r===ROADS[7]){ var J=[]; for(i=0;i<=15;i++) J.push([-35.4+Math.sin(i/15*Math.PI)*1.6,155+i*1.25,true]); ribbon(J,0,1.9,0.045,asphalt); S=S.filter(function(q){ return q[1]<139; }); }
         ribbon(S,r.w/2-0.28,0.07,0.06,edgeM); ribbon(S,-r.w/2+0.28,0.07,0.06,edgeM);
         // 점선 중앙선
         for(i=0;i<S.length-3;i+=4){ ribbon(S.slice(i,i+3),0,0.06,0.065,lineM); }
