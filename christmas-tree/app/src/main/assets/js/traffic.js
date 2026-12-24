@@ -119,10 +119,13 @@
   var RWT={};
   function randRoute(type){ var t=RWT[type]; if(!t||t.n!==TR.routes.length){ var cum=[], L=0; TR.routes.forEach(function(r){ if(r.types.indexOf(type)>=0&&r.L>=10) L+=r.L; cum.push(L); }); t=RWT[type]={n:TR.routes.length,cum:cum,L:L}; }
     var x=rnd()*t.L, lo=0, hi=t.cum.length-1; while(lo<hi){ var m=(lo+hi)>>1; if(t.cum[m]<x) lo=m+1; else hi=m; } return TR.routes[lo]; }
-  function respawn(v){ var P=G3.state().P, tries=0, o={};
+  function respawn(v,again){ var P=G3.state().P, tries=0, o={};
     do{ v.route=randRoute(v.type); if(v.route.types.indexOf(v.type)<0){ tries++; if(tries<40) continue; }
       v.s=rnd()*v.route.L; v.dir=rnd()<0.5?1:-1; posOn(v.route,v.s,v.dir,0,o); tries++; }while(((Math.hypot(o.x-P.px,o.z-P.pz)<30||COL.inWater(o.x,o.z)) && tries<30) || (v.route.types.indexOf(v.type)<0 && tries<40));
-    v.lane=laneOf(v.route,v.type); fixSpawn(v); v._init=0; v.yaw=0; v.fl=null; v.ut=false; v.utRet=null; v.lastLink=null; v.taken=false; v.ridden=false; v.hiddenCar=false; v.parked=false; v.speed=0; v.stopT=0; if(v.mesh.rider) v.mesh.rider.visible=true; v.mesh.g.visible=true; }
+    v.lane=laneOf(v.route,v.type); fixSpawn(v);
+    /* 실제 달릴 차로 자리가 물이면 다시 고르고, 옮긴 좌표는 바로 반영한다(옛 물가 자리에 한 프레임 남지 않게) */
+    posOn(v.route,v.s,v.dir,v.lane,o); if(COL.inWater(o.x,o.z)&&(again=again||0)<8){ respawn(v,again+1); return; } v.x=o.x; v.z=o.z; v.h=o.h;
+    v._init=0; v.yaw=0; v.fl=null; v.ut=false; v.utRet=null; v.lastLink=null; v.taken=false; v.ridden=false; v.hiddenCar=false; v.parked=false; v.speed=0; v.stopT=0; if(v.mesh.rider) v.mesh.rider.visible=true; v.mesh.g.visible=true; }
 
   /* ───────── 매 프레임(시각) ───────── */
   function stepEj(dt){
