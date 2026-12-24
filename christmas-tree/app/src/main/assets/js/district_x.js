@@ -153,10 +153,11 @@ function buildExt(G3b,b,X){
   // 간판: 지붕 꼭대기(용마루) 위에 세워 문 앞 시야를 가리지 않게
   var peak={gable:1.5+b.hw*0.18,hip:1.7,pagoda1:2.0,pagoda2:3.6,cap:1.7,flat:0.34,dome:b.hw*0.95+0.2}[b.rt]||1.5;
   var sw=Math.min(5.6,b.hw*2+1.4), sy=H+0.2+peak+0.62, sz=0;
-  if(b.rt==='flat'){ sy=H+0.2+peak+0.65; sz=-hd+0.35; } else if(b.rt==='dome'){ sy=H+0.9; sz=-b.hw-0.15; } else if(has('open')){ sy=H+0.2+peak+0.65; }
+  if(b.rt==='flat'){ sy=H+0.2+peak+0.65; sz=-hd+0.35; } else if(b.rt==='dome'){ sy=H+0.9; sz=-b.hw-0.15; } else if(/pagoda|cap/.test(b.rt)){ /* 정자·절·버섯집은 지붕 위 대신 처마 아래 앞쪽에 현판으로 */ sy=has('open')?H-0.35:H+0.3; sz=-hd-(b.rt==='pagoda2'?0.75:0.6); sw=Math.min(sw,has('open')?2.6:b.rt==='pagoda2'?3.4:hw*1.8); }
+  else if(b.rt==='gable'||b.rt==='hip'){ /* 실제 가게처럼 처마 앞에 단다 */ sy=Math.max(H+0.68,has('porch')?3.3:has('awning')?3.08:0); sz=-hd-(has('columns')?0.85:0.55); sw=Math.min(sw,hw*2); }
   M2=new Mg(); [-1,1].forEach(function(sd){ M2.box(0x5a4a3a,sd*(sw/2-0.3),sy-0.45,sz,0.12,0.5,0.12); });
   g.add(M2.mesh(gmat));
-  X.board(g,sw,0.8,[[b.name,.5,b.sg[1],'900'],[b.sub,.24,b.sg[1],'700']],{bg:b.sg[0],bd:b.sg[1],glow:0.25},0,sy,sz-0.1,PI);
+  X.board(g,sw,0.8,[[b.name.replace(' (정상 정자)',''),.88,b.sg[1],'900'],[b.sub,.5,b.sg[1],'700']],{bg:b.sg[0],bd:b.sg[1],glow:0.25},0,sy,sz-0.1,PI);
   return g;
 }
 

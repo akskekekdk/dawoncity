@@ -299,7 +299,7 @@ function building(b,S,W,Ls,G,group){
   var dz=fz-.55;
   S.b(x,YL+.2,fz-.03,1.3,2.1,.05,b.trim); S.b(x,YL+.2,fz-.06,1.1,1.95,.05,0x6a4a30); S.s(x+.38,YL+1.2,fz-.1,.05,.05,.05,0xe0c060);
   W.b(x,YL+1.4,fz-.09,.7,.6,.03,0xcfe8ff);
-  S.put(T_box(),b.st==='hanok'?0x7a3a2a:b.roof,x,YL+2.35,fz-.5,1.9,.1,1.0,.28,0,0);
+  /* 낮은 건물은 차양이 간판 글자를 가려 달지 않는다 */ if(h>=3.1) S.put(T_box(),b.st==='hanok'?0x7a3a2a:b.roof,x,YL+2.35,fz-.5,1.9,.1,1.0,.28,0,0);
   COL.box(x,z,hw,hd);
   COL.door({id:b.id,room:b.id,x:x,z:dz,r:.55});
   b._dz=dz;
@@ -318,7 +318,7 @@ function building(b,S,W,Ls,G,group){
   var sw=Math.min(hw*2*.94,3.5), sh=sw/5, sy=YL+Math.min(h,3.2)-.38-(b.st==='hanok'?.0:0);
   var tex=signTex(b.s1,b.s2,b.bg,b.fg,b.f2,640,128);
   var mat=G.curveMat(new T.MeshStandardMaterial({map:tex,roughness:.8,side:T.DoubleSide})); mat.emissive=new T.Color(0xffffff); mat.emissiveMap=tex; mat.emissiveIntensity=.22;
-  var sg=new T.Mesh(new T.PlaneGeometry(sw,sh),mat); sg.position.set(x,sy,fz-(b.st==='hanok'?.4:.1)); sg.rotation.y=PI; group.add(sg);
+  var sg=new T.Mesh(new T.PlaneGeometry(sw,sh),mat); sg.position.set(x,b.st==='hanok'?sy-.12:sy,fz-(b.st==='hanok'?.52:.1)); sg.rotation.y=PI; group.add(sg);
 }
 var _ring=null; function new_ring(){ if(_ring) return _ring; var g=new T.TorusGeometry(.3,.03,5,12); g.rotateY(PI/2); return (_ring=tpl('ring',function(){ return g; })); }
 
