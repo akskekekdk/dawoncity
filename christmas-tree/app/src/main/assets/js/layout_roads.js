@@ -93,6 +93,15 @@ G3.register('layout_roads',{ build:function(G){
   window.__spurs={planned:LY.spurs.length, lateNew:nNew, lateFail:nFail, adjacent:nAdj, failed:failed,conn:nConn,connTry:connTry};
   /* ── 진입로 정리: ① 남의 건물 벽에 붙어 지나면 바깥으로 비켜 가고 ② 이웃 진입로와 나란히 겹치면 그 길로 합류하고 끝난다 ── */
   try{ spurTidy(); }catch(e){ console.warn('[layout_roads] tidy',e); }
+  /* 진입로 차선 한쪽만 벽에 살짝 걸리면 교통 경로가 그 자리에서 잘리고 옆에 새 연결로가 겹쳐 깔린다(이중 도로) → 길 자체를 조금 비켜 놓는다 */
+  try{ spurDodge(); }catch(e){ console.warn('[layout_roads] dodge',e); }
+  function spurDodge(){ var SD=window.SPURDODGE={n:0,ok:0,bad:[]}; function hit(P,i,m,r){ var a=P[i-1], b=P[i+1], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, x=P[i][0]-(b[1]-a[1])/l*m, z=P[i][1]+(b[0]-a[0])/l*m; if(COL.inWater(x,z)) return 9; if((COL._at?COL._at(x,z,r):[]).every(function(o){ return o.dead||(o.t===0&&o.r<=1); })) return 0; var q=COL.resolve(x,z,r); return Math.hypot(q[0]-x,q[1]-z); }
+    LY.spurs.forEach(function(s){ var P=s.pts; if(!P||P.length<8||s.adj||s.hidden) return; var n=P.length, i, L=1.59, R=.85, D=new Float32Array(n), any=false, big=false, d=0;
+      for(i=1;i<n-1;i++){ d+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]); if(d<5) continue; var a=hit(P,i,L,R), b=hit(P,i,-L,R); if(!a&&!b) continue; if(a&&b||Math.max(a,b)>1.6){ big=true; break; } D[i]=a?-(a+.25):(b+.25); any=true; }
+      if(!any||big) return; SD.n++; var E=new Float32Array(n), S=new Float32Array(n+1); for(i=1;i<n;i++) S[i]=S[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);
+      for(i=0;i<n;i++) for(var j=0;j<n;j++) if(D[j]){ var t=Math.abs(S[i]-S[j])/9, w=t<1?(1-t*t)*(1-t*t):0, e=D[j]*w; if(Math.abs(e)>Math.abs(E[i])) E[i]=e; }
+      var Q=P.map(function(p,k){ if(k===0||k===n-1) return p.slice(); var f=Math.min(1,S[k]/5,(S[n-1]-S[k])/5), a=P[k-1], b=P[k+1], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1; return [p[0]-(b[1]-a[1])/l*E[k]*f,p[1]+(b[0]-a[0])/l*E[k]*f]; });
+      for(i=1,d=0;i<n-1;i++){ d+=Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]); if(d>=5&&(hit(Q,i,L,.8)>.06||hit(Q,i,-L,.8)>.06)){ SD.bad.push(s.id); return; } } s.pts=Q; SD.ok++; }); }
   function spurTidy(){ var SM=window.SPURTIDY={push:0,pushBad:0,merge:0,mergeBad:0}, NEED=HALF+1, L=LY.spurs.filter(function(s){ return s.pts&&s.pts.length>2&&!s.adj&&!HIDE0(s); });
     function HIDE0(s){ return !!s.hidden; }
     function solid(x,z,r){ if(COL.inWater(x,z)) return true; var q=COL.resolve(x,z,r); return Math.abs(q[0]-x)+Math.abs(q[1]-z)>.06; }
@@ -370,8 +379,11 @@ G3.register('layout_roads',{ build:function(G){
   /* ── 걷는 높이 보정(도로와 같은 0.17) ── */
   try{ var LH={}, LC=8, LIFT=0.17, old=window.ROAD_LIFT;
     LY.spurs.forEach(function(s){ s.pts.forEach(function(p){ var key=Math.floor(p[0]/LC)+','+Math.floor(p[1]/LC); (LH[key]||(LH[key]=[])).push(p); }); });
+    /* 옛 도심 도로(ROADS)도 노면이 땅보다 0.14m 높다: 빠져 있어서 바퀴·발이 묻히고 새 도로와 만나는 자리마다 덜컥거렸다 */
+    var OH={}; (window.ROADS||[]).forEach(function(r){ if(!r.pts||r.pts.length<2) return; var Q=window.ROADCURVE?window.ROADCURVE(r.pts,0,r.pts.length-1,1.2):r.pts; for(var i=1;i<Q.length;i++){ var a=Q[i-1], b=Q[i], m=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/1.2)); for(var k=0;k<=m;k++){ var x=a[0]+(b[0]-a[0])*k/m, z=a[1]+(b[1]-a[1])*k/m, key=Math.floor(x/LC)+','+Math.floor(z/LC); (OH[key]||(OH[key]=[])).push(x,z,(r.w||4)/2+.35); } } });
+    function oldLift(x,z){ var cx=Math.floor(x/LC), cz=Math.floor(z/LC), best=0; for(var u=-1;u<=1;u++) for(var v=-1;v<=1;v++){ var l=OH[(cx+u)+','+(cz+v)]; if(l) for(var k=0;k<l.length;k+=3){ var t=(l[k+2]+.5-Math.hypot(x-l[k],z-l[k+1]))/.9; if(t>best) best=t; if(best>=1) return LIFT; } } return best>0?LIFT*best*best*(3-2*best):0; }
     window.__lyLiftAdd=function(pts){ pts.forEach(function(p){ var key=Math.floor(p[0]/LC)+','+Math.floor(p[1]/LC); (LH[key]||(LH[key]=[])).push(p); }); };
-    window.ROAD_LIFT=function(x,z){ var a=old?old(x,z):0; if(a>=LIFT) return a; var cx=Math.floor(x/LC), cz=Math.floor(z/LC), best=0, hw=HALF+WALK; for(var u=-2;u<=2;u++) for(var v=-2;v<=2;v++){ var l=LH[(cx+u)+','+(cz+v)]; if(!l) continue; for(var k=0;k<l.length;k++){ var d=Math.hypot(x-l[k][0],z-l[k][1]), t=(hw+0.5-d)/0.9; if(t>best) best=t; if(best>=1) return LIFT; } } var b=best>0?LIFT*best*best*(3-2*best):0; return b>a?b:a; };
+    window.ROAD_LIFT=function(x,z){ var a=old?old(x,z):0; if(a>=LIFT) return a; var a2=oldLift(x,z); if(a2>a){ a=a2; if(a>=LIFT) return a; } var cx=Math.floor(x/LC), cz=Math.floor(z/LC), best=0, hw=HALF+WALK; for(var u=-2;u<=2;u++) for(var v=-2;v<=2;v++){ var l=LH[(cx+u)+','+(cz+v)]; if(!l) continue; for(var k=0;k<l.length;k++){ var d=Math.hypot(x-l[k][0],z-l[k][1]), t=(hw+0.5-d)/0.9; if(t>best) best=t; if(best>=1) return LIFT; } } var b=best>0?LIFT*best*best*(3-2*best):0; return b>a?b:a; };
   }catch(e){ console.warn('[layout_roads] lift',e); }
 }, update:function(dt,G){ if(this._g) this._g.visible=G.state().MODE==='hub'; if(!this._lc&&this._late){ this._lc=1; this._late(); } } });
 })();
