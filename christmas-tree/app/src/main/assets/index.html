@@ -1402,11 +1402,12 @@ function updateRoom3(dt){
   const tvz = joy.active? -joy.dy*RSPD : 0;   // 위로 밀면 방 안쪽(+z)
   const s=Math.min(1,dt*14);
   P.vx+=(tvx-P.vx)*s; P.vz+=(tvz-P.vz)*s;
-  P.px+=P.vx*dt; P.pz+=P.vz*dt;
+  const _ox=P.px, _oz=P.pz; P.px+=P.vx*dt; P.pz+=P.vz*dt;
   const _wide=!!(window.ROOM_WIDE&&ROOM_WIDE[MODE]), _minZ=_wide?WINGS.MINZ:ROOM3.minZ, _lim=ROOM3.maxX;
   if(P.pz<=_minZ+0.03 && joy.dy>0.35){ roomBack(); return; }  // 앞으로 밀면 상위 방/허브로
   P.px=Math.max(-_lim,Math.min(_lim,P.px));
   P.pz=Math.max(_minZ,Math.min(_wide?ROOM3.maxZ:ROOM3.maxZ*0.78,P.pz));
+  if(window.SOLIDFILL&&SOLIDFILL.room){ if(!SOLIDFILL.cur||SOLIDFILL.cur[0]!==MODE||SOLIDFILL._w!==_wide){ SOLIDFILL._w=_wide; SOLIDFILL.enter(MODE,_ox,_oz,[_lim,_minZ,_wide?ROOM3.maxZ:ROOM3.maxZ*0.78]); if(!SOLIDFILL.cur) SOLIDFILL.cur=[MODE,new Uint8Array(19600)]; } const q=SOLIDFILL.room(MODE,_ox,_oz,P.px,P.pz); P.px=q[0]; P.pz=q[1]; }   // 가구를 뚫지 않는다
   { const PT=window.ROOM_PORTALS&&ROOM_PORTALS[MODE]; if(PT) for(const q of PT){ if(Math.hypot(P.px-q.x,P.pz-q.z)<q.r){ const mt=(window.ROOM_META||{})[q.to], sp=(mt&&mt.spawn)||[0,0.6]; gotoRoom(q.to,sp[0],sp[1]); return; } } }
   P.moving=Math.hypot(P.vx,P.vz)>0.08;
   if(P.vx<-0.05)P.dir=-1; else if(P.vx>0.05)P.dir=1;
@@ -2763,6 +2764,10 @@ var SCRIPTS=[
   ["js/fpv_snd.js",4],
   ["js/drivereal.js",3],
   ["js/carsolid.js",3],
+  ["js/bgm_world.js",3],
+  ["js/groundfix.js",4],
+  ["js/solidmap.js",6],
+  ["js/solidfill.js",4],
   ["js/lod.js",4],
   ["js/ig_3d.js",22],
   ["js/ig_3d2.js",9],

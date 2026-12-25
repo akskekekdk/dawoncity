@@ -148,6 +148,7 @@
     }
     for(var k in roots){ roots[k].userData.roomId=k; roots[k].visible=(k===id); }
   }
+  window.ROOM_ROOT=function(id){ return roots[id]; };
   function hide(G3){ for(var k in roots) roots[k].visible=false; }
   function update(dt,G3,id){ var g=roots[id]; if(g && g.userData && g.userData.update){ try{ g.userData.update(dt,G3); }catch(e){} } }
   // 방 제작 도구(공유)

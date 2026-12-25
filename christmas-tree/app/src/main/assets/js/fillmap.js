@@ -76,7 +76,7 @@ G3.register('fillmap',{ build:function(G){
     window.__fill2=extra;
     /* 2c) 남은 빈터에는 숲·바위 무리를 심어 지형 밀도도 비슷하게 맞춘다 (나무 둥치는 충돌) */
     var tg=0, groves=0; var gg=grp(root); gg.name='fm_groves';
-    function grove(px,pz,k){ var n=4+Math.floor(hash(k*7+1)*4); for(var i=0;i<n;i++){ var a=hash(k*13+i*5+2)*PI*2, rr=1+hash(k*17+i*3+4)*3.4, tx=px+Math.cos(a)*rr, tz=pz+Math.sin(a)*rr; if(COL.inWater(tx,tz)) continue; var gy=window.GH?GH(tx,tz):0, sc=.8+hash(k*19+i*11+6)*.7, kind=hash(k*23+i*7+3);
+    function grove(px,pz,k){ var n=4+Math.floor(hash(k*7+1)*4); for(var i=0;i<n;i++){ var a=hash(k*13+i*5+2)*PI*2, rr=1+hash(k*17+i*3+4)*3.4, tx=px+Math.cos(a)*rr, tz=pz+Math.sin(a)*rr; if(COL.inWater(tx,tz)) continue; var gy=window.GH?GH(tx,tz):0, sc=.8+hash(k*19+i*11+6)*.7, kind=hash(k*23+i*7+3); (window.__groves=window.__groves||[]).push([tx,tz]);
         if(kind<.62){ cy(gg,M(0x6a4a2a),tx,gy+.7*sc,tz,.13*sc,1.4*sc); sp(gg,M([0x4aa84e,0x3f9a5a,0x5ab85a,0x6ab04a][i%4]),tx,gy+1.7*sc,tz,.85*sc,.8*sc,.85*sc); sp(gg,M(0x5ac060),tx+.15,gy+2.15*sc,tz,.55*sc,.5*sc,.55*sc); COL.circle(tx,tz,.3); }
         else if(kind<.82){ sp(gg,M(0x4aa04a),tx,gy+.3*sc,tz,.6*sc,.4*sc,.6*sc); sp(gg,M([0xf06a9a,0xf0d040,0xffffff,0xb08af0][i%4]),tx+.2,gy+.55*sc,tz,.12,.12,.12); }
         else { sp(gg,M(0x8d8d95),tx,gy+.25*sc,tz,.5*sc,.32*sc,.45*sc); COL.circle(tx,tz,.4*sc); } }

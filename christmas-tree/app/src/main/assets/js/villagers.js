@@ -173,7 +173,7 @@ G3.register('villagers',{
     root=new T.Group(); root.name='villagers'; G.scene.add(root);
     var P0=T2.freeSpot;
     PL.plaza=P0(0,12,0.6,14); PL.lake=P0(55,100,0.6,16); PL.port=P0(46,236,0.6,12); PL.odongdo=P0(38,314,0.6,10);
-    if(T2.camp) PL.camp=[T2.camp.x+3,T2.camp.z-3]; else PL.camp=PL.plaza; var sh=X.shop(), mu=X.museum(); PL.museum=mu?[mu.x,mu.z-1.5]:PL.plaza; PL.shop=sh?[sh.x,sh.z-1.5]:PL.plaza;
+    if(T2.camp) PL.camp=[T2.camp.x+3,T2.camp.z-3]; else PL.camp=PL.plaza; T2.vilCamp=PL.camp; var sh=X.shop(), mu=X.museum(); PL.museum=mu?[mu.x,mu.z-1.5]:PL.plaza; PL.shop=sh?[sh.x,sh.z-1.5]:PL.plaza;
     VIL.forEach(spawnVil);
     // 마을 부엌
     var kp=P0(-4,4,2.6,22), kg=GH(kp[0],kp[1]); T2.reserve(kp[0],kp[1],3.5); bx(root,0xe8d8b8,kp[0],kg+0.55,kp[1],2.4,1.1,1.1); bx(root,0xe8453f,kp[0],kg+1.7,kp[1]+0.2,2.8,0.12,1.6); [-1,1].forEach(function(s){ bx(root,0x6a4a30,kp[0]+s*1.3,kg+0.9,kp[1]+0.7,0.1,1.8,0.1); });
