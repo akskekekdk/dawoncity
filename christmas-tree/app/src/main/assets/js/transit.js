@@ -161,8 +161,8 @@ G3.register('transit',{
     // 구경용 여객기: 약 3분마다 상공 통과
     if(airliner){ var cyc=210, u=((t+40)%cyc)/cyc; if(u<0.55){ airliner.visible=true; var f=u/0.55, x=-90+f*180, z=40+f*330; airliner.position.set(x,60+f*3,z); airliner.rotation.y=Math.atan2(180,330); airliner.rotation.x=-0.04; } else airliner.visible=false; }
     // 달리는 버스(구경)
-    ambBuses.forEach(function(a){ var ln=a.ln; if(a.wait>0){ a.wait-=dt; } else { a.u+=a.dir*dt*5.2/ln.path.tot; var hit=false; for(var k=0;k<ln.fr.length;k++){ var f=ln.fr[k]; if(Math.abs(a.u-f)<0.004&&a.fi!==k+1){ a.fi=k+1; a.wait=4; hit=true; } } if(!hit&&a.wait<=0){ var ok=false; ln.fr.forEach(function(f){ if(Math.abs(a.u-f)<0.012) ok=true; }); if(!ok) a.fi=0; } if(a.u>ln.fr[ln.fr.length-1]){ a.dir=-1; a.u=ln.fr[ln.fr.length-1]; a.wait=3; } else if(a.u<ln.fr[0]){ a.dir=1; a.u=ln.fr[0]; a.wait=3; } }
-      var q=busAt(ln,a.u,a.dir>0?-1.6*(ln.id==='t'?1:0.9):1.6*(ln.id==='t'?1:0.9)); a.m.position.set(q.x,GH(q.x,q.z)+0.05,q.z); a.m.rotation.y=q.h+(a.dir>0?0:PI); });
+    ambBuses.forEach(function(a){ var ln=a.ln; if(a.wait>0){ a.wait-=dt; } else { /* 내 차가 앞에 있으면 선다 */ var lim=window.CARSOLID&&a.x!=null?CARSOLID.limit(a.x,a.z,a.h,3.06,1.13):Infinity; if(a.v==null) a.v=5.2; a.v+=Math.max(-8*dt,Math.min(3*dt,Math.min(5.2,lim)-a.v)); a.u+=a.dir*dt*a.v/ln.path.tot; var hit=false; for(var k=0;k<ln.fr.length;k++){ var f=ln.fr[k]; if(Math.abs(a.u-f)<0.004&&a.fi!==k+1){ a.fi=k+1; a.wait=4; hit=true; } } if(!hit&&a.wait<=0){ var ok=false; ln.fr.forEach(function(f){ if(Math.abs(a.u-f)<0.012) ok=true; }); if(!ok) a.fi=0; } if(a.u>ln.fr[ln.fr.length-1]){ a.dir=-1; a.u=ln.fr[ln.fr.length-1]; a.wait=3; } else if(a.u<ln.fr[0]){ a.dir=1; a.u=ln.fr[0]; a.wait=3; } }
+      var q=busAt(ln,a.u,a.dir>0?-1.6*(ln.id==='t'?1:0.9):1.6*(ln.id==='t'?1:0.9)); a.m.position.set(q.x,GH(q.x,q.z)+0.05,q.z); a.m.rotation.y=q.h+(a.dir>0?0:PI); a.x=q.x; a.z=q.z; a.h=a.m.rotation.y; if(!a.reg&&window.CARSOLID){ a.reg=1; CARSOLID.extra.push(function(){ return a; }); } });
     // 자전거 바퀴 회전(탑승 중 pose에서 처리). 시간 표시용 칩
   }
 });

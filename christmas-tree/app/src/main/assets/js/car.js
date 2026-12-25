@@ -198,7 +198,7 @@
       var pool=new THREE.Mesh(new THREE.PlaneGeometry(2.6,4.0),poolMat); pool.rotation.x=-Math.PI/2; pool.position.set(0,0.04,3.0); pool.visible=false; root.add(pool);
 
       root.scale.setScalar(SC);
-      G3.scene.add(root);
+      G3.scene.add(root); CAR._root=root;
       this._r={root:root,tilt:tilt,wheels:wheels,pivots:pivots,headMat:headMat,pool:pool,poolMat:poolMat};
     },
     update:function(dt,G3){

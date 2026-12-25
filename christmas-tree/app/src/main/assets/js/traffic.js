@@ -287,7 +287,8 @@
   var MASS={car:2.2,bike:0.7,kick:0.5}, crashCD=0, toastCD=0, AC0=null;
   function crashSound(v){ try{ AC0=AC0||new (window.AudioContext||window.webkitAudioContext)(); if(AC0.state==='suspended') AC0.resume(); var t=AC0.currentTime, o=AC0.createOscillator(), g=AC0.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(45,t+0.25); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(Math.min(0.35,0.1+v*0.04),t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.3); o.connect(g); g.connect(AC0.destination); o.start(t); o.stop(t+0.32); }catch(e){} }
   function circlesOf(x,z,h,type){ var sx=Math.sin(h), cz=Math.cos(h); if(type==='car') return [[x+sx*0.5,z+cz*0.5,0.62],[x-sx*0.5,z-cz*0.5,0.62]]; return [[x,z,type==='bike'?0.5:0.42]]; }
-  function collidePlayerVehicle(dt){
+  TR.crash=crashSound; TR.ride=function(){ return RID; };
+  function collidePlayerVehicle(dt){ if(window.CARSOLID&&!CARSOLID.off) return; /* 상자 충돌은 carsolid.js */
     crashCD-=dt; toastCD-=dt; var me=null;
     if(window.CAR&&CAR.driving) me={o:CAR,h:CAR.h,type:'car',mass:6,rad:0.55,vx:Math.sin(CAR.h)*CAR.speed,vz:Math.cos(CAR.h)*CAR.speed};
     else if(RID) me={o:RID,h:RID.h,type:RID.type,mass:RID.type==='bike'?1.3:1.1,rad:0.36,vx:Math.sin(RID.h)*RID.speed,vz:Math.cos(RID.h)*RID.speed};
