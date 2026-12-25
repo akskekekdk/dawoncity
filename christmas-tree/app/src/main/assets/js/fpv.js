@@ -95,7 +95,7 @@ FPV.phys=function(V,dt,maxV,acc){
   var fx=Math.sin(V.h), fz=Math.cos(V.h); slope=(GHf(V.x+fx*.8,V.z+fz*.8)-GHf(V.x-fx*.8,V.z-fz*.8))/1.6;
   if(brk>0){ if(v>.15) v=Math.max(0,v-(5+4*brk)*dt); else { V._rv=(V._rv||0)+dt; if(V._rv>.25||v<0) v=Math.max(-maxV*.32,v-2.2*brk*dt); } }
   else { V._rv=0;
-    if(gas>0){ var tgt=maxV*gas; if(v<0) v=Math.min(0,v+7*dt); else if(v<tgt) v+=Math.min(tgt-v,(acc||(2.2+maxV*.32))*(1-.55*v/Math.max(maxV,.1))*dt); else v-=Math.min(v-tgt,1.6*dt); }
+    if(gas>0){ var tgt=maxV*gas; if(v<0) v=Math.min(0,v+7*dt); else if(v<tgt) v+=Math.min(tgt-v,(acc||(2.2+maxV*.32))*(1-.55*v/Math.max(maxV,.1))*(window.CAR_SHIFT>0&&(V.kind||'car')==='car'?.3:1)*dt) /* 변속하는 순간 힘이 잠깐 빠진다 */; else v-=Math.min(v-tgt,1.6*dt); }
     else { var dr=(.9+Math.abs(v)*.16)*dt; v=v>0?Math.max(0,v-dr):Math.min(0,v+dr*2); } }
   if(Math.abs(v)>.3) v-=clamp(slope,-.5,.5)*1.6*dt; if(window.DRIVE) v=DRIVE.ease(V,V.speed,v,dt);
   st.s0=(st.s0||0)+(FPV.steerIn-(st.s0||0))*(1-Math.exp(-dt*11)); st.sm=(st.sm||0)+(st.s0-(st.sm||0))*(1-Math.exp(-dt*11));
@@ -199,6 +199,12 @@ FPV.fovs=function(L){ return L.w?{w:58,c:58}:{w:70,c:70}; };
 var pts=null; function enter(d){ FPV.on=true; pts=null; try{ wetAll(); }catch(e){} if(!sky) mkSky(); if(!cs) mkOverlay(); st.init=false; st.fh=null; st.sm=0; FPV.look.y=FPV.look.p=0; saved={near:G3.camera.near,far:G3.camera.far,fov:G3.camera.fov,fn:G3.scene.fog.near,ff:G3.scene.fog.far,curve:G3.curve()}; ui(); }
 function leave(){ FPV.on=false; WU.uW.value=0; GU.uW.value=0; FPV.kind=null; FPV.gas=FPV.brakeBtn=0; if(sky) sky.visible=false; if(HL) HL.visible=false; var c=G3.camera; if(saved){ c.near=saved.near; c.far=saved.far; c.fov=36; c.updateProjectionMatrix(); G3.setCurveOnly(saved.curve); if(window.GFX) GFX._fpvFog=null; saved=null; } c.up.set(0,1,0); if(FB) FB.visible=false; ui(); }
 FPV.pre=function(dt){ /* 모듈 update 전에: 시점 켜기/끄기 판단 */ var d=sv.on?detect():null; if(d&&!K[d.k]) d=null; if(d&&!FPV.on) enter(d); else if(!d&&FPV.on) leave(); FPV._d=d; FPV._dt=dt; if(d&&FPV.kind!==d.k){ FPV.kind=d.k; st.init=false; ui(); } };
+/* 네 바퀴 차의 차체 스프링: 턱에서 출렁이고, 급제동하면 앞이 숙었다가 되튀고, 코너에서는 바깥으로 쏠린다 */
+var SUSP={car:1,taxi:1.1,bus:1.35,busRide:1.35};
+function spring(k,tg,w,z,dt){ var v=k+'v'; st[v]=(st[v]||0)+((tg-(st[k]||0))*w*w-2*z*w*(st[v]||0))*dt; st[k]=(st[k]||0)+st[v]*dt; }
+function susp(sy,yr,dt){ if(!isFinite(st.sp+st.sr+st.syv)||Math.abs(sy-st.y)>1.2||st.sp===undefined){ st.y=sy; st.sp=st.sr=st.spv=st.srv=st.syv=0; st.gy0=sy; } var n=Math.max(1,Math.ceil(dt/.017)), h=dt/n, g=SUSP[FPV._d.k], vg=clamp((sy-(st.gy0==null?sy:st.gy0))/Math.max(dt,1e-3),-2.5,2.5), lat=clamp(FPV.speed*yr,-9,9); st.gy0=sy;
+  for(var i=0;i<n;i++){ st.syv+=((sy-st.y)*150+(vg-st.syv)*11)*h; st.y+=st.syv*h; spring('sp',clamp(st.acc*.0048*g,-.042,.036),9.6,.36,h); spring('sr',clamp(-lat*.0062*g,-.042,.042),8.2,.42,h); } }
+FPV.jolt=function(q){ if(!SUSP[FPV._d&&FPV._d.k]) return; st.spv=(st.spv||0)+q*.34; st.syv=(st.syv||0)+Math.abs(q)*.5; };
 var fwd=new T.Vector3(), tmpO=[];
 FPV.place=function(dt){ /* 월드 카메라 위치 */ var d=FPV._d, c=K[d.k], cam=G3.camera, P=G3.state().P, L=layout(), sx, sy, sz;
   FPV.wide=L.w; dt=Math.min(dt||.016,.1);
@@ -213,12 +219,12 @@ FPV.place=function(dt){ /* 월드 카메라 위치 */ var d=FPV._d, c=K[d.k], ca
   var v=d.v!=null?d.v:md/Math.max(dt,1e-3); FPV.speed+=(v-FPV.speed)*Math.min(1,dt*(d.v!=null?30:5));
   var dh=wrap(h-st.h); st.h=wrap(st.h+dh*Math.min(1,dt*14)); var yr=-dh/Math.max(dt,1e-3)*Math.min(1,dt*14);
   var sTar=c.ctl==='drive'?(st.sm||0):(c.ctl==='chase'||c.ctl==='free'||c.ctl==='slide')?FPV.steerIn:clamp(yr*1.1,-1,1); FPV.steer+=(sTar-FPV.steer)*Math.min(1,dt*7);
-  st.x+=(sx-st.x)*Math.min(1,dt*22); st.z+=(sz-st.z)*Math.min(1,dt*22); if(Math.hypot(sx-st.x,sz-st.z)>6){ st.x=sx; st.z=sz; } st.y+=(sy-st.y)*Math.min(1,dt*(c.air?16:11));
+  st.x+=(sx-st.x)*Math.min(1,dt*22); st.z+=(sz-st.z)*Math.min(1,dt*22); if(Math.hypot(sx-st.x,sz-st.z)>6){ st.x=sx; st.z=sz; } if(SUSP[d.k]) susp(sy,yr,dt); else { st.y+=(sy-st.y)*Math.min(1,dt*(c.air?16:11)); st.sp=st.sr=0; }
   var fx=Math.sin(st.h), fz=Math.cos(st.h), slope=0, bank=0;
   if(!c.air&&!c.sea){ slope=Math.atan((GHf(sx+fx*1.4,sz+fz*1.4)-GHf(sx-fx*1.4,sz-fz*1.4))/2.8); bank=Math.atan((GHf(sx-fz*.6,sz+fx*.6)-GHf(sx+fz*.6,sz-fx*.6))/1.2); }
   st.pit+=(clamp(slope,-.5,.5)-st.pit)*Math.min(1,dt*6);
   var acc=(FPV.speed-st.ps)/Math.max(dt,1e-3); st.ps=FPV.speed; st.acc+=(clamp(acc,-9,9)-st.acc)*Math.min(1,dt*5);
-  st.wob+=dt*(3+Math.abs(FPV.speed)*2.2); var vib=c.sea?0:Math.min(1,Math.abs(FPV.speed)/5)*(c.air?.002:.0055), wave=c.sea?1:0;
+  st.wob+=dt*(3+Math.abs(FPV.speed)*2.2); var vib=c.sea?0:Math.min(1,Math.abs(FPV.speed)/5)*(c.air?.002:.0055)*(FPV.rough||1), wave=c.sea?1:0;
   var lean=(c.lean||0)*FPV.steer*Math.min(1,Math.abs(FPV.speed)/4+(c.air?.6:0)); st.rol+=((lean*.55-clamp(bank,-.3,.3)*.6)-st.rol)*Math.min(1,dt*5);
   FPV.vib=Math.sin(st.wob*3.1)*vib; FPV.acc=st.acc; FPV.slope=st.pit; FPV.t=(FPV.t||0)+dt; FPV.wave=wave;
   var ex=st.x+fz*(c.side||0)+fx*(c.fwd||0), ez=st.z-fx*(c.side||0)+fz*(c.fwd||0), ey=st.y+FPV.vib+(wave?Math.sin(FPV.t*1.6)*.05:0);
@@ -227,8 +233,8 @@ FPV.place=function(dt){ /* 월드 카메라 위치 */ var d=FPV._d, c=K[d.k], ca
   var F=FPV.fovs(L), boost=Math.min(1,Math.abs(FPV.speed)/9)*(L.w?5:4); st.fov=(st.fov||F.w)+((F.w+boost)-(st.fov||F.w))*Math.min(1,dt*2.5);
   cam.near=.12; cam.far=300; cam.fov=st.fov; cam.updateProjectionMatrix();
   var lk=FPV.look; if(c.ctl==='pass'){ lk.t-=dt; if(lk.t<0){ lk.y*=Math.exp(-dt*1.6); lk.p*=Math.exp(-dt*1.6); } } else { lk.y+=(-FPV.steer*.10*Math.min(1,FPV.speed/3)-lk.y)*Math.min(1,dt*3); lk.p*=.9; }
-  var pit=-Math.atan((L.w?c.hz:c.hzp)*Math.tan(st.fov*PI/360))+st.pit*.75-st.acc*.0022+lk.p+(wave?Math.sin(FPV.t*1.25)*.012:0)+(d.pitch?-d.pitch*.12:0);
-  var yw=st.h+lk.y; cam.position.set(ex,ey,ez); cam.up.set(0,1,0); fwd.set(Math.sin(yw)*Math.cos(pit),Math.sin(pit),Math.cos(yw)*Math.cos(pit)); cam.lookAt(ex+fwd.x,ey+fwd.y,ez+fwd.z); cam.rotateZ(-st.rol+(wave?Math.sin(FPV.t*1.05)*.014:0)); cam.updateMatrixWorld();
+  var pit=-Math.atan((L.w?c.hz:c.hzp)*Math.tan(st.fov*PI/360))+st.pit*.75-st.acc*.0022+(st.sp||0)+lk.p+(wave?Math.sin(FPV.t*1.25)*.012:0)+(d.pitch?-d.pitch*.12:0);
+  var yw=st.h+lk.y; cam.position.set(ex,ey,ez); cam.up.set(0,1,0); fwd.set(Math.sin(yw)*Math.cos(pit),Math.sin(pit),Math.cos(yw)*Math.cos(pit)); cam.lookAt(ex+fwd.x,ey+fwd.y,ez+fwd.z); cam.rotateZ(-st.rol+(st.sr||0)+(wave?Math.sin(FPV.t*1.05)*.014:0)); cam.updateMatrixWorld();
   FPV.h=st.h; FPV.pos=[ex,ey,ez]; };
 /* 전조등: 앞 지면을 따라 눕는 부채꼴 빛(밤에만) */
 var HL=null, HN=10, HM=14, HW={moto:.72,scooter:.6,bike:.55,tbike:.55,tkick:.6};
@@ -259,8 +265,8 @@ function kitFor(name){ var L=layout(), key=name+(L.w?'w':'p')+Math.round(L.asp*5
   kitK=key; kit=null; if(!window.FPVKIT||!FPVKIT[name]) return; var F=FPV.fovs(L), hy=Math.tan(F.c*PI/360); kit=FPVKIT[name]({w:L.w,asp:L.asp,hy:hy,hx:hy*L.asp}); FPV.kit=kit; cs.add(kit.g); mirT=0; }
 
 /* ── 화면 버튼: 시점 전환 · 지도 · 가로화면 · 페달 ── */
-var box=null, bA=null, bV=null, bM=null, bR=null, pG=null, pB=null, land=false;
-function mkUi(){ if(box||!document.body) return; var css=document.createElement('style'); css.textContent='#fpvBar{position:fixed;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 10px);z-index:31;display:none;gap:8px}#fpvBar button{height:44px;min-width:44px;padding:0 11px;border-radius:13px;border:1.5px solid rgba(255,255,255,.75);background:rgba(18,24,34,.55);color:#fff;font:800 13px "Noto Sans KR",system-ui,sans-serif}.fpvPd{position:fixed;z-index:31;display:none;width:64px;border:2px solid rgba(255,255,255,.55);border-radius:14px;background:repeating-linear-gradient(0deg,rgba(20,22,28,.62) 0 8px,rgba(90,96,108,.55) 8px 11px);color:#fff;font:800 12px "Noto Sans KR",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;align-items:flex-end;justify-content:center;padding-bottom:7px;text-shadow:0 1px 3px #000}.fpvPd.dn{transform:perspective(240px) rotateX(24deg) translateY(4px);border-color:#ffb36a}#fpvG{height:104px;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}#fpvB{height:78px;right:calc(env(safe-area-inset-right,0px) + 88px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}'
+var box=null, bA=null, bV=null, bM=null, bR=null, pG=null, pB=null, bH=null, land=false;
+function mkUi(){ if(box||!document.body) return; var css=document.createElement('style'); css.textContent='#fpvBar{position:fixed;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 10px);z-index:31;display:none;gap:8px}#fpvBar button{height:44px;min-width:44px;padding:0 11px;border-radius:13px;border:1.5px solid rgba(255,255,255,.75);background:rgba(18,24,34,.55);color:#fff;font:800 13px "Noto Sans KR",system-ui,sans-serif}.fpvPd{position:fixed;z-index:31;display:none;width:64px;border:2px solid rgba(255,255,255,.55);border-radius:14px;background:repeating-linear-gradient(0deg,rgba(20,22,28,.62) 0 8px,rgba(90,96,108,.55) 8px 11px);color:#fff;font:800 12px "Noto Sans KR",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;align-items:flex-end;justify-content:center;padding-bottom:7px;text-shadow:0 1px 3px #000}.fpvPd.dn{transform:perspective(240px) rotateX(24deg) translateY(4px);border-color:#ffb36a}#fpvG{height:104px;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}#fpvB{height:78px;right:calc(env(safe-area-inset-right,0px) + 88px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}#fpvH{height:44px;right:calc(env(safe-area-inset-right,0px) + 88px);bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}'
     +'body.fpv #btnEmote,body.fpv #btnAct,body.fpv #bedBtn,body.drv #btnEmote,body.drv #btnAct,body.drv #bedBtn,body.drv #t2fab,body.drv #acFab,body.drv #acChip,body.drv #faBtn,body.drv #pnBtn,body.drv #btnTalk{display:none!important}@media (max-height:480px){#acFab{left:66px!important;top:184px!important}#acChip{left:120px!important;top:195px!important}}@media (orientation:portrait){body.drv.avm #bgmName{top:calc(env(safe-area-inset-top,0px) + 350px)!important}}'
     /* 활동 안내판(axHud)·경고·곡 이름이 날씨 표시와 겹치지 않게 한 줄씩 내린다. 요트 바람 나침반은 가속 단추 왼쪽으로 */
     +'@media (orientation:portrait){body.axr #axHud,body.drv #rideHud{top:calc(env(safe-area-inset-top,0px) + 112px)!important}body.axr #bgmName{top:calc(env(safe-area-inset-top,0px) + 216px)!important}body.axr #axWarn{top:calc(env(safe-area-inset-top,0px) + 252px)!important}}body.fpv #ytWind{right:calc(env(safe-area-inset-right,0px) + 90px)!important}'
@@ -273,11 +279,12 @@ function mkUi(){ if(box||!document.body) return; var css=document.createElement(
   bV=b('👁 1인칭',function(){ sv.on=!sv.on; persist(); ui(); }); bA=b('🅿️ 360°',function(){ if(window.AVM) AVM.toggle(); }); bM=b('🗺️',function(){ if(window.openFullMap) openFullMap(); }); bR=b('🔄 가로',function(){ setLand(!land); }); document.body.appendChild(box);
   function pd(id,t,on){ var e=document.createElement('div'); e.id=id; e.className='fpvPd'; e.textContent=t; function set(v,x){ x.stopPropagation(); if(x.cancelable) x.preventDefault(); on(v); e.classList.toggle('dn',!!v); } e.addEventListener('pointerdown',function(x){ try{ e.setPointerCapture(x.pointerId); }catch(er){} set(1,x); }); ['pointerup','pointercancel','lostpointercapture'].forEach(function(n){ e.addEventListener(n,function(x){ set(0,x); }); }); document.body.appendChild(e); return e; }
   pG=pd('fpvG','가속',function(v){ FPV.gas=v; }); pB=pd('fpvB','브레이크',function(v){ FPV.brakeBtn=v; });
+  bH=pd('fpvH','📢',function(v){ if(window.DRIVEREAL) DRIVEREAL.horn(v); });
   window.addEventListener('resize',ui); }
 function setLand(on){ land=on; try{ if(window.AndroidApp&&AndroidApp.setLandscape) AndroidApp.setLandscape(on); }catch(e){} ui(); }
 function ui(){ mkUi(); if(!box) return; var d=null; try{ d=detect(); }catch(e){} var can=!!(d&&K[d.k]), on=can&&sv.on, c=can?K[d.k]:null, w=window.innerWidth>window.innerHeight;
   box.style.display=can?'flex':'none'; bV.textContent=sv.on?'👁 1인칭':'🎥 3인칭'; bA.style.display=window.AVM&&AVM.can()?'':'none'; bA.style.background=window.AVM&&AVM.open?'rgba(31,122,224,.9)':''; bM.style.display=on?'':'none'; bR.style.display=(can&&window.AndroidApp&&AndroidApp.setLandscape)?'':'none'; bR.textContent=land?'🔄 세로':'🔄 가로';
-  var pe=on&&(c.ctl==='drive'||(c.ctl==='chase'&&!c.air)); pG.style.display=pe?'flex':'none'; pB.style.display=pe&&c.ctl==='drive'?'flex':'none'; if(!pe) FPV.gas=FPV.brakeBtn=0;
+  var pe=on&&(c.ctl==='drive'||(c.ctl==='chase'&&!c.air)); pG.style.display=pe?'flex':'none'; pB.style.display=pe&&c.ctl==='drive'?'flex':'none'; bH.style.display=pe&&d.k!=='bike'&&c.ctl==='drive'?'flex':'none'; if(!pe) FPV.gas=FPV.brakeBtn=0;
   document.body.classList.toggle('fpv',on); document.body.classList.toggle('fpvw',on&&w); var dv=can; /* 탈것을 타는 동안: 다른 단추가 내리기·서라운드 뷰·기어를 덮지 않게 감춘다 */ document.body.classList.toggle('drv',dv); document.body.classList.toggle('drvw',dv&&w); document.body.classList.toggle('axr',!!(can&&window.ACT&&ACT.riding)); if(!can&&land) setLand(false); }
 FPV.ui=ui; setTimeout(function(){ if(window.AVM) AVM.label=ui; },0); FPV.set=function(v){ sv.on=!!v; persist(); ui(); }; FPV.enabled=function(){ return sv.on; };
 setInterval(function(){ try{ var d=detect(), k=(d?d.k:'')+sv.on; if(k!==FPV._uk){ FPV._uk=k; ui(); } }catch(e){} },300);

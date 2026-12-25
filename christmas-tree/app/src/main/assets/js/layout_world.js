@@ -25,7 +25,7 @@ G3.register('layout',{ build:function(G){
   COL.water(function(x,z){ if(x<300) return false; for(var q=0;q<BANDS.length;q++) if(z>BANDS[q][0]+1&&z<BANDS[q][1]-1) return true; return false; });
   /* 다리(대로 4줄 × 물띠 6개): 건널 수 있는 사각 + 상판 + 난간 */
   var DK={p:[],i:[]};
-  NET.bridges.forEach(function(b){ COL.bridge(b.x,b.z,b.hw,b.hd); boxAdd(DK,b.x,0.1,b.z,2*b.hw-6,0.34,2*(b.hd-3)); }); /* 난간은 실제 도로 가장자리를 따라 roadsmooth ④가 세운다(여기서 곧은 벽을 세우면 땅 위 인도까지 가로지른다) */
+  NET.bridges.forEach(function(b){ COL.bridge(b.x,b.z,b.hw,b.hd); boxAdd(DK,b.x,-0.06,b.z,2*b.hw-6,0.34,2*(b.hd-3)); /* 윗면 0.11: 물(0.06)보다 높고 노면보다 낮게 — 예전 높이에서는 판 테두리가 아스팔트 위로 가는 선처럼 비쳤다 */ }); /* 난간은 실제 도로 가장자리를 따라 roadsmooth ④가 세운다(여기서 곧은 벽을 세우면 땅 위 인도까지 가로지른다) */
   mk(T,DK,G.mat(0xb4b0a6,{roughness:1}),'annex_deck',root);
   /* 하천 */
   var RV=NET.river, P=RV.P, n=P.length, TN=[];

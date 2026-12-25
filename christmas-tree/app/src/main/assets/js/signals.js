@@ -44,7 +44,7 @@ function build(G){ var gy=window.GH||function(){ return 0; }, st=[], P=[], N=[],
     for(var i=-1;i<2;i++) for(var j=-1;j<2;j++){ var K=(Math.floor(s.x/HC)+i)+','+(Math.floor(s.z/HC)+j); (H[K]||(H[K]=[])).push(s); } return true; });
   SG.off=off; grp=new T.Group(); grp.name='signals'; SG.grp=grp; function bg(d){ var g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(d.p,3)); g.setAttribute('normal',new T.Float32BufferAttribute(d.n,3)); if(d.c.length) g.setAttribute('color',new T.Float32BufferAttribute(d.c,3)); return g; }
   if(P.length){ var m=G.curveMat(new T.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.3})); var me=new T.Mesh(bg(S),m); me.castShadow=true; grp.add(me); }
-  if(W.p.length){ var wm=G.curveMat(new T.MeshStandardMaterial({color:0xeeeeee,roughness:.8})); wm._fw=1; wm.polygonOffset=true; wm.polygonOffsetFactor=wm.polygonOffsetUnits=-19; wm.side=T.DoubleSide; grp.add(new T.Mesh(bg(W),wm)); }
+  if(W.p.length){ var wm=G.curveMat(new T.MeshStandardMaterial({color:0xeeeeee,roughness:.8})); wm._fw=1; wm.polygonOffset=true; wm.polygonOffsetFactor=wm.polygonOffsetUnits=-19; wm.side=T.DoubleSide; var wh=new T.Mesh(bg(W),wm); wh.name='sig_wht'; grp.add(wh); }
   var ON={r:0xff2a1e,y:0xffb81c,g:0x19e07a}, OF={r:0x3a0c0a,y:0x3a2a08,g:0x08301c}; Object.keys(L).forEach(function(k){ var q=k.split('_'), mm=G.curveMat(new T.MeshBasicMaterial({color:OF[q[2]]})); LM.push({m:mm,off:+q[0],g:+q[1],c:q[2],on:new T.Color(ON[q[2]]),of:new T.Color(OF[q[2]]),v:null}); grp.add(new T.Mesh(bg(L[k]),mm)); });
   G.scene.add(grp); SG.n=SG.list.length; SG.ready=true; }
 /* 앞차 간격: 같은 방향으로 앞에 있는 탈것·내 차까지의 거리로 최고 속도를 정한다 */
