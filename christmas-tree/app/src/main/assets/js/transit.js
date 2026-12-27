@@ -17,7 +17,7 @@ function sampleAt(S,tab,t){ t=clamp(t,0,tab[tab.length-1].t); var lo=0, hi=tab.l
 /* ═══════════════ 여수공항 ═══════════════ */
 var AP={rx:-60,z0:246,z1:292,hw:2.6,tx:-49.5,tz:270};
 T2.reserve(AP.rx,(AP.z0+AP.z1)/2,34); T2.reserve(AP.tx,AP.tz,12);
-function mkPlane(c1,c2){ var g=new T.Group(), body=M(c1), acc=M(c2), wh=M(0xf6f4ee), dk=M(0x2a2a32);
+function mkPlane(c1,c2){ if(window.BOATMODEL&&BOATMODEL.plane) return BOATMODEL.plane(c1,c2); var g=new T.Group(), body=M(c1), acc=M(c2), wh=M(0xf6f4ee), dk=M(0x2a2a32);
   cy(g,body,0,0.78,-0.55,0.46,3.2,PI/2); cy(g,acc,0,0.78,-0.55,0.47,0.3,PI/2).position.z=-0.05; cn(g,acc,0,0.78,1.35,0.46,0.7,PI/2); cy(g,dk,0,0.78,1.7,0.1,0.14,PI/2);
   var pr=new T.Group(); pr.position.set(0,0.78,1.78); bx(pr,dk,0,0,0,0.14,1.5,0.05); bx(pr,dk,0,0,0,1.5,0.14,0.05); g.add(pr); g.userData.prop=pr;
   cn(g,body,0,0.96,-2.6,0.3,2.0,-PI/2); bx(g,body,0,1.15,-3.0,0.08,1.0,0.9); bx(g,acc,0,1.05,-3.0,2.8,0.08,0.7);

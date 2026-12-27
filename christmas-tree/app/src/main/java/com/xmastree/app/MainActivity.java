@@ -305,10 +305,18 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web != null && web.canGoBack()) {
-            web.goBack();
-        } else {
-            super.onBackPressed();
-        }
+        // 게임이 먼저 한 단계 나오게 한다(js/backkey.js). 게임이 대답하지 않으면(로딩 중 등) 앱을 닫는다.
+        if (web == null) { super.onBackPressed(); return; }
+        final boolean[] answered = {false};
+        web.evaluateJavascript("(window.__onBack?window.__onBack():0)", v -> {
+            if (answered[0]) return;
+            answered[0] = true;
+            if (!"1".equals(v)) finish();
+        });
+        ui.postDelayed(() -> {
+            if (answered[0]) return;
+            answered[0] = true;
+            finish();
+        }, 2500);
     }
 }

@@ -531,7 +531,7 @@
       }
 
       // ═════════════ 바다 + 해변 ═════════════
-      var seaGrid = [], zS = -40, zE = 150, offs = [-0.4, 1.5, 4, 10, 30, 160];
+      var seaGrid = [], zS = -40, zE = 84 /* 그 북쪽은 호수공원 땅: 물판이 땅 틈으로 비쳐 가짜 물띠가 됐다 */, offs = [-0.4, 1.5, 4, 10, 30, 160];
       var scol = [0xa8dce0, 0x93cddc, 0x84c1d6, 0x78b4cf, 0x6fa9c6, 0x6a9fc0];
       for(var zz = zS; zz <= zE; zz += 2){
         var row = [];
@@ -558,7 +558,7 @@
       // 거품선
       var foamG = [], mFoam = G3.mat(0xf4f8fb, {roughness:0.6, transparent:true, opacity:0.6}); mFoam.depthWrite = false;
       var foamGrid = [];
-      for(zz = -30; zz <= 130; zz += 1.5){ foamGrid.push([[xs(zz)-0.3,0.07,zz,1,1,1],[xs(zz)+0.2+0.15*Math.sin(zz*1.3),0.07,zz,1,1,1]]); }
+      for(zz = -30; zz <= 83; zz += 1.5){ foamGrid.push([[xs(zz)-0.3,0.07,zz,1,1,1],[xs(zz)+0.2+0.15*Math.sin(zz*1.3),0.07,zz,1,1,1]]); }
       mFoam.vertexColors = true;
       anim.foam = gmesh(gridGeo([foamGrid]), mFoam, 3); anim.foamMat = mFoam;
       // 파도 대시(안쪽으로 밀려오는 물결)

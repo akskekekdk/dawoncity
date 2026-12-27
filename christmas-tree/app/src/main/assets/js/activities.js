@@ -60,15 +60,15 @@ function mkYacht(c){ var g=new T.Group(); bx(g,0xf6f4ee,0,0.2,0,0.8,0.36,2.4); c
   var sm=new T.MeshStandardMaterial({color:0xffffff,side:T.DoubleSide,roughness:0.8}); G3.curveMat(sm); g.add(new T.Mesh(s1,sm));
   var s2=new T.BufferGeometry(); s2.setAttribute('position',new T.Float32BufferAttribute([0,2.7,0.25, 0,0.55,0.25, 0,0.55,1.4],3)); s2.setIndex([0,1,2]); s2.computeVertexNormals(); var sm2=sm.clone(); sm2.color.setHex(c); G3.curveMat(sm2); g.add(new T.Mesh(s2,sm2)); return g; }
 function mkJet(c){ var g=new T.Group(); bx(g,c,0,0.18,0,0.5,0.28,1.5); cn(g,c,0,0.18,0.95,0.25,0.6).rotation.x=PI/2; bx(g,0x2a2a32,0,0.38,-0.1,0.32,0.12,0.5); bx(g,0x2a2a32,0,0.5,0.3,0.4,0.05,0.05); sp(g,0xf5d2b4,0,0.72,-0.1,0.12); cy(g,0xe85d75,0,0.55,-0.1,0.16,0.3); return g; }
-function mkSwan(c1,c2){ var g=new T.Group(); sp(g,0xffffff,0,0.3,0,0.55,0.32,0.9); sp(g,0xffffff,0,0.65,0.75,0.12,0.38,0.12).rotation.x=-0.3; sp(g,0xffffff,0,1.05,0.95,0.16,0.14,0.2); bx(g,0xf09040,0,1.02,1.15,0.1,0.05,0.14); sp(g,0x2a2a32,0.08,1.1,1.08,0.025); sp(g,0x2a2a32,-0.08,1.1,1.08,0.025); sp(g,0xffffff,0,0.46,-0.85,0.25,0.18,0.3);
+function mkSwan(c1,c2){ if(window.BOATMODEL&&BOATMODEL.swan) return BOATMODEL.swan(c1,c2); var g=new T.Group(); sp(g,0xffffff,0,0.3,0,0.55,0.32,0.9); sp(g,0xffffff,0,0.65,0.75,0.12,0.38,0.12).rotation.x=-0.3; sp(g,0xffffff,0,1.05,0.95,0.16,0.14,0.2); bx(g,0xf09040,0,1.02,1.15,0.1,0.05,0.14); sp(g,0x2a2a32,0.08,1.1,1.08,0.025); sp(g,0x2a2a32,-0.08,1.1,1.08,0.025); sp(g,0xffffff,0,0.46,-0.85,0.25,0.18,0.3);
   bx(g,c1,0.28,0.52,-0.1,0.4,0.06,0.4); bx(g,c2,-0.28,0.52,-0.1,0.4,0.06,0.4); bx(g,0xffffff,0,0.7,-0.34,1.0,0.08,0.05); g.userData.seats=[[0.28,0.62,-0.1],[-0.28,0.62,-0.1],[0,0.6,0.5]]; return g; }
-function mkTrain(){ var cars=[], k, g=new T.Group(); g.userData.cars=cars;
+function mkTrain(){ if(window.BOATMODEL&&BOATMODEL.train) return BOATMODEL.train(plate); var cars=[], k, g=new T.Group(); g.userData.cars=cars;
   function wheels(c){ [-0.4,0.4].forEach(function(x){ [-0.5,0.5].forEach(function(z){ cy(c,0x333,x*1.05,0.14,z,0.14,0.1,0,PI/2); }); }); }
   var loco=new T.Group(); bx(loco,0xd9453a,0,0.55,0,0.95,0.55,1.5); bx(loco,0xf6f4ee,0,0.97,-0.2,0.95,0.3,0.9); cy(loco,0x2a2a32,0,1.2,0.5,0.14,0.5); cy(loco,0xf0c040,0,1.5,0.5,0.19,0.08); sp(loco,0xffe9a8,0,0.62,0.78,0.12); wheels(loco); loco.userData.seats=[[0,0.9,-0.2]]; cars.push(loco);
   for(k=0;k<3;k++){ var c=new T.Group(); bx(c,0xf0c040,0,0.35,0,1.0,0.3,1.6); [-0.46,0.46].forEach(function(x){ [-0.7,0.7].forEach(function(z){ bx(c,0xb7905c,x,0.8,z,0.05,0.9,0.05); }); }); bx(c,0xe8453f,0,1.28,0,1.15,0.07,1.75);
     for(var s=0;s<8;s++){ sp(c,[0xe8453f,0xf4a8b8,0xff5a6a][s%3],-0.5+(s%4)*0.34,1.36,-0.65+((s/4)|0)*1.3,0.11,0.07,0.11); } bx(c,0xc08a50,0,0.58,-0.4,0.8,0.1,0.3); bx(c,0xc08a50,0,0.58,0.4,0.8,0.1,0.3); wheels(c); c.userData.seats=[[0.2,0.78,-0.4],[-0.2,0.78,-0.4],[0,0.76,0.45]]; cars.push(c); }
   plate(cars[1],'오동도 동백열차','CAMELLIA TRAIN','#c0392b',1.2,0.4,0,1.6,0,0); cars.forEach(function(c){ g.add(c); }); return g; }
-function mkLuge(){ var g=new T.Group(); bx(g,0xe8453f,0,0.28,0,1.1,0.22,1.3); bx(g,0xe8453f,0,0.52,-0.5,1.0,0.5,0.14); cn(g,0xe8453f,0,0.28,0.78,0.5,0.4,PI/2,0).scale.set(0.5,0.4,0.2); g.children[g.children.length-1].rotation.x=PI/2; bx(g,0x2a2a32,0,0.7,0.55,0.8,0.05,0.05);
+function mkLuge(){ if(window.BOATMODEL&&BOATMODEL.luge) return BOATMODEL.luge(); var g=new T.Group(); bx(g,0xe8453f,0,0.28,0,1.1,0.22,1.3); bx(g,0xe8453f,0,0.52,-0.5,1.0,0.5,0.14); cn(g,0xe8453f,0,0.28,0.78,0.5,0.4,PI/2,0).scale.set(0.5,0.4,0.2); g.children[g.children.length-1].rotation.x=PI/2; bx(g,0x2a2a32,0,0.7,0.55,0.8,0.05,0.05);
   [-0.5,0.5].forEach(function(x){ [-0.45,0.55].forEach(function(z){ cy(g,0x222,x,0.14,z,0.14,0.12,0,PI/2); }); }); g.userData.seats=[[0.28,0.5,-0.15],[-0.28,0.5,-0.15],[0,0.5,0.45]]; return g; }
 
 /* ═════════════ 탈것 정의(DEF) ═════════════ */
@@ -128,7 +128,7 @@ function placeSeats(d,P,M3,D3,pz){ var veh=VEH[d.id]; var carObj=null, seats;
   if(d.seats==='train'){ var cars=veh.userData.cars, car=cars[1]; carObj=car; seats=car.userData.seats; }
   else { carObj=veh; seats=veh.userData.seats; }
   carObj.updateMatrixWorld(true); var who=[P,M3,D3], v=new T.Vector3();
-  for(var i=0;i<3;i++){ var s=seats[i]||seats[0]; v.set(s[0],s[1],s[2]); carObj.localToWorld(v); who[i].seat={x:v.x,y:v.y,z:v.z}; if(d.id!=='cruise'&&d.id!=='bigoCruise'){ var yh=Math.atan2(carObj.matrixWorld.elements[8],carObj.matrixWorld.elements[10]); if(d.id==='bike'&&window.RIDEMODEL) who[i].seat=RIDEMODEL.seat('bike',i,carObj.matrixWorld.elements[12],carObj.matrixWorld.elements[13],carObj.matrixWorld.elements[14],yh,0,carObj.userData.crank?carObj.userData.crank.rotation.x:0); else { who[i].seat.h=yh; if(d.id==='train'){ who[i].seat.s=i===2?.7:.72; who[i].seat.y-=.30; } } } who[i].px=v.x; who[i].pz=v.z; } }
+  for(var i=0;i<3;i++){ var s=seats[i]||seats[0]; v.set(s[0],s[1],s[2]); carObj.localToWorld(v); who[i].seat={x:v.x,y:v.y,z:v.z}; if(d.id!=='cruise'&&d.id!=='bigoCruise'){ var yh=Math.atan2(carObj.matrixWorld.elements[8],carObj.matrixWorld.elements[10]); if((d.id==='bike'||d.id==='luge'&&RIDEMODEL.DEF.luge)&&window.RIDEMODEL) who[i].seat=RIDEMODEL.seat(d.id,i,carObj.matrixWorld.elements[12],carObj.matrixWorld.elements[13],carObj.matrixWorld.elements[14],yh,0,carObj.userData.crank?carObj.userData.crank.rotation.x:0); else { who[i].seat.h=yh; if(s[3]) who[i].seat.s=s[3]; else if(d.id==='train'){ who[i].seat.s=i===2?.7:.72; who[i].seat.y-=.30; } } } who[i].px=v.x; who[i].pz=v.z; } }
 RIDE.board=function(id,P,M3,D3){ if(RIDE.riding) return; var d=DEF[id]; if(!d) return;
   if(id==='luge'){ if(!LG.ready&&!lugeInit()) return; d.dur=LG.path.tot/9+4; }
   if(d.prep&&d.prep()===false) return;
@@ -166,7 +166,7 @@ G3.register('activities',{
       stops.push({x:CR_SHIP.x-2.0,z:P.z,r:2.6,label:DEF.cruise.label,id:'cruise'}); padRing(pg,CR_SHIP.x-2.0,P.z,0x4aa8e8,0.2);
       var ship=mkShip(); ship.position.set(CR_SHIP.x,0,CR_SHIP.z); ROOT.add(ship); VEH.cruise=ship; }catch(e){ console.warn('[activities] cruise',e); }
     // ── ② 동백열차 ──
-    try{ var tg=new T.Group(); ROOT.add(tg); var gh=GHf(TR_C.x,TR_C.z), ring=new T.Mesh(new T.RingGeometry(TR_R-0.55,TR_R+0.55,48),M(0x8a8f96)); ring.rotation.x=-PI/2; ring.scale.set(1,0.92,1); ring.position.set(TR_C.x,gh+0.05,TR_C.z); tg.add(ring);
+    try{ var tg=new T.Group(); ROOT.add(tg); var gh=GHf(TR_C.x,TR_C.z), ring=new T.Mesh(new T.RingGeometry(TR_R-0.75,TR_R+0.75,64),M(0x8a8f96)); ring.rotation.x=-PI/2; ring.scale.set(1,0.92,1); ring.position.set(TR_C.x,gh+0.05,TR_C.z); tg.add(ring);
       for(var a=0;a<64;a++){ var an=a/64*PI*2; bx(tg,0x6a4a30,TR_C.x+Math.cos(an)*TR_R,gh+0.08,TR_C.z+Math.sin(an)*TR_R*0.92,1.3,0.04,0.18,-an+PI/2); }
       for(a=0;a<22;a++){ var an2=a/22*PI*2+0.1, rr=TR_R+1.4+((a*7)%3)*0.2; sp(tg,0x3f8a4a,TR_C.x+Math.cos(an2)*rr,gh+0.25,TR_C.z+Math.sin(an2)*rr*0.92,0.45,0.32,0.45); sp(tg,[0xe8453f,0xff5a6a,0xf4a8b8][a%3],TR_C.x+Math.cos(an2)*rr,gh+0.5,TR_C.z+Math.sin(an2)*rr*0.92,0.14); }
       bx(tg,0xf3e7d6,TR_STOP.x,gh+0.5,TR_STOP.z-0.9,3.0,1.0,0.3); bx(tg,0xe8453f,TR_STOP.x,gh+1.1,TR_STOP.z-0.9,3.3,0.12,0.7); signPost(tg,'오동도 동백열차','CAMELLIA TRAIN','#c0392b',TR_STOP.x+3.1,TR_STOP.z-0.6,gh);
@@ -203,7 +203,7 @@ G3.register('activities',{
     // 크루즈
     var cd=DEF.cruise, cp=cd.pose(clock%cd.period); var sh=VEH.cruise; if(sh){ sh.position.set(cp.x,cp.y,cp.z); sh.rotation.y=smoothH(sh.rotation.y,cp.h,Math.min(1,dt*2)); }
     // 동백열차
-    var tdef=DEF.train, tv=VEH.train; if(tv){ var s0=(clock*TR_SP)%TR_FW.tot; tv.userData.cars.forEach(function(c,i){ var q=atS(TR_FW,s0-i*2.0); c.position.set(q.x,GHf(q.x,q.z)+0.06,q.z); c.rotation.y=q.h; }); }
+    var tdef=DEF.train, tv=VEH.train; if(tv){ var s0=(clock*TR_SP)%TR_FW.tot; tv.userData.cars.forEach(function(c,i){ var q=atS(TR_FW,s0-i*(window.BOATMODEL&&BOATMODEL.train?2.5:2.0)); c.position.set(q.x,GHf(q.x,q.z)+0.06,q.z); c.rotation.y=q.h; }); }
     // 루지/오리배(타고 있을 때)
     if(RIDE.riding&&RIDE.cur){ var d=RIDE.cur, pp=RIDE.lastPose||d.pose(rideClock(d)), v=VEH[d.id]; if(!d.ambient){ v.rotation.order='YXZ'; v.position.set(pp.x,pp.y,pp.z); v.rotation.y=pp.h; v.rotation.z=pp.roll||0; v.rotation.x=pp.pitch||0; } }
     // 호수 오리배(보기)

@@ -31,7 +31,7 @@ G3.register('regions',{
     T2.spot({id:'bus_ranch',x:0,z:rz-0.4,r:2.0,label:'🚌 마을버스 타기',act:openBus});
     plate(busRoot,'🌾 목장마을','농장 · 목장 · 내 집','#4a9a5a',3.6,0.8,0,3.4,rz+14,PI); bx(busRoot,0x7a5a38,-1.9,1.5,rz+14.05,0.14,3.0,0.14); bx(busRoot,0x7a5a38,1.9,1.5,rz+14.05,0.14,3.0,0.14);
     // 경계 나무 + 꽃
-    for(var i=0;i<46;i++){ var a=T2.hash(i*3+1), b=T2.hash(i*7+2), side=i%4, x=side===0?-52+a*104:side===1?-52+a*104:side===2?-50-b*3:50+b*3, z=side===0?rz-3-b*3:side===1?rz+104+b*3:rz-3+a*108; if(Math.abs(x)<4&&side<2) continue; var tg=new T.Group(); tg.position.set(x,0,z); cy(tg,M(0x7a5230),0,0.8,0,0.14,1.6); sp(tg,M(i%3?0x3f9a46:0x4aa84e),0,2.1,0,1.0+b*0.3,0.9+b*0.3,1.0+b*0.3); busRoot.add(tg); }
+    for(var i=0;i<46;i++){ var a=T2.hash(i*3+1), b=T2.hash(i*7+2), side=i%4, x=side===0?-52+a*104:side===1?-52+a*104:side===2?-50-b*3:50+b*3, z=side===0?rz-3-b*3:side===1?rz+104+b*3:rz-3+a*108; if(Math.abs(x)<4&&side<2) continue; var tg=new T.Group(); tg.position.set(x,0,z); cy(tg,M(0x7a5230),0,0.8,0,0.14,1.6); sp(tg,M(i%3?0x3f9a46:0x4aa84e),0,2.1,0,1.0+b*0.3,0.9+b*0.3,1.0+b*0.3); busRoot.add(tg); (window.__trees=window.__trees||[]).push([x,z,1.3]); }
     var fc=[0xff5a7a,0xffd23a,0xff9acb,0xffffff,0x8a5ad0]; for(var j=0;j<90;j++){ var fx=-46+T2.hash(j*5+3)*92, fz=rz+4+T2.hash(j*11+4)*98; if(Math.abs(fx)<2) continue; sp(busRoot,M(fc[j%5]),fx,0.12,fz,0.09,0.09,0.09); cy(busRoot,M(0x4aa04a),fx,0.06,fz,0.012,0.12); }
   },
   update:function(dt,G){ if(busRoot) busRoot.visible=G.state().MODE==='hub'; }

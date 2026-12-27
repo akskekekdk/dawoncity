@@ -38,7 +38,8 @@ function mat(c,o){ return G3.mat(c,o||{roughness:0.95}); }
 function ext(d,x,z){
   var g=new T.Group(), rk=mat(d.rock), rk2=mat(d.rock-0x101010>0?d.rock-0x101010:d.rock), rr=rnd(x*13+z*7|0), y0=GHf(x,z);
   g.position.set(x,y0,z);
-  if(d.kind==='cave'){
+  if(d.kind==='cave'&&window.CAVEMOUTH){ CAVEMOUTH(g,/mine/.test(d.id)?'mine':'crystal',/mine/.test(d.id)?27:26,d.rock); }
+  else if(d.kind==='cave'){
     // 바위 언덕 + 아치형 입구
     for(var i=0;i<16;i++){ var a=rr()*PI+PI*0.0, s=0.9+rr()*1.5, m=new T.Mesh(new T.DodecahedronGeometry(s,0),i%3?rk:rk2); var ang=i/16*PI*1.1-0.05*PI; m.position.set(Math.cos(ang)*(2.3+rr()*0.9),s*0.55+rr()*1.8,Math.abs(Math.sin(ang))*(1.8+rr()*0.8)); m.rotation.set(rr()*3,rr()*3,rr()*3); g.add(m); }
     var top=new T.Mesh(new T.DodecahedronGeometry(2.6,0),rk); top.position.set(0,2.4,1.6); top.scale.set(1.3,1,1); g.add(top);
@@ -57,7 +58,7 @@ function ext(d,x,z){
   // 간판
   var cv=document.createElement('canvas'); cv.width=512; cv.height=150; var c=cv.getContext('2d'); c.fillStyle=d.sg[0]; c.fillRect(0,0,512,150); c.strokeStyle=d.sg[1]; c.lineWidth=8; c.strokeRect(5,5,502,140);
   c.fillStyle=d.sg[1]; c.textAlign='center'; c.textBaseline='middle'; c.font='900 62px "Noto Sans KR",system-ui,sans-serif'; c.fillText(d.name,256,60); c.font='700 26px "Noto Sans KR",system-ui,sans-serif'; c.fillText(d.sub.split('·')[0].trim(),256,118);
-  var tx=new T.CanvasTexture(cv), sg=new T.Mesh(new T.PlaneGeometry(2.6,0.76),G3.curveMat(new T.MeshBasicMaterial({map:tx}))); sg.position.set(0,d.kind==='cave'?2.15:3.1,-0.78); sg.rotation.y=PI; g.add(sg);
+  var tx=new T.CanvasTexture(cv), sg=new T.Mesh(new T.PlaneGeometry(2.6,0.76),G3.curveMat(new T.MeshBasicMaterial({map:tx}))); sg.position.set(0,d.kind==='cave'?(window.CAVEMOUTH?2.86:2.15):3.1,d.kind==='cave'&&window.CAVEMOUTH?-1.04:-0.78); sg.rotation.y=PI; g.add(sg);
   return g; }
 
 /* ───────── 방 공통 도우미 ───────── */

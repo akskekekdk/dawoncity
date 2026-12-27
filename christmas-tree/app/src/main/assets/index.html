@@ -934,9 +934,10 @@ let sdt=0.033, sdr=0;
 function smoothDt(d){ if(Math.abs(d-sdt)>0.03){ sdt=d; sdr=0; return d; } sdt+=(d-sdt)*0.15; sdr+=d-sdt; const p=Math.max(-0.004,Math.min(0.004,sdr*0.12)); sdr-=p; return sdt+p; }
 /* 탈것을 탈 때는 기기가 버티면 초당 60장까지 그린다. 평균이 24ms 를 넘게 밀리면 30장으로 돌아가 30초 뒤 다시 시도한다 */
 let hfAvg=16, hfOff=0, hfN=0;
-function frameGap(ts){ const fast=!!((window.FPV&&FPV.on)||(window.CAR&&CAR.driving)); if(!fast||ts<hfOff){ hfN=0; return 30; } const g=ts-lastFrame; if(g>4&&g<200){ hfAvg+=(g-hfAvg)*0.04; if(++hfN>75&&hfAvg>24){ hfOff=ts+30000; hfAvg=16; hfN=0; } } return 13; }
+function frameGap(ts){ const fast=!!((window.CAVE3D&&CAVE3D.on)||(window.FPV&&FPV.on)||(window.CAR&&CAR.driving)); if(!fast||ts<hfOff){ hfN=0; return 30; } const g=ts-lastFrame; if(g>4&&g<200){ hfAvg+=(g-hfAvg)*0.04; if(++hfN>75&&hfAvg>24){ hfOff=ts+30000; hfAvg=16; hfN=0; } } return 13; }
 function render(ts){
   const dt=smoothDt(Math.min(0.05,(ts-prevTs)/1000)||0.016); prevTs=ts;
+  if(window.CAVE3D&&CAVE3D.on){ if(ctx) ctx.clearRect(0,0,W,H); CAVE3D.frame(dt); return; }   // 🔦 3D 동굴 탐험 중에는 마을을 멈춘다
   if(!worldInit) initWorld();
   if(MODE==='hub'){ updateHub3(dt); drawHub3(ts,dt); return; }   // 집=동물의숲식 3D 마을
   if(isRoom3(MODE)){             // 실내 3D 디오라마
@@ -2251,7 +2252,7 @@ let _talkTxt='';
 function updateTalkBtn(){ const b=document.getElementById('btnTalk'); if(!b) return;
   const show=!!nearest && MODE==='hub' && !emoteOpen && !(window.CAR&&CAR.driving);
   if(b.hidden===show) b.hidden=!show;
-  if(show){ const t=(nearest.kind==='building'?'🚪 ':(nearest.kind==='car'||nearest.kind==='boat'||nearest.kind==='steal')?'':'💬 ')+nearest.verb; if(t!==_talkTxt){ _talkTxt=t; b.textContent=t; } } }
+  if(show){ const t=(nearest.kind==='building'?'🚪 ':/^[가-힣]/.test(nearest.verb||'')?'💬 ':'')+nearest.verb;   /* 이미 그림이 붙은 이름(🚌 마을버스 타기 등)에는 말풍선을 덧붙이지 않는다 */ if(t!==_talkTxt){ _talkTxt=t; b.textContent=t; } } }
 (function(){ const b=document.getElementById('btnTalk'); if(b){ b.addEventListener('click',e=>{ e.stopPropagation(); triggerNearest(); }); b.addEventListener('pointerdown',e=>e.stopPropagation()); } })();
 const NPC_REPLY=['안녕하세요! 오늘 날씨 좋네요~','어서 와요! 구경 잘 하세요.','요즘 마을이 점점 커져서 길을 자꾸 잃어버려요.','저기 산에 올라가 보셨어요? 경치가 끝내줘요!','차 조심하세요! 얼마 전에도 사고가 났어요.','스린야시장 가보셨어요? 닭튀김이 최고예요.','성균관대 근처에 이상한 연구실이 생겼대요.','오늘도 좋은 하루 보내세요 ☺️','여긴 평화로운 마을이에요.','같이 사진 찍을래요? 📷'];
 (function(){ const cb=document.getElementById('btnCruise'); if(cb){ cb.addEventListener('click',e=>{ e.stopPropagation(); if(!window.BOAT||!BOAT.riding) return; if(BOAT.tour) BOAT.stopTour(); else BOAT.startTour(); setCarUI(); }); cb.addEventListener('pointerdown',e=>e.stopPropagation()); } })();
@@ -2656,6 +2657,9 @@ var SCRIPTS=[
   ["js/drivefeel.js",3],
   ["js/ridemodel.js",12],
   ["js/boatmodel.js",12],
+  ["js/ridemodel2.js",14],
+  ["js/cave_gen.js",12],
+  ["js/cave_mouth.js",5],
   ["js/carmodel.js",16],
   ["js/car.js",14],
   ["js/roads.js",3],
@@ -2780,14 +2784,20 @@ var SCRIPTS=[
   ["js/realtown.js",4],
   ["js/groundfix.js",4],
   ["js/roadtrim.js",6],
+  ["js/waterfix.js",2],
   ["js/groundmap_data.js",3],
   ["js/groundmap.js",3],
   ["js/cutaway.js",3],
   ["js/solidmap.js",6],
   ["js/solidfill.js",4],
   ["js/lod.js",4],
+  ["js/autoq.js",3],
   ["js/ig_3d.js",22],
   ["js/ig_3d2.js",9],
+  ["js/cave_deco.js",22],
+  ["js/cave_snd.js",6],
+  ["js/cave_play.js",20],
+  ["js/backkey.js",3],
   ["js/preload.js",6]
 ];
 var total=0; SCRIPTS.forEach(function(e){ if(typeof e==='string') e=[e,30]; total+=e[1]; });

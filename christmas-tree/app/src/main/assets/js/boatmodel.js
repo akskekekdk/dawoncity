@@ -23,6 +23,7 @@ function cabin(o,gl,c,c2,w,l,y0,ys,yt,yr,cz,posts){ var k=.95; o.push([wall(w,l,
 function bench(o,x,y,z,w,back,c){ o.push([bx(w,.05,.30,x,y-.025,z),c]); if(back) o.push([bx(w,.36,.05,x,y+.20,z-.17,-.14),c]); }
 function out(o,gl){ var g=new T.Group(), m=new T.Mesh(K.merge(o),mat()); g.add(m); if(gl&&gl.length){ var q=new T.Mesh(K.merge(gl),glass()); q.renderOrder=3; g.add(q); } return g; }
 function done(g,seats,root){ g.userData.seats=seats; if(root) root.add(g); return g; }
+B._k={grid:grid,hull:hull,deck:deck,rim:rim,ring:ring,wall:wall,cap:cap,cabin:cabin,bench:bench,out:out,done:done,mat:mat,glass:glass};   /* ridemodel2.js 가 함께 쓴다 */
 
 /* 카약(바다용 2인승, 길이 3.5): 앉는 자리마다 등받이 */
 B.kayak=function(root){ var st=[[-1.75,.015,.16,.25],[-1.5,.10,.03,.22],[-1.0,.22,-.06,.19],[-.3,.31,-.09,.18],[.4,.31,-.09,.18],[1.1,.21,-.06,.20],[1.55,.09,.03,.24],[1.80,.012,.18,.28]], c=0xd8562a, o=[[hull(st),c]]; rim(st,.016).forEach(function(q){ o.push([q,0xf0e4c8]); });

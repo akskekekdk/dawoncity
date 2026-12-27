@@ -27,7 +27,7 @@ function bestOf(k,v){ var cz=CZ(); cz.cbest=cz.cbest||{}; var o=cz.cbest[k]||0, 
 function spot(id,x,z,r,label,act,when){ return T2.spot({id:id,x:x+FO[0],z:z+FO[1],r:r||2.2,label:label,act:act,when:when}); }
 function grp(parent){ var g=new T.Group(); g.position.set(FO[0],0,FO[1]); parent.add(g); return g; }
 function tile(g,cx,cz,w,d,col,y){ var m=new T.Mesh(new T.PlaneGeometry(w,d),T2.M(col)); m.rotation.x=-PI/2; m.position.set(cx,y||0.04,cz); m.userData.keep=1; g.add(m); return m; }
-function tree(g,x,z,s,c){ s=s||1; cy(g,M(0x7a5230),x,0.8*s,z,0.14*s,1.6*s); sp(g,M(c||0x3f9a46),x,2.1*s,z,1.0*s,0.95*s,1.0*s); COL.circle(x,z,0.5*s); }
+function tree(g,x,z,s,c){ s=s||1; cy(g,M(0x7a5230),x,0.8*s,z,0.14*s,1.6*s); sp(g,M(c||0x3f9a46),x,2.1*s,z,1.0*s,0.95*s,1.0*s); COL.circle(x,z,0.5*s); (window.__trees=window.__trees||[]).push([x+FO[0],z+FO[1],1.1*s]); }
 function tiled(g,x,y,z,w,d,ry){ /* 기와 지붕(맞배) */ var q=new T.Group(); q.position.set(x,y,z); q.rotation.y=ry||0; g.add(q);
   bx(q,0x3a3f46,0,0.12,0,w+1.6,0.22,d+1.4); bx(q,0x4a4f58,0,0.34,0,w+0.9,0.2,d+0.7); bx(q,0x5a606a,0,0.52,0,w*0.62,0.2,d*0.62); bx(q,0x3a3f46,0,0.7,0,w*0.7,0.14,0.34); bx(q,0xc8a060,0,-0.1,0,w+1.2,0.12,d+0.9); return q; }
 function pavilion(g,x,y,z,w,d,ry,pc){ var q=new T.Group(); q.position.set(x,y,z); q.rotation.y=ry||0; g.add(q); pc=pc||0xb8362e; [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(s){ cy(q,M(pc),s[0]*w/2,1.2,s[1]*d/2,0.14,2.4); }); bx(q,0x8a5a38,0,0.05,0,w+0.5,0.16,d+0.5); bx(q,pc,0,2.35,0,w+0.2,0.16,0.16); bx(q,pc,0,2.35,-d/2,w,0.16,0.16); bx(q,pc,0,2.35,d/2,w,0.16,0.16); tiled(q,0,2.5,0,w,d,0); return q; }
@@ -94,7 +94,7 @@ G3.register('cities_suwon',{ build:function(G){ var root=new T.Group(); root.nam
   bx(L,0x7a7a72,16,0.7,497.2,3.6,1.4,3.0); pavilion(L,16,1.4,497.2,3.0,3.0,0,0xb8362e); plate(L,'🌙 방화수류정','수원 8경','#2a6a8a',3.0,0.6,16,5.4,494.4,PI); COL.box(16,497.2,2,1.8);
   for(var i=0;i<7;i++) sp(L,M(0x2a8a4a),16+Math.cos(i*0.9)*4.8,0.15,504+Math.sin(i*0.9)*4.8,0.5,0.1,0.5);
   /* 화홍문: 성 밖 북동, 수원천 위 7칸 수문교 */
-  feat(); var HH=grp(root); tile(HH,30,500,8,36,0x58a8c8,0.03); bx(HH,0x8a8a82,30,0.7,500,10,1.5,2.8); for(var a=-3;a<=3;a++) bx(HH,0x1a4a6a,30+a*1.3,0.5,500,0.9,1.0,3.0); bx(HH,0x7a7a72,30,1.6,500,10.4,0.2,3.2); pavilion(HH,30,1.7,500,6,2.2,0,0xb8362e); plate(HH,'🌉 화홍문','수원천 7칸 수문','#2a6a8a',3.0,0.6,30,5.1,497.8,PI);
+  feat(); var HH=grp(root); tile(HH,30,498.2,4.8,15.6,0x58a8c8,0.03); [27.5,32.5].forEach(function(q){ bx(HH,0x9a968c,q,.09,498.2,.36,.2,15.6); }); /* 길·박물관·가로수를 침범하던 수원천을 돌 기슭 안으로 */ bx(HH,0x8a8a82,30,0.7,500,10,1.5,2.8); for(var a=-3;a<=3;a++) bx(HH,0x1a4a6a,30+a*1.3,0.5,500,0.9,1.0,3.0); bx(HH,0x7a7a72,30,1.6,500,10.4,0.2,3.2); pavilion(HH,30,1.7,500,6,2.2,0,0xb8362e); plate(HH,'🌉 화홍문','수원천 7칸 수문','#2a6a8a',3.0,0.6,30,5.1,497.8,PI);
   /* 거중기 체험(성 밖 북서) */
   feat('geojung',-12,486,2.2,2.2); var JG=grp(root); bx(JG,0x8a6a48,-14,2.2,486,0.3,4.4,0.3); bx(JG,0x8a6a48,-10,2.2,486,0.3,4.4,0.3); bx(JG,0x8a6a48,-12,4.4,486,4.6,0.3,0.3); cy(JG,M(0xc8a060),-12,3.6,486,0.25,0.5).rotation.z=PI/2; bx(JG,0x9a9a92,-12,0.9,486,1.6,1.6,1.6); bx(JG,0x7a5a38,-12,2.6,486,0.04,2,0.04); plate(JG,'⚙️ 거중기','정약용의 발명','#6a5a3a',2.6,0.6,-12,4.4,485.78,PI); COL.circle(-12,486,2.2);
   /* 연무대(국궁장) 성 안 동남 */

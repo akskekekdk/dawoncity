@@ -61,7 +61,9 @@
   function addBridge(b){ bridges.push(b); var i0=Math.floor((b.x-b.hw)/BC), i1=Math.floor((b.x+b.hw)/BC), j0=Math.floor((b.z-b.hd)/BC), j1=Math.floor((b.z+b.hd)/BC); if(!((i1-i0+1)*(j1-j0+1)<=600)){ bigB.push(b); return; } for(var i=i0;i<=i1;i++) for(var j=j0;j<=j1;j++){ var k=key(i,j); (bGrid[k]||(bGrid[k]=[])).push(b); } }
   var _over=null;
   var carves=[];   // 다리/섬 사각 영역 위라도 물로 취급하는 하천(COL.carve) — 동쪽 평원처럼 바다 위 '땅'에 하천을 팔 때 사용
+  var _fix=null;   // 화면과 어긋난 물 판정을 바로잡는 마지막 규칙(waterfix.js). undefined = 원래 규칙대로
   function inWater0(x,z){
+    if(_fix){ var fx=_fix(x,z); if(fx!==undefined) return fx; }
     for(var ci=0;ci<carves.length;ci++){ if(carves[ci](x,z)) return true; }
     if(waters.length===0) return false;
     if(onBridge(x,z)) return false;
@@ -78,6 +80,7 @@
     fence:function(x1,z1,x2,z2,t){ t=(t==null?0.25:t); put({t:2,x1:x1,z1:z1,x2:x2,z2:z2,th:t}, Math.min(x1,x2)-t,Math.max(x1,x2)+t,Math.min(z1,z2)-t,Math.max(z1,z2)+t); },
     water:function(fn){ waters.push(fn); },
     overrideWater:function(fn){ _over=fn; },
+    fixWater:function(fn){ _fix=fn; },
     carve:function(fn){ carves.push(fn); },
     rawWater:function(x,z){ for(var i=0;i<waters.length;i++){ if(waters[i](x,z)) return true; } return false; },
     bridge:function(x,z,hw,hd){ addBridge({x:x,z:z,hw:hw,hd:hd}); },

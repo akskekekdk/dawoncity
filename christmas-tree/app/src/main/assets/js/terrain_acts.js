@@ -96,9 +96,9 @@ G3.register('terrain_acts',{ build:function(G){
     else if(kind==='sand'){ m(new T.ConeGeometry(0.7,0.7,10),0xd8b878,0,0.35,0); m(new T.CylinderGeometry(0.22,0.18,0.3,10),0xe85a4a,0.9,0.15,0.3); m(new T.CylinderGeometry(0.03,0.03,1.0,6),0x8a6a44,-0.9,0.5,0.3); m(new T.ConeGeometry(0.35,0.3,4),0xe8453a,-0.9,1.0,0.3).rotation.y=0.8; }
     else { m(new T.CylinderGeometry(0.05,0.05,1.5,6),0x8a6a44,0,0.75,0); var k=m(new T.ConeGeometry(0.45,0.8,4),0xe8453a,0,1.8,0); k.rotation.y=PI/4; m(new T.BoxGeometry(0.9,0.06,0.5),0xf2c230,0.7,0.1,0.3); }
     var lbl=kind==='skip'?'물수제비':kind==='sand'?'모래성':'연날리기'; try{ T2.plate(g,(kind==='skip'?'🪨 ':kind==='sand'?'🏰 ':'🪁 ')+lbl,kind==='kite'?'바람이 좋은 언덕':'물가 놀이터','#3a7ab0',1.9,0.46,0,2.3,0,PI); }catch(e){}
-    return gy; }
-  function reg(kind,x,z){ var lab=kind==='skip'?'🪨 물수제비 던지기':kind==='sand'?'🏰 모래성 쌓기':'🪁 연날리기'; addProp(kind,x,z); placed.push([x,z]); try{ T2.reserve(x,z,2.4); }catch(e){}
-    T2.spot({id:'ta_'+kind+'_'+Math.round(x)+'_'+Math.round(z),x:x,z:z,r:2.4,label:lab,act:function(){ if(EXP.active) return; EXP.active={id:'terrain'}; try{ joy.active=false; joy.dx=joy.dy=0; }catch(e){} (kind==='skip'?openSkip:kind==='sand'?openSand:openKite)(); }}); }
+    return g; }
+  function reg(kind,x,z){ var lab=kind==='skip'?'🪨 물수제비 던지기':kind==='sand'?'🏰 모래성 쌓기':'🪁 연날리기'; var pg=addProp(kind,x,z); placed.push([x,z]); try{ T2.reserve(x,z,2.4); }catch(e){}
+    T2.spot({id:'ta_'+kind+'_'+Math.round(x)+'_'+Math.round(z),x:x,z:z,r:2.4,prop:pg,label:lab,act:function(){ if(EXP.active) return; EXP.active={id:'terrain'}; try{ joy.active=false; joy.dx=joy.dy=0; }catch(e){} (kind==='skip'?openSkip:kind==='sand'?openSand:openKite)(); }}); }
   var SK=26, SA=26, KT=18;
   for(var i=0;i<shores.length&&(nSkip<SK||nSand<SA);i++){ var s=shores[i]; if(!far(s[0],s[1],42)) continue; if(!clear(s[0],s[1])) continue; if((nSkip<=nSand&&nSkip<SK)||nSand>=SA){ reg('skip',s[0],s[1]); nSkip++; } else { reg('sand',s[0],s[1]); nSand++; } }
   for(var j=0;j<hills.length&&nKite<KT;j++){ var h=hills[j]; if(!far(h[0],h[1],70)) continue; if(!clear(h[0],h[1])) continue; reg('kite',h[0],h[1]); nKite++; }

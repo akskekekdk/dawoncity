@@ -77,7 +77,7 @@ function autoReturn(S,dt,pad,SP,r,hb,maxAlt){ var dx=pad.x-S.x, dz=pad.z-S.z, d=
 /* ═══════════════ 🪂 패러글라이딩 — 활공해서 표적에 정확히 착지 ═══════════════ */
 var PG={ad:{dir:0},S:{x:0,y:0,z:0,h:0,speed:9,roll:0,vx:0,vz:0,t:0,_bt:0,th:0,sink:0,run:0},site:null,lv:1,tgt:null,therm:[],root:null,canopy:null,tgtMesh:null,thMesh:[],beam:null,ended:false,over:0};
 var PGL=[{D:95,th:0,R:7,name:'초급'},{D:150,th:2,R:5.5,name:'중급'},{D:215,th:3,R:4.2,name:'고급'}];
-function mkParaModel(root){ var g=new T.Group(); g.name='act_para';
+function mkParaModel(root){ if(window.BOATMODEL&&BOATMODEL.para) return BOATMODEL.para(root); var g=new T.Group(); g.name='act_para';
   var cv=document.createElement('canvas'); cv.width=256; cv.height=64; var x=cv.getContext('2d'); var cols=['#ff4a6a','#fff3e0','#ffb020','#fff3e0','#2aa0ff','#fff3e0','#3acb7a','#fff3e0']; for(var i=0;i<8;i++){ x.fillStyle=cols[i]; x.fillRect(i*32,0,33,64); }
   var tx=new T.CanvasTexture(cv); if(T.sRGBEncoding) tx.encoding=T.sRGBEncoding; var cm=new T.MeshStandardMaterial({map:tx,roughness:0.75,side:T.DoubleSide});
   var ge=new T.SphereGeometry(1,20,8,0,PI*2,0,PI/2); var can=new T.Mesh(ge,cm); can.scale.set(2.9,1.0,1.15); can.position.y=3.0; g.add(can); g.userData.can=can;
@@ -118,8 +118,8 @@ ACT.define({id:'paraglide',emoji:'🪂',name:'패러글라이딩',kind:'air',btn
     S.x=o.x; S.y=o.y; S.z=o.z; var dxm=Math.sin(S.h)*S.speed, dzm=Math.cos(S.h)*S.speed; ACT.vx=dxm; ACT.vz=dzm; S.vx=dxm; S.vz=dzm;
     if(S.run>=3&&j.mag>0.1) aheadWarn(S,dxm,dzm,1.2,0.35,12);
     // 모델·좌석
-    var m=PG.model; m.position.set(S.x,S.y-0.05,S.z); m.rotation.set(0,S.h,S.roll*0.6,'YXZ'); m.rotation.y=S.h; m.rotation.z=-S.roll*0.5; m.userData.can.rotation.z=0;
-    ACT.seat(P,M3,D3,S.x,S.y+0.18,S.z,S.h,[[0.22,0,0.02],[-0.22,0,0.02],[0,0.05,-0.5]]); ACT.camY(S.y,P); P.dir=dxm>0.3?-1:(dxm<-0.3?1:P.dir);
+    var m=PG.model; m.position.set(S.x,S.y-0.05,S.z); var ps=m.userData.seats; m.rotation.set(0,S.h,S.roll*0.6,'YXZ'); m.rotation.y=S.h; m.rotation.z=-S.roll*0.5; m.userData.can.rotation.z=0;
+    ACT.seat(P,M3,D3,S.x,ps?S.y-0.05:S.y+0.18,S.z,S.h||1e-4,ps||[[0.22,0,0.02],[-0.22,0,0.02],[0,0.05,-0.5]]); ACT.camY(S.y,P); P.dir=dxm>0.3?-1:(dxm<-0.3?1:P.dir);
     ACT.loop('wind',0.2+S.speed/20,S.speed/12); var agl2=S.y-AC.top(S.x,S.z,0.5); var dT=Math.hypot(S.x-tg.x,S.z-tg.z);
     ACT.hud('🪂 표적까지 '+Math.round(dT)+'m  · 높이 '+Math.round(agl2)+'m','상승기류 '+S.th+'/'+PG.therm.length+' · ▲느리게 ▼급강하',null);
     for(var ti=0;ti<PG.therm.length;ti++){ var t=PG.therm[ti]; if(((performance.now()/70)|0)%3===0){ var a=Math.random()*6.28; ACT.emit(t.x+Math.cos(a)*5,GHf(t.x,t.z)+1,t.z+Math.sin(a)*5,0,5.5,0,2.4,[0.9,0.8,0.3]); } }

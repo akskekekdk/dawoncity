@@ -1,0 +1,31 @@
+/* waterfix.js — 물가 마무리: 물속에 서 있던 나무를 걷어 내고(강·호수 모양이 나중에 정해져 생긴 일), 강폭에 못 미치던 운하 다리를 양쪽 기슭까지 놓는다. */
+(function(){
+var T, F=window.WATERFIX={trees:0,done:false}, KEEP=[[47.3,45.3,2.6]];   // 바위섬 위 나무는 그대로
+function wet(x,z){ return COL.inWater(x,z)||(window.WATERMASK&&WATERMASK(x,z)); }
+function deep(x,z){ if(!wet(x,z)) return false; for(var i=0;i<KEEP.length;i++) if(Math.hypot(x-KEEP[i][0],z-KEEP[i][1])<KEEP[i][2]) return false; return wet(x+1,z)+wet(x-1,z)+wet(x,z+1)+wet(x,z-1)>=3; }
+function free(x,z){ COL._at(x,z,.1).forEach(function(s){ if(s.t===0&&s.r<1.2) s.dead=true; }); }
+/* ① 낱개로 그리는 나무(소나무 숲) */
+function inst(root){ var M=new T.Matrix4(), v=new T.Vector3(), Z=new T.Matrix4().makeScale(0,0,0); Z.setPosition(0,-60,0); root.traverse(function(m){ if(!m.isInstancedMesh||!/Cone|Cylinder/.test(m.geometry.type)) return; if(!m.geometry.boundingBox) m.geometry.computeBoundingBox(); var b=m.geometry.boundingBox, h=b.max.y-b.min.y, k=0; for(var i=0;i<m.count;i++){ m.getMatrixAt(i,M); M.premultiply(m.matrixWorld); v.setFromMatrixPosition(M); if(M.getMaxScaleOnAxis()*h<1||v.y<-1||v.y>9||!deep(v.x,v.z)) continue; m.setMatrixAt(i,Z); free(v.x,v.z); k++; } if(k){ m.instanceMatrix.needsUpdate=true; F.trees+=k; } }); }
+/* ② 하나로 합쳐 그리는 나무: 심은 자리 둘레의 삼각형만 접는다 */
+function baked(roots,L){ if(!L.length) return; var v=new T.Vector3(), bs=new T.Sphere(); roots.forEach(function(root){ root.traverse(function(m){ if(!m.isMesh||m.isInstancedMesh||!m.geometry.attributes.position) return; var g=m.geometry; if(!g.boundingSphere) g.computeBoundingSphere(); bs.copy(g.boundingSphere).applyMatrix4(m.matrixWorld); var Q=L.filter(function(t){ return Math.hypot(t[0]-bs.center.x,t[1]-bs.center.z)<bs.radius+3; }); if(!Q.length) return;
+  var p=g.attributes.position, I=g.index&&g.index.array, n=I?I.length:p.count, k=0; if(!I&&p.isInterleavedBufferAttribute) return; function near(i,t){ v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld); return v.y>-.3&&Math.abs(v.x-t[0])<t[2]&&Math.abs(v.z-t[1])<t[2]; }
+  for(var i=0;i+2<n;i+=3){ var a=I?I[i]:i, b=I?I[i+1]:i+1, c=I?I[i+2]:i+2; for(var q=0;q<Q.length;q++) if(near(a,Q[q])&&near(b,Q[q])&&near(c,Q[q])){ if(I){ I[i+1]=I[i+2]=a; } else { p.setXYZ(b,p.getX(a),p.getY(a),p.getZ(a)); p.setXYZ(c,p.getX(a),p.getY(a),p.getZ(a)); } k++; break; } }
+  if(k){ if(I) g.index.needsUpdate=true; else p.needsUpdate=true; F.tris=(F.tris||0)+k; } }); }); }
+function dry(G){ T=G.THREE; G.scene.updateMatrixWorld(true); function roots(re){ return G.scene.children.filter(function(c){ return re.test(c.name); }); } roots(/^(terrain_ext|bigmap)$/).forEach(inst);
+  var L=(window.__trees||[]).map(function(t){ return [t[0],t[1],t[2]+.25]; }).concat((window.__groves||[]).map(function(t){ return [t[0],t[1],1.35]; })).filter(function(t){ return deep(t[0],t[1]); }); F.list=L; L.forEach(function(t){ free(t[0],t[1]); });
+  var R=roots(/^(regions|hangang|netherlands|seoul|suwon|yeosu)$/), gv=G.scene.getObjectByName('fm_groves'); if(gv) R.push(gv); baked(R,L); F.trees+=L.length; }
+/* ③ 네덜란드 운하 다리: 남쪽 기슭 z950 ~ 북쪽 기슭 z977 */
+function bridge(G){ T=G.THREE; var g=new T.Group(), z0=950, z1=977, cz=(z0+z1)/2, L=z1-z0, x=30, k; g.name='nl_bridge'; G.scene.add(g); function mt(c){ return G.mat(c,{roughness:.8}); }
+  var A=mt(0xb89a78), B=mt(0xa5866a), C=mt(0x8a6a4a), Dk=mt(0x6a4e34); function bx(m,px,py,pz,w,h,d){ var q=new T.Mesh(new T.BoxGeometry(w,h,d),m); q.position.set(px,py,pz); g.add(q); return q; }
+  bx(Dk,x,.10,cz,6.2,.26,L); for(k=0;k<L*2;k++) bx(k%3?A:B,x,.275,z0+.25+k*.5,6.1,.05,.46);
+  [-3,3].forEach(function(s){ for(var z=z0+.2,n=0;z<=z1;z+=(L-.4)/12,n++) bx(C,x+s,.72,z,.14,.95,.14); bx(C,x+s,1.18,cz,.18,.09,L); bx(C,x+s,.78,cz,.07,.07,L); }); 
+  if(window.CG&&CG.bake) CG.bake(g); g.traverse(function(o){ if(!o.isMesh) return; var m=o.material.clone(); m.polygonOffset=true; m.polygonOffsetFactor=-17; m.polygonOffsetUnits=-17; /* 물판(-15)보다 앞 */ o.material=G.curveMat?G.curveMat(m):m; }); COL.bridge(x,cz,3.0,L/2+.2); COL.box(x-3,cz,.12,L/2); COL.box(x+3,cz,.12,L/2); }
+/* ④ 화면과 물 판정 맞추기: 풀밭인데 헤엄치던 곳(DRY 안에서는 보이는 물만 물), 물인데 걸어지던 유리터널 연못 */
+var DRY=[[37,176,69.5,181.9],[8,495,23,512],[172,117,195,133],[139,394,147,401],[67.4,84,69.6,152],[-301,455,-289,480],[-301,595,-289,625],[-301,895,-289,905],[289.5,455,301,480],[289.5,595,301,625],[289.5,895,301,905]], ST=.5;
+function match(G){ var a=new T.Vector3(), b=new T.Vector3(), c=new T.Vector3(), g=DRY.map(function(r){ var w=Math.ceil((r[2]-r[0])/ST), h=Math.ceil((r[3]-r[1])/ST); return {r:r,w:w,h:h,m:new Uint8Array(w*h)}; });
+  G.scene.traverse(function(m){ if(!m.isMesh||!/river_water|annex_river/.test(m.name||(m.parent&&m.parent.name)||'')) return; var p=m.geometry.attributes.position, I=m.geometry.index&&m.geometry.index.array, n=I?I.length:p.count; for(var i=0;i+2<n;i+=3){ a.fromBufferAttribute(p,I?I[i]:i).applyMatrix4(m.matrixWorld); b.fromBufferAttribute(p,I?I[i+1]:i+1).applyMatrix4(m.matrixWorld); c.fromBufferAttribute(p,I?I[i+2]:i+2).applyMatrix4(m.matrixWorld);
+    var x0=Math.min(a.x,b.x,c.x), x1=Math.max(a.x,b.x,c.x), z0=Math.min(a.z,b.z,c.z), z1=Math.max(a.z,b.z,c.z), D=(b.z-c.z)*(a.x-c.x)+(c.x-b.x)*(a.z-c.z); if(Math.abs(D)<1e-6) continue; g.forEach(function(q){ var r=q.r; if(x1<r[0]||x0>r[2]||z1<r[1]||z0>r[3]) return; for(var j=0;j<q.h;j++) for(var k=0;k<q.w;k++){ if(q.m[j*q.w+k]) continue; var x=r[0]+(k+.5)*ST, z=r[1]+(j+.5)*ST, u=((b.z-c.z)*(x-c.x)+(c.x-b.x)*(z-c.z))/D, v=((c.z-a.z)*(x-c.x)+(a.x-c.x)*(z-c.z))/D; if(u>=-.02&&v>=-.02&&u+v<=1.02) q.m[j*q.w+k]=1; } }); } });
+  var P=(window.T2&&T2.stops||[]).filter(function(s){ return /^tm_glass_/.test(s.id); }).map(function(s){ return [s.x,s.z+.3]; }); F.ponds=P.length;
+  COL.fixWater(function(x,z){ for(var i=0;i<P.length;i++){ var dx=x-P[i][0], dz=z-P[i][1]; if(dx*dx+dz*dz<67.2) return Math.abs(dz)>1.45; } for(i=0;i<g.length;i++){ var q=g[i], r=q.r; if(x>=r[0]&&x<r[2]&&z>=r[1]&&z<r[3]) return (window.WATERMASK&&WATERMASK(x,z))||q.m[Math.min(q.h-1,Math.floor((z-r[1])/ST))*q.w+Math.min(q.w-1,Math.floor((x-r[0])/ST))]?undefined:false; } }); }
+G3.register('waterfix',{ build:function(G){ try{ bridge(G); }catch(e){ console.warn('[waterfix]',e); } }, update:function(dt,G){ if(F.done||!window.__wrMesh) return; F.done=true; try{ dry(G); match(G); }catch(e){ console.warn('[waterfix]',e); } } });
+})();

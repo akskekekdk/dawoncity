@@ -69,6 +69,8 @@
 
   // ── 베이스 지면/길(모듈이 그 위에 지형/소품 올림) ──
   var ground=new THREE.Mesh(new THREE.PlaneGeometry(130,130,56,56), mat(0x9ec98a)); ground.rotation.x=-Math.PI/2; ground.name='_ground'; scene.add(ground);
+  /* 먼 바탕: 땅판은 사람 둘레 65m 만 깔려 있어, 그 너머 지역 경계의 빈틈이 하늘색 띠로 보였다 → 넓은 바탕을 조금 아래에 한 장 더 */
+  var farGround=new THREE.Mesh(new THREE.PlaneGeometry(700,700,40,40), ground.material); farGround.rotation.x=-Math.PI/2; farGround.position.y=-.16; farGround.name='_ground_far'; farGround.renderOrder=5; scene.add(farGround);
   var path=new THREE.Mesh(new THREE.PlaneGeometry(1.7,130,1,56), mat(0xc69f68)); path.rotation.x=-Math.PI/2; path.position.y=0.012; path.name='_path'; scene.add(path);
 
   // ── 낮/밤 ──
@@ -106,7 +108,7 @@
   var modules=[], built=false;
   var G3={ WX:uWx,
     THREE:THREE, scene:scene, camera:camera, renderer:renderer,
-    mat:mat, curveMat:curveMat, cloudShadow:{u:uCS,tex:tCS}, lights:{hemi:hemi,sun:sun,ambient:ambient}, toScreen:toScreen, night:night, curve:function(){ return uCurveU.value; }, setCurveOnly:function(v){ uCurveU.value=v; },
+    mat:mat, curveMat:curveMat, cloudShadow:{u:uCS,tex:tCS}, lights:{hemi:hemi,sun:sun,ambient:ambient}, toScreen:toScreen, night:night, curve:function(){ return uCurveU.value; }, setCurveOnly:function(v){ uCurveU.value=v; }, setOut:function(v){ uOut.value=v==null?(mode==='room'?0:1):v; },
     CAM:{ get H(){return CAM_H;}, get BACK(){return CAM_BACK;} },
     // 게임 상태 읽기(쓰기 금지)
     state:function(){ return {
@@ -130,7 +132,7 @@
   var roomsMod=null, mode='hub', roomId=null;
   G3.registerRooms=function(m){ roomsMod=m; if(built && m.build){ try{m.build(G3);}catch(e){console.warn('[rooms] build',e);} } };
   // 마을(지형/건물/지면/길) 표시 토글. 캐릭터(charactersRoot)와 조명은 유지.
-  var HIDE=['terrain','buildings','life','_ground','_path'];
+  var HIDE=['terrain','buildings','life','_ground','_ground_far','_path'];
   // 실내에서는 방/캐릭터/조명만 그린다. 마을 모듈이 수십 개로 늘어서(건물·명소·도로·파티클 등 수백 개 오브젝트)
   // 이름 목록으로는 못 숨기므로, 유지할 것(KEEP)만 남기고 전부 숨겼다가 나갈 때 원래 가시성으로 되돌린다.
   var KEEP=['charactersRoot','roomsRoot','fashion'], hidden=null;
@@ -162,7 +164,7 @@
       if(roomsMod && roomsMod.update){ try{roomsMod.update(dt,G3,roomId);}catch(e){} }
       uCS.value.w=0; renderer.render(scene,camera); return;
     }
-    try{ ground.position.set(P.px,0,P.pz); path.position.set(0,0.012,P.pz); }catch(e){}
+    try{ ground.position.set(P.px,0,P.pz); farGround.position.set(P.px,-.16,P.pz); path.position.set(0,0.012,P.pz); }catch(e){}
     // 카메라 팔로우 — 이동 방향에 따라 부드럽게 이동(아래/−z 로 갈 때 뒤로·위로 빠지고 시선은 진행 쪽으로)
     try{ var tx=P.px, tz=P.pz;
       var cm=window.CAM_MOVE||{vx:0,vz:0,ref:1.87,extra:0}, ref=cm.ref||1.87, kk=1-Math.exp(-Math.min(dt||0.016,0.1)*2.4);

@@ -221,6 +221,7 @@ G3.register('characters', {
     function isDogKey(k){ return k==='D3'; }
     if(dt>0.1) dt=0.1;
     var st=G3.state();
+    if(this._root&&(this._root.position.x||this._root.position.y||this._root.position.z)) this._root.position.set(0,0,0);   // 기준점은 늘 원점(어디선가 바뀌면 셋이 모두 떠 보인다)
 
     // 아직 안 올라온 얼굴 사진 체크(로드되면 1회 매핑)
     this._applyFaces(G3, st.imgs||{});
