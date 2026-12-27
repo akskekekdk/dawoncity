@@ -7,7 +7,7 @@
  */
 (function(){
   var GV=[1.6,3.0,4.6,6.4,8.4];   // 1~5단 최고속도(u/s)
-  var SC=0.74; var MAXV=5.5, RAD=0.75*SC, HW=0.70*SC, HD=1.10*SC;
+  var SC=0.74; var MAXV=5.5, RAD=0.56, HW=0.57, HD=1.12;   // 실제 경차처럼 사람 키의 약 2배 길이
   var CAR=window.CAR={ x:4.4, z:-1.2, h:0, speed:0, vx:0, vz:0, driving:false, gear:3, steer:0, spin:0, pitch:0, roll:0, bob:0, _t:0,
     HW:HW, HD:HD, RAD:RAD };
   function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
@@ -42,14 +42,11 @@
   }
 
   // ── 좌석(월드) ──
-  var SEATS={ P:[0.34*SC,0.2*SC,0.2*SC,0.2], M3:[-0.34*SC,0.2*SC,0.2*SC,0.2], D3:[0,0.74*SC,-0.22*SC] };
+  var SEATS=[[0.265,0.165,0.02,0.86],[-0.265,0.165,0.02,0.86],[0,0.375,-0.46,0.62]];
   function placeSeats(P,M3,D3){
     var by=CAR.bob+(CAR.gy!=null?CAR.gy:(window.GH?GH(CAR.x,CAR.z):0)); // 약간의 출렁임
-    var a=CAR.toWorld(SEATS.P[0],SEATS.P[2]); P.seat={x:a[0],y:SEATS.P[1]+by,z:a[1]};
-    a=CAR.toWorld(SEATS.M3[0],SEATS.M3[2]); M3.seat={x:a[0],y:SEATS.M3[1]+by,z:a[1]};
-    a=CAR.toWorld(SEATS.D3[0],SEATS.D3[2]); D3.seat={x:a[0],y:SEATS.D3[1]+by,z:a[1]};
-    P.px=CAR.x; P.pz=CAR.z; M3.px=a[0]; M3.pz=a[1]; D3.px=a[0]; D3.pz=a[1];
-    a=CAR.toWorld(SEATS.M3[0],SEATS.M3[2]); M3.px=a[0]; M3.pz=a[1];
+    [P,M3,D3].forEach(function(p,i){ var S=SEATS[i], a=CAR.toWorld(S[0],S[2]); p.seat={x:a[0],y:S[1]+by-S[2]*Math.sin(CAR.pitch+(CAR.sp||0)),z:a[1],h:CAR.h,k:'car',s:S[3],drive:i===0,steer:CAR.steer}; p.px=a[0]; p.pz=a[1]; });
+    P.px=CAR.x; P.pz=CAR.z;
   }
   CAR.board=function(P,M3,D3){
     if(CAR.driving) return;
@@ -66,9 +63,9 @@
       if(COL.inWater(p[0],p[1])){ w=CAR.toWorld(-lx,lz); p=COL.resolve(w[0],w[1],rr); }
       p[0]=clamp(p[0],T.minX,T.maxX); p[1]=clamp(p[1],T.minZ,T.maxZ); return p;
     }
-    var a=spot(1.0,0.2,0.3); P.px=a[0]; P.pz=a[1];
-    a=spot(-1.0,0.2,0.25); M3.px=a[0]; M3.pz=a[1];
-    a=spot(0.9,-0.6,0.18); D3.px=a[0]; D3.pz=a[1];
+    var a=spot(1.05,0.2,0.3); P.px=a[0]; P.pz=a[1];
+    a=spot(-1.05,0.2,0.25); M3.px=a[0]; M3.pz=a[1];
+    a=spot(1.0,-0.6,0.18); D3.px=a[0]; D3.pz=a[1];
     P.moving=M3.moving=D3.moving=false;
   };
 
@@ -110,7 +107,7 @@
     CAR.roll+=(clamp(-dh*CAR.speed*0.012,-0.08,0.08)*(throttle?1:0)-CAR.roll)*k;
     CAR.steer+=(clamp(dh,-0.6,0.6)*(throttle?1:0)-CAR.steer)*Math.min(1,dt*7);
     CAR._t+=dt; CAR.bob=Math.sin(CAR._t*9)*0.006*Math.min(1,Math.abs(CAR.speed)/MAXV);
-    CAR.spin+=CAR.speed*dt/0.26;
+    CAR.spin+=CAR.speed*dt/0.255;
     placeSeats(P,M3,D3);
     P.vx=CAR.vx; P.vz=CAR.vz; P.moving=false; P.dir=CAR.vx>0.3?-1:(CAR.vx<-0.3?1:P.dir);
   };
@@ -142,64 +139,23 @@
       function vmat(opt){ var m=G3.mat(0xffffff,opt); m.vertexColors=true; return m; }
       function box(w,h,d){ return new THREE.BoxGeometry(w,h,d); }
 
-      var tilt=new THREE.Group(); root.add(tilt);
-      // 불투명 차체(하부 + 범퍼 + 기둥 + 좌석 + 핸들 + 미러)
-      var B=new Merger();
-      B.add(slab(1.36,2.1,0.34,0.46,0.07), BEIGE, 0,0.24,0);
-      B.add(box(1.1,0.15,0.1),GREY, 0,0.36,1.12); B.add(box(1.1,0.15,0.1),GREY, 0,0.36,-1.12);   // 범퍼
-      B.add(box(0.5,0.12,0.05),DARK, 0,0.56,1.13);                                               // 그릴
-      B.add(box(0.2,0.1,0.05),RED, -0.5,0.58,-1.14); B.add(box(0.2,0.1,0.05),RED, 0.5,0.58,-1.14); // 테일램프
-      [[-0.5,0.55],[0.5,0.55],[-0.5,-0.6],[0.5,-0.6]].forEach(function(p){ B.add(box(0.06,0.62,0.06),BEIGE2, p[0],1.04,p[1]); });
-      B.add(box(0.4,0.12,0.36),TAN, 0.34,0.8,0.0); B.add(box(0.4,0.12,0.36),TAN, -0.34,0.8,0.0); B.add(box(1.0,0.1,0.34),TAN, 0,0.8,-0.5); // 시트 방석
-      B.add(new THREE.TorusGeometry(0.11,0.025,6,14),DARK, 0.34,0.98,0.5,-0.5,0,0);              // 핸들
-      B.add(box(0.12,0.09,0.07),BEIGE2, 0.82,0.9,0.42); B.add(box(0.12,0.09,0.07),BEIGE2, -0.82,0.9,0.42); // 사이드미러
-      B.add(box(0.1,0.04,0.04),DARK, 0.7,0.62,0.05); B.add(box(0.1,0.04,0.04),DARK, -0.7,0.62,0.05);       // 손잡이
-      var body=new THREE.Mesh(B.geo(), vmat({roughness:0.5})); tilt.add(body);
-
-      // 유리 캐빈 + 반투명 지붕(위에서 내려다봐도 탑승자가 보이게)
-      var Gm=new Merger();
-      Gm.add(slab(1.18,1.3,0.3,0.5,0.05), GLASS, 0,0.76,-0.05);
-      Gm.add(slab(1.26,1.38,0.32,0.03,0.025), BEIGE, 0,1.31,-0.05);
-      var glass=new THREE.Mesh(Gm.geo(), vmat({roughness:0.15,transparent:true,opacity:0.28})); glass.material.depthWrite=false; tilt.add(glass);
-
-      // 헤드라이트(밤에 발광)
-      var H=new Merger();
-      H.add(new THREE.SphereGeometry(0.11,12,8),0xfff6d0, -0.46,0.58,1.1,0,0,0,1,1,0.6);
-      H.add(new THREE.SphereGeometry(0.11,12,8),0xfff6d0, 0.46,0.58,1.1,0,0,0,1,1,0.6);
-      var headMat=G3.mat(0xffffff,{roughness:0.2}); headMat.vertexColors=true; headMat.emissive=new THREE.Color(0xfff0b0); headMat.emissiveIntensity=0.1;
-      tilt.add(new THREE.Mesh(H.geo(),headMat));
-
-      // 번호판 '다윤'(뒤)
-      var cv=document.createElement('canvas'); cv.width=128; cv.height=48; var cx=cv.getContext('2d');
-      cx.fillStyle='#f6f6f0'; cx.fillRect(0,0,128,48); cx.strokeStyle='#2c3a55'; cx.lineWidth=3; cx.strokeRect(2,2,124,44);
-      cx.fillStyle='#2c3a55'; cx.font='bold 30px system-ui,sans-serif'; cx.textAlign='center'; cx.textBaseline='middle'; cx.fillText('다윤',64,26);
-      var tex=new THREE.CanvasTexture(cv);
-      var plate=new THREE.Mesh(new THREE.PlaneGeometry(0.46,0.17), G3.mat(0xffffff,{roughness:0.6})); plate.material.map=tex;
-      plate.position.set(0,0.46,-1.2); plate.rotation.y=Math.PI; tilt.add(plate);
-
-      // 바퀴(스핀) — 앞바퀴는 조향 피벗
-      var wheels=[], pivots=[];
-      function wheelGeo(){ var W=new Merger();
-        var tire=new THREE.CylinderGeometry(0.26,0.26,0.2,18); tire.rotateZ(Math.PI/2); W.add(tire,0x2a2a2e);
-        var hub=new THREE.CylinderGeometry(0.15,0.15,0.22,12); hub.rotateZ(Math.PI/2); W.add(hub,0xcfcfc8);
-        W.add(box(0.24,0.06,0.3),0x8a8a86, 0,0,0); W.add(box(0.24,0.3,0.06),0x8a8a86, 0,0,0);
-        return W.geo(); }
-      var wg=wheelGeo(), wm=vmat({roughness:0.7});
-      [[-0.68,0.68,true],[0.68,0.68,true],[-0.68,-0.68,false],[0.68,-0.68,false]].forEach(function(w){
-        var piv=new THREE.Group(); piv.position.set(w[0],0.26,w[1]); var m=new THREE.Mesh(wg,wm); piv.add(m); tilt.add(piv);
-        wheels.push(m); if(w[2]) pivots.push(piv); });
+      var tilt=new THREE.Group(); root.add(tilt); var MD=CARMODEL.mine(tilt,0xf1e9d6), wheels=MD.wheels, pivots=MD.pivots, headMat=MD.headMat;
+      // 번호판 '다윤'
+      var cv=document.createElement('canvas'); cv.width=192; cv.height=42; var cx=cv.getContext('2d');
+      cx.fillStyle='#f6f6f0'; cx.fillRect(0,0,192,42); cx.strokeStyle='#23272d'; cx.lineWidth=3; cx.strokeRect(2,2,188,38);
+      cx.fillStyle='#16181c'; cx.font='800 30px system-ui,sans-serif'; cx.textAlign='center'; cx.textBaseline='middle'; cx.fillText('12다 1004',96,23,176);
+      var tex=new THREE.CanvasTexture(cv); [[MD.pb,Math.PI],[MD.pf,0]].forEach(function(q){ var m=G3.mat(0xffffff,{roughness:0.6}); m.map=tex; var p=new THREE.Mesh(new THREE.PlaneGeometry(0.34,0.074),m); p.position.set(q[0][0],q[0][1],q[0][2]); p.rotation.y=q[1]; tilt.add(p); });
 
       // 그림자 + 밤 헤드라이트 빛
       function radTex(inner,outer){ var c=document.createElement('canvas'); c.width=c.height=64; var g=c.getContext('2d');
         var gr=g.createRadialGradient(32,32,2,32,32,32); gr.addColorStop(0,inner); gr.addColorStop(1,outer); g.fillStyle=gr; g.fillRect(0,0,64,64); return new THREE.CanvasTexture(c); }
       var shMat=G3.curveMat(new THREE.MeshBasicMaterial({map:radTex('rgba(0,0,0,0.55)','rgba(0,0,0,0)'),transparent:true,depthWrite:false}));
-      var shadow=new THREE.Mesh(new THREE.PlaneGeometry(2.1,3.0),shMat); shadow.rotation.x=-Math.PI/2; shadow.position.y=0.03; root.add(shadow);
+      var shadow=new THREE.Mesh(new THREE.PlaneGeometry(1.5,2.75),MD.shadow); shadow.rotation.x=-Math.PI/2; shadow.position.y=0.03; root.add(shadow);
       var poolMat=G3.curveMat(new THREE.MeshBasicMaterial({map:radTex('rgba(255,236,170,0.9)','rgba(255,236,170,0)'),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));
-      var pool=new THREE.Mesh(new THREE.PlaneGeometry(2.6,4.0),poolMat); pool.rotation.x=-Math.PI/2; pool.position.set(0,0.04,3.0); pool.visible=false; root.add(pool);
+      var pool=new THREE.Mesh(new THREE.PlaneGeometry(1.9,3.0),poolMat); pool.rotation.x=-Math.PI/2; pool.position.set(0,0.04,2.5); pool.visible=false; root.add(pool);
 
-      root.scale.setScalar(SC);
       G3.scene.add(root); CAR._root=root;
-      this._r={root:root,tilt:tilt,wheels:wheels,pivots:pivots,headMat:headMat,pool:pool,poolMat:poolMat};
+      this._r={root:root,tilt:tilt,wheels:wheels,pivots:pivots,headMat:headMat,tail:MD.tail,pool:pool,poolMat:poolMat};
     },
     update:function(dt,G3){
       var R=this._r; if(!R) return;
@@ -209,6 +165,7 @@
       for(var j=0;j<R.pivots.length;j++) R.pivots[j].rotation.y=CAR.steer;
       var n=G3.night(), k=clamp((n-0.25)/0.5,0,1);
       R.headMat.emissiveIntensity=0.1+1.7*k;
+      var bk=CAR.driving&&(CAR.speed<(CAR._pv||0)-0.02||Math.abs(CAR.speed)<0.1); CAR._pv=CAR.speed; R.tail.emissive.setRGB(bk?1:0.10+0.3*k,bk?0.09:0.01,bk?0.04:0.01);
       R.pool.visible=k>0.02; R.poolMat.opacity=0.45*k;
     }
   });

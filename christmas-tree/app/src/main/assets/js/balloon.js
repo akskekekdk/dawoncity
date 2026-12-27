@@ -53,7 +53,7 @@
       basket=new T.Group(); var bk=new T.Mesh(new T.BoxGeometry(1.2,0.55,1.0),G.mat(0xb98a55)); bk.position.y=0.28; basket.add(bk);
       var rim=new T.Mesh(new T.BoxGeometry(1.28,0.08,1.08),G.mat(0x8a6238)); rim.position.y=0.58; basket.add(rim);
       [[-.55,.45],[.55,.45],[-.55,-.45],[.55,-.45]].forEach(function(p){ var rope=new T.Mesh(new T.CylinderGeometry(0.012,0.012,0.7,4),G.mat(0x6a5a40)); rope.position.set(p[0]*0.8,0.95,p[1]*0.8); rope.rotation.z=-p[0]*0.2; rope.rotation.x=p[1]*0.2; basket.add(rope); });
-      env.position.y=0; env.scale.set(0.55,0.55,0.55); basket.add(env); root.add(basket); basket.position.set(px,gh+0.1,pz);
+      if(window.BOATMODEL){ basket=BOATMODEL.balloon(tex); env=basket.userData.env; } else { env.position.y=0; env.scale.set(0.55,0.55,0.55); basket.add(env); } root.add(basket); basket.position.set(px,gh+0.1,pz);
       // 표지판
       var sc=document.createElement('canvas'); sc.width=320; sc.height=110; var sx=sc.getContext('2d'); sx.fillStyle='#e8453f'; sx.fillRect(0,0,320,110); sx.fillStyle='#fff'; sx.font='900 38px sans-serif'; sx.textAlign='center'; sx.textBaseline='middle'; sx.fillText('🎈 열기구 타는 곳',160,56);
       var st=new T.CanvasTexture(sc); if(T.sRGBEncoding) st.encoding=T.sRGBEncoding; var sm=new T.Mesh(new T.PlaneGeometry(2,0.69),G.curveMat(new T.MeshBasicMaterial({map:st,side:T.DoubleSide}))); sm.position.set(px+2.9,gh+1.5,pz-2.0); sm.rotation.y=PI; root.add(sm);

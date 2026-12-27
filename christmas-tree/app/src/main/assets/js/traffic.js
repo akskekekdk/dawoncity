@@ -88,6 +88,7 @@
       bx(g,0.22,0.1,0.05,0xd8453a,-0.42,0.52,-1.12); bx(g,0.22,0.1,0.05,0xd8453a,0.42,0.52,-1.12);
       [[-0.66,0.7],[0.66,0.7],[-0.66,-0.7],[0.66,-0.7]].forEach(function(p){ var w=new THREE.Mesh(new THREE.CylinderGeometry(0.27,0.27,0.2,14),M(0x2a2a2e)); w.rotation.z=PI/2; var pv=new THREE.Group(); pv.position.set(p[0],0.27,p[1]); pv.add(w); g.add(pv); o.wheels.push(pv); });
       o.rider=null; }
+    else if(window.RIDEMODEL){ var bc=[0xc8443a,0x3a6ab0,0x2f7a5a,0x33363c,0xd8c8a8,0x7a9ab8][(rnd()*6)|0], rm=type==='bike'?RIDEMODEL.bike(bc):RIDEMODEL.kick(bc); o.g=rm; o.wheels=rm.userData.wheels; o.R=rm.userData.R; o.crank=rm.userData.crank; o.rider=RIDEMODEL.rider(type==='bike'?'bike':'kick',[0xc8584a,0x4a78b8,0xd8b050,0x5a9a6a,0x7a68a8,0x4a4e58][(rnd()*6)|0],(rnd()*4)|0); rm.userData.tilt.add(o.rider); root.add(rm); return o; }
     else if(type==='bike'){ var sc=[0xe8584a,0x4a8ae8,0xf0c040,0x6ac07a][(rnd()*4)|0];
       o.wheels.push(wheel(g,0.3,0,0.32,0.45), wheel(g,0.3,0,0.32,-0.45));
       bx(g,0.05,0.05,0.9,sc,0,0.5,0); bx(g,0.05,0.4,0.05,sc,0,0.5,0.34).rotation.x=-0.3; bx(g,0.4,0.04,0.04,0x2a2a2e,0,0.78,0.42); bx(g,0.14,0.04,0.2,0x4a3a2a,0,0.66,-0.3);
@@ -278,8 +279,8 @@
       if(v.mesh.lights){ /* 비탈·제동에 따라 차체가 기울고, 감속하면 브레이크등·돌면 방향지시등 */ var hs=Math.sin(v.h), hc=Math.cos(v.h), dv=v.speed-(v.pv==null?v.speed:v.pv), dyw=Math.atan2(Math.sin(v.h-(v.ph2==null?v.h:v.ph2)),Math.cos(v.h-(v.ph2==null?v.h:v.ph2)))/Math.max(dt,.004), pt=-Math.atan((gy(v.x+hs*.8,v.z+hc*.8)-gy(v.x-hs*.8,v.z-hc*.8))/1.6)-Math.max(-.02,Math.min(.02,dv/Math.max(dt,.004)*.006)), k5=Math.min(1,dt*6);
         v.pv=v.speed; v.ph2=v.h; v.yr=(v.yr||0)+(dyw-(v.yr||0))*Math.min(1,dt*3); v.bk=dv<-.4*dt||v.speed<.15?.35:Math.max(0,(v.bk||0)-dt); g.rotation.x+=(pt-g.rotation.x)*k5; g.rotation.z+=(Math.max(-.04,Math.min(.04,v.yr*.02))-g.rotation.z)*k5; v.mesh.lights(v.bk>0,v.yr>.22,v.yr<-.22,NIGHTV>.35); if(v.mesh.lod) v.mesh.lod(Math.abs(v.x-P.px)+Math.abs(v.z-P.pz)>62); }
       g.rotation.y=v.h;
-      for(var w=0;w<v.mesh.wheels.length;w++){ var wh=v.mesh.wheels[w]; if(v.type==='car') wh.children[0].rotation.x=v.spin; else wh.rotation.x=v.spin; }
-      if(v.mesh.rider && v.type==='bike'){ v.mesh.rider.rotation.z=Math.sin(v.spin*0.5)*0.05; } }
+      for(var w=0;w<v.mesh.wheels.length;w++){ var wh=v.mesh.wheels[w]; if(v.type==='car') wh.children[0].rotation.x=v.spin; else wh.rotation.x=v.mesh.R?v.spin*.28/v.mesh.R:v.spin; }
+      if(v.mesh.R){ /* 돌 때 안쪽으로 기울고, 자전거는 페달을 밟는다 */ var yw2=Math.atan2(Math.sin(v.h-(v.ph2==null?v.h:v.ph2)),Math.cos(v.h-(v.ph2==null?v.h:v.ph2)))/Math.max(dt,.004), ut=g.userData; v.ph2=v.h; v.yr=(v.yr||0)+(yw2-(v.yr||0))*Math.min(1,dt*4); if(v.ridden) v.yr=clamp(yw2*.6,-1.2,1.2)*.3+(v.yr||0)*.7; ut.tilt.rotation.z=-clamp(v.yr*Math.min(4,v.speed)*.06,-.3,.3); ut.front.rotation.y=clamp(v.yr*.35,-.5,.5); if(v.mesh.crank){ if(v.speed>.2) v.mesh.crank.rotation.x=(v.mesh.crank.rotation.x+Math.min(8,v.speed/v.mesh.R*.40)*dt)%6.2832; if(v.mesh.rider.visible&&Math.abs(v.x-P.px)+Math.abs(v.z-P.pz)<34) v.mesh.rider.userData.legs(v.mesh.crank.rotation.x); } } else if(v.mesh.rider && v.type==='bike'){ v.mesh.rider.rotation.z=Math.sin(v.spin*0.5)*0.05; } }
   }
 
   /* ───────── 차량끼리 충돌: 내 탈것(자동차·자전거·킥보드) ↔ NPC 탈것 ─────────
@@ -385,7 +386,7 @@
     var mx=r[0]-RID.x, mz=r[1]-RID.z, moved=Math.hypot(mx,mz)/Math.max(dt,1e-4); if(moved<RID.speed) RID.speed+=(moved-RID.speed)*Math.min(1,dt*8);
     RID.x=r[0]; RID.z=r[1]; var v=RID.v; v.x=RID.x; v.z=RID.z; v.h=RID.h; v.speed=RID.speed; v.mesh.g.visible=true;
     P.px=RID.x; P.pz=RID.z; P.vx=mx/Math.max(dt,1e-4); P.vz=mz/Math.max(dt,1e-4); P.moving=false; P.dir=P.vx>0.3?-1:(P.vx<-0.3?1:P.dir);
-    P.seat={x:RID.x,y:gy(RID.x,RID.z)+Ty.seat+Math.abs(Math.sin(performance.now()*0.008))*0.01*Math.min(1,RID.speed/3),z:RID.z};
+    P.seat=window.RIDEMODEL&&v.mesh.R?RIDEMODEL.seat(RID.type==='bike'?'bike':'kick',0,RID.x,v.mesh.g.position.y,RID.z,RID.h,v.mesh.g.userData.tilt.rotation.z,v.mesh.crank?v.mesh.crank.rotation.x:0):{x:RID.x,y:gy(RID.x,RID.z)+Ty.seat+Math.abs(Math.sin(performance.now()*0.008))*0.01*Math.min(1,RID.speed/3),z:RID.z};
     window.CAM_MOVE={vx:P.vx,vz:P.vz,ref:1.87,extra:0.8};
     follow(dt,P,M3,D3);
     // 라이딩 중 자동차에 치이면 튕겨 나가며 내려진다

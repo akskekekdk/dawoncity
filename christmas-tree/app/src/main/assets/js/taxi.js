@@ -147,6 +147,10 @@ function mkFollower(P){ var cum=[0]; for(var i=1;i<P.length;i++) cum.push(cum[i-
 var ST={ root:null, wheels:[], fronts:[], driver:null, sign:null, x:0,z:0,h:0,spin:0,speed:0, built:false };
 function build(){ if(ST.built) return; ST.built=true; var G=G3, M=function(c,o){ var m=G.mat(c,o); return m; };
   var root=new T.Group(); root.name='taxi'; var body=new T.Group(); root.add(body); ST.body=body;
+  if(window.CARMODEL&&CARMODEL.mine){ var MD=CARMODEL.mine(body,0xd9781e); ST.real=true; ST.hl=MD.headMat; ST.tl=MD.tail; MD.wheels.forEach(function(w){ ST.wheels.push(w); }); MD.pivots.forEach(function(p){ ST.fronts.push(p); });
+    var sc0=document.createElement('canvas'); sc0.width=128; sc0.height=40; var g0=sc0.getContext('2d'); g0.fillStyle='#fff8d0'; g0.fillRect(0,0,128,40); g0.fillStyle='#1a1a1a'; g0.font='800 28px system-ui,sans-serif'; g0.textAlign='center'; g0.textBaseline='middle'; g0.fillText('TAXI',64,22); var sm=new T.MeshBasicMaterial({map:new T.CanvasTexture(sc0)}), si=new T.Mesh(new T.BoxGeometry(.36,.10,.13),[M(0xfff8d0),M(0xfff8d0),M(0xfff8d0),M(0xfff8d0),sm,sm]); si.position.set(0,1.195,.08); body.add(si); ST.sign=si;
+    var d0=new T.Group(); d0.position.set(.265,.36,.03); body.add(d0); ST.driver=d0; var uni0=M(0x2c3a5a), sk0=M(0xf0c8a0), blk=M(0x232326); function ad(g,m,x,y,z,sx,sy,sz){ var q=new T.Mesh(g,m); q.position.set(x,y,z); if(sx) q.scale.set(sx,sy,sz); d0.add(q); return q; } ad(new T.SphereGeometry(.15,14,12),uni0,0,.18,0,1.05,1.35,.8); ad(new T.SphereGeometry(.125,16,12),sk0,0,.48,.01); ad(new T.CylinderGeometry(.125,.135,.06,16),blk,0,.585,0); ad(new T.BoxGeometry(.18,.014,.09),blk,0,.558,.13); [-.042,.042].forEach(function(x){ ad(new T.SphereGeometry(.014,6,6),M(0x111111),x,.49,.13); }); [-1,1].forEach(function(e){ var am=ad(new T.CylinderGeometry(.03,.034,.30,8),uni0,e*.12,.27,.18); am.rotation.x=1.25; if(e<0) ST.arm=am; });
+    var s0=new T.Mesh(new T.PlaneGeometry(1.5,2.75),MD.shadow); s0.rotation.x=-PI/2; s0.position.y=.03; root.add(s0); SC=1; root.visible=false; G.scene.add(root); ST.root=root; return; }
   function box(w,h,d,c,x,y,z,o){ var m=new T.Mesh(new T.BoxGeometry(w,h,d),M(c,o)); m.position.set(x,y,z); body.add(m); return m; }
   var Y=0xf4c20d, K=0x232326;
   box(1.36,0.42,2.1,Y,0,0.42,0); box(1.2,0.12,1.9,0xe0ae08,0,0.68,0);                // 차체
@@ -179,9 +183,9 @@ function build(){ if(ST.built) return; ST.built=true; var G=G3, M=function(c,o){
   root.scale.setScalar(SC); root.visible=false; G.scene.add(root); ST.root=root; }
 function place(x,z,h,moving){ ST.x=x; ST.z=z; ST.h=h; var r=ST.root, y=gy(x,z), now=performance.now(), dt=Math.min(.1,(now-(ST._pt||0))/1000); ST._pt=now; if(window.DRIVE&&dt<.1) y=DRIVE.ride(ST,x,z,h,dt); else { ST.gy=y; ST.sp=0; } r.position.set(x,y,z); r.rotation.order='YXZ'; r.rotation.y=h; r.rotation.x=ST.sp||0; }
 function toWorld(lx,lz){ var s=Math.sin(ST.h), c=Math.cos(ST.h); return [ST.x+lx*c+lz*s, ST.z-lx*s+lz*c]; }
-function setSeats(P,M3,D3){ var by=ST.gy!=null?ST.gy:gy(ST.x,ST.z), a=toWorld(0.34*SC*1.35,-0.38*SC*1.35); P.seat={x:a[0],y:0.2*SC+by+0.12,z:a[1]}; P.px=a[0]; P.pz=a[1];
-  a=toWorld(-0.34*SC*1.35,-0.38*SC*1.35); M3.seat={x:a[0],y:0.2*SC+by+0.12,z:a[1]}; M3.px=a[0]; M3.pz=a[1];
-  a=toWorld(0,-0.72*SC*1.35); D3.seat={x:a[0],y:0.5*SC+by,z:a[1]}; D3.px=a[0]; D3.pz=a[1]; }
+function setSeats(P,M3,D3){ var by=ST.gy!=null?ST.gy:gy(ST.x,ST.z); if(ST.real){ [[P,.26,.165,-.46,.80],[M3,-.26,.165,-.46,.80],[D3,-.265,.375,.02,.62]].forEach(function(q){ var b=toWorld(q[1],q[3]); q[0].seat={x:b[0],y:q[2]+by,z:b[1],h:ST.h,k:'car',s:q[4]}; q[0].px=b[0]; q[0].pz=b[1]; }); return; } var a=toWorld(0.34*SC*1.35,-0.38*SC*1.35); P.seat={x:a[0],y:0.2*SC+by+0.12,z:a[1],h:ST.h}; P.px=a[0]; P.pz=a[1];
+  a=toWorld(-0.34*SC*1.35,-0.38*SC*1.35); M3.seat={x:a[0],y:0.2*SC+by+0.12,z:a[1],h:ST.h}; M3.px=a[0]; M3.pz=a[1];
+  a=toWorld(0,-0.72*SC*1.35); D3.seat={x:a[0],y:0.5*SC+by,z:a[1],h:ST.h}; D3.px=a[0]; D3.pz=a[1]; }
 function animateCar(dt,moved,steer){ ST.spin+=moved/0.26; for(var i=0;i<ST.wheels.length;i++) ST.wheels[i].rotation.x=ST.spin; for(i=0;i<ST.fronts.length;i++) ST.fronts[i].rotation.y=steer; ST.body.rotation.z+=(clamp(-steer*ST.speed*0.01,-0.06,0.06)-ST.body.rotation.z)*Math.min(1,dt*6); ST.body.position.y=Math.sin(performance.now()*0.018)*0.01*Math.min(1,ST.speed/6); }
 
 /* ───────────────── 목적지 목록 ───────────────── */

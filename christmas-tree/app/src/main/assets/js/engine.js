@@ -47,7 +47,7 @@
       // 양면 간판: 뒤에서 봐도 글자가 거꾸로 보이지 않게 뒷면에서는 그림을 좌우로 뒤집는다
       sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',['#if defined(USE_UV) && defined(DOUBLE_SIDED)','  vec2 uvS = (gl_FrontFacing || vFlp < 0.5) ? vUv : vec2( 1.0 - vUv.x, vUv.y );','#elif defined(USE_UV)','  vec2 uvS = vUv;','#endif',THREE.ShaderChunk.map_fragment.replace('vUv','uvS')].join('\n')).replace('#include <emissivemap_fragment>',THREE.ShaderChunk.emissivemap_fragment.replace('vUv','uvS')+'\n#ifdef STANDARD\n totalEmissiveRadiance+=uLit;\n#endif').replace('#include <clipping_planes_pars_fragment>','#include <clipping_planes_pars_fragment>\n'+['#ifdef STANDARD','vec3 wxLit(vec3 c){ float k; vec3 id;','  if(uLt>1.5){','    #ifdef USE_UV','    k=step(.05,c.b-c.r); id=vec3(floor(vUv.x*2.),floor(vUv.y*4.),floor(vCsW.x*.02)+floor(vCsW.y*.02)*7.);','    #else','    k=0.; id=vec3(0.);','    #endif','  } else { k=max(max(max('+WGL[0]+','+WGL[1]+'),max('+WGL[2]+','+WGL[3]+')),max('+WGL[4]+','+WGL[5]+')); id=vec3(floor(vCsW.x*.27),floor(vCsW.w*.36),floor(vCsW.y*.27)); }','  if(k<.5) return vec3(0.); float h=wxH(id+3.7); if(h>uWx.z) return vec3(0.); float t=wxH(id+91.3); return (t<.68?vec3(1.,.66,.30):t<.9?vec3(.95,.86,.68):vec3(.55,.72,1.))*(.45+.45*wxH(id+17.9)); }','#endif',''].join('\n')).replace('#include <normal_fragment_maps>',WXF);
       sh.fragmentShader='uniform vec4 uCS;\nuniform sampler2D tCS;\nvarying vec4 vCsW;\nvarying float vFlp;\nuniform vec4 uWx;\nuniform float uSn,uLt,uOut;\nvec3 uLit=vec3(0.);\nfloat wxH(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }\n'+
-        sh.fragmentShader.replace('#include <dithering_fragment>',
+        sh.fragmentShader.replace('#include <encodings_fragment>','#include <encodings_fragment>\n /* 바깥 3인칭: 하얗게 바랜 색을 눌러 준다(밤에는 약하게) */ if(vCsW.z>.5) gl_FragColor.rgb*=mix(vec3(1.),gl_FragColor.rgb,uCS.w);').replace('#include <dithering_fragment>',
         [ '#include <dithering_fragment>',
           'if(uCS.y>0.001 && vCsW.z>0.5){',
           '  float csn=texture2D(tCS, vCsW.xy*0.026+vec2(uCS.x*0.03,uCS.x*0.011)).r;',
@@ -160,7 +160,7 @@
       // 캐릭터 모듈만 갱신(마을 소품은 숨김), 방 모듈 갱신
       for(var j=0;j<modules.length;j++){ if(modules[j]._name==='characters' && modules[j].update){ try{modules[j].update(dt,G3);}catch(e){} } }
       if(roomsMod && roomsMod.update){ try{roomsMod.update(dt,G3,roomId);}catch(e){} }
-      renderer.render(scene,camera); return;
+      uCS.value.w=0; renderer.render(scene,camera); return;
     }
     try{ ground.position.set(P.px,0,P.pz); path.position.set(0,0.012,P.pz); }catch(e){}
     // 카메라 팔로우 — 이동 방향에 따라 부드럽게 이동(아래/−z 로 갈 때 뒤로·위로 빠지고 시선은 진행 쪽으로)
@@ -177,7 +177,8 @@
     if(window.FPV) try{ FPV.pre(dt); }catch(e){}   // 👁️ 1인칭 시점 켜기/끄기(js/fpv.js)
     for(var i=0;i<modules.length;i++){ if(modules[i].update){ try{modules[i].update(dt,G3);}catch(e){} } }
     if(window.FPV&&FPV.on){ FPV.frame(renderer,scene,camera,dt); if(window.AVM) AVM.frame(renderer,scene,dt); return; }
-    renderer.render(scene,camera); if(window.AVM) AVM.frame(renderer,scene,dt);
+    uCS.value.w=.52*(1-.75*night());
+    renderer.render(scene,camera); if(window.CUTAWAY) try{ CUTAWAY.frame(renderer,scene,camera,dt); }catch(e){ CUTAWAY.on=false; console.warn('[cutaway]',e); } if(window.AVM) AVM.frame(renderer,scene,dt);
   }
 
   window.engine3d={ render:render, setActive:setActive, resize:resize, toScreen:toScreen,

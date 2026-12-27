@@ -43,12 +43,13 @@ function GHground(q){ return 0; }
 
 /* ═══════════════ 마을버스 ═══════════════ */
 function mkBus(col){ var g=new T.Group(), b=M(col), wh=M(0xf6f4ee), dk=M(0x2a2a32), gl=EM(0x9adcff,0.25);
-  bx(g,b,0,0.75,0,2.2,0.9,6.0); bx(g,wh,0,0.5,0,2.24,0.18,6.04); bx(g,dk,0,0.3,0,2.0,0.3,5.6); [-1,1].forEach(function(s){ for(var i=0;i<4;i++) bx(g,gl,s*1.11,0.95,-2.1+i*1.35,0.04,0.5,1.0); cy(g,dk,s*0.95,0.28,1.8,0.34,0.3,0,PI/2); cy(g,dk,s*0.95,0.28,-1.8,0.34,0.3,0,PI/2); });
+  var RM=window.CARMODEL&&CARMODEL.bus; if(RM){ g.add(CARMODEL.bus({w:2.2,l:6.0,h:1.60,belt:.86,zf:1.85,zr:-1.85,r:.36,col:col,open:1})); g.userData.tw=[]; [[1,1.85],[-1,1.85],[1,-1.85],[-1,-1.85]].forEach(function(q){ var w=CARMODEL.busWheel(.36,.24); w.position.set(q[0]*.95,.36,q[1]); g.add(w); g.userData.tw.push(w); }); bx(g,dk,0,1.605,0,2.0,.02,5.8); [-1,1].forEach(function(s){ bx(g,wh,s*1.06,1.80,0,.04,.36,5.9); bx(g,dk,s*1.06,2.0,0,.05,.04,5.94); }); bx(g,wh,0,1.80,2.96,2.1,.36,.04); bx(g,wh,0,1.80,-2.96,2.1,.36,.04); bx(g,dk,0,2.0,2.96,2.1,.04,.05); }
+  else { bx(g,b,0,0.75,0,2.2,0.9,6.0); bx(g,wh,0,0.5,0,2.24,0.18,6.04); bx(g,dk,0,0.3,0,2.0,0.3,5.6); [-1,1].forEach(function(s){ for(var i=0;i<4;i++) bx(g,gl,s*1.11,0.95,-2.1+i*1.35,0.04,0.5,1.0); cy(g,dk,s*0.95,0.28,1.8,0.34,0.3,0,PI/2); cy(g,dk,s*0.95,0.28,-1.8,0.34,0.3,0,PI/2); });
   bx(g,gl,0,1.0,3.02,1.9,0.55,0.04); bx(g,EM(0xffe9a8,0.9),0.75,0.55,3.03,0.3,0.2,0.04); bx(g,EM(0xffe9a8,0.9),-0.75,0.55,3.03,0.3,0.2,0.04); bx(g,EM(0xff3030,0.7),0.8,0.6,-3.03,0.3,0.2,0.04); bx(g,EM(0xff3030,0.7),-0.8,0.6,-3.03,0.3,0.2,0.04);
-  bx(g,wh,0,1.5,0,2.0,0.08,5.9); [[-0.95,2.9],[0.95,2.9],[-0.95,-2.9],[0.95,-2.9],[-0.95,0],[0.95,0]].forEach(function(p){ bx(g,dk,p[0],1.8,p[1],0.06,0.6,0.06); }); bx(g,wh,0,2.1,0,2.0,0.08,5.9);
-  [-1,1].forEach(function(s){ bx(g,wh,s*0.98,1.68,0,0.05,0.28,5.8); });
+  } if(!RM) bx(g,wh,0,1.5,0,2.0,0.08,5.9); if(!RM) [[-0.95,2.9],[0.95,2.9],[-0.95,-2.9],[0.95,-2.9],[-0.95,0],[0.95,0]].forEach(function(p){ bx(g,dk,p[0],1.8,p[1],0.06,0.6,0.06); }); if(!RM) bx(g,wh,0,2.1,0,2.0,0.08,5.9);
+  if(!RM) [-1,1].forEach(function(s){ bx(g,wh,s*0.98,1.68,0,0.05,0.28,5.8); });
   [[0.45,-0.8],[-0.45,-0.8],[0.45,0.6],[-0.45,0.6],[0.45,-2.0],[-0.45,-2.0]].forEach(function(p){ bx(g,M(0xb7905c),p[0],1.72,p[1],0.5,0.1,0.5); bx(g,M(0xb7905c),p[0],1.95,p[1]-0.22,0.5,0.4,0.08); });
-  plate(g,'마을버스 · 시티투어','VILLAGE BUS','#2a6a4a',2.2,0.55,0,0.95,3.06,0); g.userData.seats=[[0.45,1.82,-0.8],[-0.45,1.82,-0.8],[0.45,1.82,0.6]]; return g; }
+  plate(g,'마을버스 · 시티투어','VILLAGE BUS','#2a6a4a',RM?1.5:2.2,RM?.26:.55,0,RM?1.80:0.95,RM?3.0:3.06,0); g.userData.seats=[[0.45,1.82,-0.8],[-0.45,1.82,-0.8],[0.45,1.82,0.6]]; return g; }
 var TRUNK=[[-3,172],[-2,190],[-2,214],[8,232],[16,250],[20,272],[22,296],[22,336]], LAKEROAD=[[36,86],[36,110],[35,134],[35,158]];
 var BUSLINES=[{id:'t',name:'간선버스',path:T2.mkPath(TRUNK),fr:[0.03,0.30,0.55,0.78,0.97],names:['신도시 입구','산악 지대 입구','여수 항구','이순신광장','오동도 입구'],col:0x2a8a5a},
               {id:'l',name:'호수공원 순환버스',path:T2.mkPath(LAKEROAD),fr:[0.05,0.95],names:['호수공원 입구','호수공원 북단'],col:0xe8a02a}];
@@ -56,7 +57,7 @@ function busAt(line,f,off){ var pa=T2.atS(line.path,f*line.path.tot), nx=Math.co
 var BUSD={sel:null};
 
 /* ═══════════════ 호수 자전거 ═══════════════ */
-function mkBike(c){ var g=new T.Group(), fr=M(c), dk=M(0x2a2a32), wheelR=0.34, wl=[];
+function mkBike(c){ if(window.RIDEMODEL){ var rb=RIDEMODEL.bike(c); rb.userData.seats=RIDEMODEL.DEF.bike.seats; return rb; } var g=new T.Group(), fr=M(c), dk=M(0x2a2a32), wheelR=0.34, wl=[];
   [-0.62,0.62].forEach(function(z){ var w=new T.Group(); w.position.set(0,wheelR,z); var t=new T.Mesh(new T.TorusGeometry(wheelR,0.04,6,16),dk); t.rotation.y=PI/2; w.add(t); for(var i=0;i<4;i++){ var sk=bx(w,M(0xcfcfcf),0,0,0,0.02,wheelR*1.9,0.02,0,0,i*PI/4); sk.rotation.x=i*PI/4; sk.scale.set(0.02,wheelR*1.9,0.02); } g.add(w); wl.push(w); });
   g.userData.wheels=wl; bx(g,fr,0,0.55,0,0.06,0.06,1.0,0,0,0.0).rotation.x=-0.2; bx(g,fr,0,0.5,-0.3,0.06,0.62,0.06,0,0,0.5).rotation.x=0.4; bx(g,fr,0,0.8,0.52,0.05,0.5,0.05).rotation.x=0.3; bx(g,dk,0,1.02,0.55,0.62,0.05,0.05); bx(g,dk,0,0.88,-0.32,0.2,0.07,0.34);
   bx(g,M(0xd8c8a0),0,0.78,0.78,0.5,0.28,0.28); bx(g,M(0xb7905c),0,0.62,-0.68,0.4,0.05,0.5); cy(g,dk,0,0.26,0,0.05,0.12); g.userData.seats=[[0,1.0,-0.32],[0,0.95,-0.68],[0,1.1,0.78]]; return g; }
@@ -126,7 +127,7 @@ G3.register('transit',{
         done:function(){ T2.stamp('bus'); T2.countRide('bus'); toast('🚏 '+(this.sName||'')+' 정류장에 도착했어요!'); }},(function(){ var b=mkBus(0xf0f0e8); b.visible=false; root.add(b); return b; })());
       RIDE.DEF.bus.hide=true;
       // 달리는 버스(구경)
-      [[0,0.1,1],[0,0.9,-1],[1,0.2,1]].forEach(function(c){ var ln=BUSLINES[c[0]], b=mkBus(ln.col); root.add(b); ambBuses.push({m:b,ln:ln,u:c[1],dir:c[2],wait:0,fi:0}); }); }catch(e){ console.warn('[transit] bus',e); }
+      [[0,0.1,1],[0,0.9,-1],[1,0.2,1]].forEach(function(c){ var ln=BUSLINES[c[0]], b=mkBus(ln.col), pin=[]; root.add(b); b.traverse(function(q){ if(q!==b) pin.push([q,q.position.clone()]); }); ambBuses.push({pin:pin,m:b,ln:ln,u:c[1],dir:c[2],wait:0,fi:0}); }); }catch(e){ console.warn('[transit] bus',e); }
     // ── 자전거 ──
     try{ var kg=new T.Group(); root.add(kg); var sx=54; var zz=100, lim=0; while(COL.inWater&&COL.inWater(sx,zz)&&lim++<60) sx-=0.5; BK.rent={x:sx-3.2,z:zz-1.5}; var rxq=COL.resolve?COL.resolve(BK.rent.x,BK.rent.z,0.9):[BK.rent.x,BK.rent.z]; BK.rent={x:rxq[0],z:rxq[1]}; var gy=GH(BK.rent.x,BK.rent.z);
       bx(kg,0xf3e7d6,BK.rent.x-1.2,gy+0.8,BK.rent.z,2.6,1.6,1.6); bx(kg,0x2a8a5a,BK.rent.x-1.2,gy+1.7,BK.rent.z,3.0,0.14,2.0); plate(kg,'자전거 대여소','호수공원 · 따릉이 느낌','#2a8a5a',2.4,0.7,BK.rent.x-1.2,gy+1.0,BK.rent.z-0.82,PI); COL.box(BK.rent.x-1.2,BK.rent.z,1.3,0.8);
@@ -136,7 +137,7 @@ G3.register('transit',{
       BK.path=buildBikePath(); var sp0=5.2; var bveh=mkBike(0x3fa0e8); bveh.visible=false; root.add(bveh); BK.veh=bveh;
       RIDE.def('bike',{ambient:false,hide:true,dur:BK.path.tot/sp0+3,cam:false,label:'🚲',end:{x:BK.rent.x+1.2,z:BK.rent.z-1.2},
         msgs:[[0.05,'🚲 페달을 밟아요! 호수 바람이 시원해요'],[0.3,'🦆 오리 가족이 헤엄치고 있어요'],[0.55,'🌳 호숫가 산책길을 지나요'],[0.85,'🏁 대여소가 보여요']],
-        pose:function(t){ var s=Math.min(BK.path.tot,t*sp0), q=T2.atS(BK.path,s), q2=T2.atS(BK.path,Math.min(BK.path.tot,s+0.8)); bveh.userData.wheels.forEach(function(w){ w.rotation.x=s/0.34; }); return {x:q.x,z:q.z,h:Math.atan2(q2.x-q.x,q2.z-q.z),y:GH(q.x,q.z)+0.02,roll:Math.sin(t*4)*0.03,moving:true,s:s}; },
+        pose:function(t){ var s=Math.min(BK.path.tot,t*sp0), q=T2.atS(BK.path,s), q2=T2.atS(BK.path,Math.min(BK.path.tot,s+0.8)); if(bveh.userData.R){ bveh.userData.wheels.forEach(function(w){ w.rotation.x=s/bveh.userData.R; }); bveh.userData.crank.rotation.x=s*1.9; } else bveh.userData.wheels.forEach(function(w){ w.rotation.x=s/0.34; }); return {x:q.x,z:q.z,h:Math.atan2(q2.x-q.x,q2.z-q.z),y:GH(q.x,q.z)+0.02,roll:Math.sin(t*4)*0.03,moving:true,s:s}; },
         done:function(){ T2.stamp('bike'); T2.countRide('bike'); }},bveh); }catch(e){ console.warn('[transit] bike',e); }
     // ── 짚라인 ──
     try{ var zg=new T.Group(); root.add(zg); var A=ZIP.a, B=ZIP.b, ya=zipY(0), yb=zipY(1);
@@ -161,7 +162,7 @@ G3.register('transit',{
     // 구경용 여객기: 약 3분마다 상공 통과
     if(airliner){ var cyc=210, u=((t+40)%cyc)/cyc; if(u<0.55){ airliner.visible=true; var f=u/0.55, x=-90+f*180, z=40+f*330; airliner.position.set(x,60+f*3,z); airliner.rotation.y=Math.atan2(180,330); airliner.rotation.x=-0.04; } else airliner.visible=false; }
     // 달리는 버스(구경)
-    ambBuses.forEach(function(a){ var ln=a.ln; if(a.wait>0){ a.wait-=dt; } else { /* 내 차가 앞에 있으면 선다 */ var lim=window.CARSOLID&&a.x!=null?CARSOLID.limit(a.x,a.z,a.h,3.06,1.13):Infinity; if(a.v==null) a.v=5.2; a.v+=Math.max(-8*dt,Math.min(3*dt,Math.min(5.2,lim)-a.v)); a.u+=a.dir*dt*a.v/ln.path.tot; var hit=false; for(var k=0;k<ln.fr.length;k++){ var f=ln.fr[k]; if(Math.abs(a.u-f)<0.004&&a.fi!==k+1){ a.fi=k+1; a.wait=4; hit=true; } } if(!hit&&a.wait<=0){ var ok=false; ln.fr.forEach(function(f){ if(Math.abs(a.u-f)<0.012) ok=true; }); if(!ok) a.fi=0; } if(a.u>ln.fr[ln.fr.length-1]){ a.dir=-1; a.u=ln.fr[ln.fr.length-1]; a.wait=3; } else if(a.u<ln.fr[0]){ a.dir=1; a.u=ln.fr[0]; a.wait=3; } }
+    ambBuses.forEach(function(a){ var ln=a.ln; if(a.pin&&window.__loadDone&&(!window.GROUNDFIX||GROUNDFIX.done||GROUNDFIX.bad)){ /* 원점에서 조립되는 동안 배치 정리 코드가 소품으로 알고 옮긴 부품을 되돌린다 */ a.pin.forEach(function(q){ q[0].position.copy(q[1]); }); a.pin=null; } if(a.m.userData.tw&&!(a.wait>0)){ a.sp0=((a.sp0||0)+(a.v||0)*dt/.36)%6.2832; a.m.userData.tw.forEach(function(w){ w.rotation.x=a.sp0; }); } if(a.wait>0){ a.wait-=dt; } else { /* 내 차가 앞에 있으면 선다 */ var lim=window.CARSOLID&&a.x!=null?CARSOLID.limit(a.x,a.z,a.h,3.06,1.13):Infinity; if(a.v==null) a.v=5.2; a.v+=Math.max(-8*dt,Math.min(3*dt,Math.min(5.2,lim)-a.v)); a.u+=a.dir*dt*a.v/ln.path.tot; var hit=false; for(var k=0;k<ln.fr.length;k++){ var f=ln.fr[k]; if(Math.abs(a.u-f)<0.004&&a.fi!==k+1){ a.fi=k+1; a.wait=4; hit=true; } } if(!hit&&a.wait<=0){ var ok=false; ln.fr.forEach(function(f){ if(Math.abs(a.u-f)<0.012) ok=true; }); if(!ok) a.fi=0; } if(a.u>ln.fr[ln.fr.length-1]){ a.dir=-1; a.u=ln.fr[ln.fr.length-1]; a.wait=3; } else if(a.u<ln.fr[0]){ a.dir=1; a.u=ln.fr[0]; a.wait=3; } }
       var q=busAt(ln,a.u,a.dir>0?-1.6*(ln.id==='t'?1:0.9):1.6*(ln.id==='t'?1:0.9)); a.m.position.set(q.x,GH(q.x,q.z)+0.05,q.z); a.m.rotation.y=q.h+(a.dir>0?0:PI); a.x=q.x; a.z=q.z; a.h=a.m.rotation.y; if(!a.reg&&window.CARSOLID){ a.reg=1; CARSOLID.extra.push(function(){ return a; }); } });
     // 자전거 바퀴 회전(탑승 중 pose에서 처리). 시간 표시용 칩
   }

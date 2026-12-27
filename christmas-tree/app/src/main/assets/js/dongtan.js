@@ -354,7 +354,7 @@ function initPeople(G,group){
   [PP.leg,PP.arm,PP.tor,PP.hd,PP.hr].forEach(function(m){ m.instanceColor.needsUpdate=true; });
   // 자전거(바퀴 2 + 몸체) · 킥보드
   var nb=E.filter(function(e){ return e.k==='bike'; }).length, nk=E.filter(function(e){ return e.k==='kick'; }).length;
-  PP.wheel=mk(new T.TorusGeometry(.28,.03,5,12).rotateY(PI/2),nb*2); PP.frame=mk(new T.BoxGeometry(.05,.05,.9),nb+nk); PP.board=mk(new T.BoxGeometry(.18,.04,.7),nk);
+  PP.wheel=mk(new T.TorusGeometry(.22,.02,6,18).rotateY(PI/2),nb*2); PP.bk=!!(window.RIDEMODEL&&RIDEMODEL.lite); PP.frame=mk(PP.bk?RIDEMODEL.lite(0xffffff):new T.BoxGeometry(.05,.05,.9),nb+nk); if(PP.bk) PP.frame.material.vertexColors=true; PP.board=mk(new T.BoxGeometry(.18,.04,.7),nk); if(PP.bk){ var pg=[new T.CylinderGeometry(.018,.018,.72,6),new T.BoxGeometry(.36,.025,.025)]; pg[1].translate(0,.36,0); PP.post=mk(pg[0],nk); PP.post.material.color.set(0x2c2e33); PP.bar=mk(pg[1],nk); PP.bar.material.color.set(0x2c2e33); }
   var bi=0, ki=0; E.forEach(function(e){ if(e.k==='bike'){ e.bi=bi; PP.frame.setColorAt(bi,c.setHex([0xe84a4a,0x4a8ae8,0xf0c040,0x6ac07a][bi%4])); bi++; } else if(e.k==='kick'){ e.ki=ki; e.bi=nb+ki; PP.frame.setColorAt(e.bi,c.setHex(0x4a4a58)); PP.board.setColorAt(ki,c.setHex([0xff6a8a,0x6ac8ff,0xffd84a][ki%3])); ki++; } });
   PP.frame.instanceColor.needsUpdate=true; PP.board.instanceColor.needsUpdate=true;
   PP.d=d; PP.nb=nb; PP.Mr=new T.Matrix4(); PP.Ml=new T.Matrix4(); PP.Mw=new T.Matrix4(); PP.q=new T.Quaternion(); PP.e=new T.Euler(); PP.v=new T.Vector3(); PP.o={x:0,z:0,tx:0,tz:0};
@@ -370,7 +370,7 @@ function updatePeople(dt,t,P,force){
       e.s+=e.v*dt; var pa=PP.path[e.path]; atPath(pa,e.s,o); var l=Math.hypot(o.tx,o.tz)||1, nx=-o.tz/l, nz=o.tx/l; x=o.x+nx*e.lat; z=o.z+nz*e.lat; hd=Math.atan2(o.tx*(e.v<0?-1:1),o.tz*(e.v<0?-1:1));
       var sp=Math.abs(e.v); e.ph+=dt*sp*(e.k==='jog'?3.6:e.k==='walk'?5.5:0); sw=Math.sin(e.ph)*(e.k==='jog'?.9:.6);
       if(e.k==='walk'){ armF=-sw*.8; legF=sw; } else if(e.k==='jog'){ armF=-sw*1.1-.6; legF=sw; lean=.15; y=Math.abs(sw)*.05; }
-      else if(e.k==='bike'){ y=.28; e.ph+=dt*sp*2.2; legF=Math.sin(e.ph)*.55-.9; armF=-1.15; lean=.12; } else { legF=0; armF=-1.0; y=.1; }
+      else if(e.k==='bike'){ y=PP.bk?.10:.28; e.ph+=dt*sp*2.2; legF=Math.sin(e.ph)*.55-.9; armF=-1.15; lean=.12; } else { legF=0; armF=-1.0; y=.1; }
     } else if(e.k==='kid'){ e.a+=e.v*dt/e.r; x=e.cx+Math.cos(e.a)*e.r; z=e.cz+Math.sin(e.a)*e.r; hd=Math.atan2(-Math.sin(e.a)*Math.sign(e.v),Math.cos(e.a)*Math.sign(e.v)); e.ph+=dt*8; sw=Math.sin(e.ph)*.9; legF=sw; armF=-sw; y=Math.abs(sw)*.06; }
     else { x=e.x; z=e.z; hd=e.hd; if(e.k==='sit'){ sit=true; y=-.16; legF=-1.45; armF=-.5+Math.sin(PP.t*.8+e.ph)*.15; } else { armF=-2.6+Math.sin(PP.t*2+e.ph)*.2; } }
     e.x=x; e.z=z; var ty=y+.34;
@@ -379,8 +379,8 @@ function updatePeople(dt,t,P,force){
     lp(PP.tor,i,0,ty,0,lean); lp(PP.hd,i,0,ty+.5,lean*.2,0); lp(PP.hr,i,0,ty+.5,lean*.2,0);
     lp(PP.arm,i*2,-.17,ty+.27,0,armF); lp(PP.arm,i*2+1,.17,ty+.27,0,e.k==='pose'?armF:(sit?armF:-armF));
     if(e.k==='bike'){ PP.e.set(0,hd,0); PP.q.setFromEuler(PP.e); PP.Mr.compose(PP.v.set(x,e.hidden?-300:.1,z),PP.q,PP.s1); var bi=e.bi;
-      lp(PP.wheel,bi*2,0,.3,.45,0); lp(PP.wheel,bi*2+1,0,.3,-.45,0); lp(PP.frame,bi,0,.45,0,0); }
-    if(e.k==='kick'){ lp(PP.board,e.ki,0,.07,0,0); lp(PP.frame,e.bi,0,.4,.3,-.25); }
+      if(PP.bk){ lp(PP.wheel,bi*2,0,-50,0,0); lp(PP.wheel,bi*2+1,0,-50,0,0); lp(PP.frame,bi,0,0,.12,0); } else { lp(PP.wheel,bi*2,0,.3,.45,0); lp(PP.wheel,bi*2+1,0,.3,-.45,0); lp(PP.frame,bi,0,.45,0,0); } }
+    if(e.k==='kick'){ lp(PP.board,e.ki,0,.07,0,0); if(PP.bk){ lp(PP.frame,e.bi,0,-50,0,0); lp(PP.post,e.ki,0,.42,.3,-.18); lp(PP.bar,e.ki,0,.42,.3,-.18); PP.post.instanceMatrix.needsUpdate=PP.bar.instanceMatrix.needsUpdate=true; } else lp(PP.frame,e.bi,0,.4,.3,-.25); }
   }
   [PP.leg,PP.arm,PP.tor,PP.hd,PP.hr,PP.wheel,PP.frame,PP.board].forEach(function(m){ m.instanceMatrix.needsUpdate=true; });
   // 플레이어와의 충돌체(움직이는 사람만, 가까운 것)

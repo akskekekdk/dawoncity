@@ -53,7 +53,7 @@ var balDef=ACT.define({id:'balloon',emoji:'🎈',name:'열기구 하늘 여행',
     BS.vx=(o.x===nx)?BS.vx:BS.vx*0.3; BS.vz=(o.z===nz)?BS.vz:BS.vz*0.3;
     if(!BS.landing&&j.mag>0.1) aheadWarn(BS,BS.vx,BS.vz,BR,BHB,9);
     if(BS.y>BS.maxY) BS.maxY=BS.y; BAL.x=BS.x; BAL.z=BS.z; BAL.alt=BS.y; BAL.vx=BS.vx; BAL.vz=BS.vz; ACT.vx=BS.vx; ACT.vz=BS.vz;
-    ACT.seat(P,M3,D3,BS.x,BS.y+0.32+Math.sin(BS.t*1.7)*0.04,BS.z,0,[[0.28,0,0],[-0.28,0,0],[0,0.1,-0.34]]); ACT.camY(BS.y,P); P.dir=BS.vx>0.3?-1:(BS.vx<-0.3?1:P.dir);
+    ACT.seat(P,M3,D3,BS.x,BS.y+(window.BOATMODEL?.16:0.32+Math.sin(BS.t*1.7)*0.04),BS.z,0,window.BOATMODEL?[[.27,0,.06],[-.27,0,.06],[0,.30,-.30]]:[[0.28,0,0],[-0.28,0,0],[0,0.1,-0.34]]); ACT.camY(BS.y,P); P.dir=BS.vx>0.3?-1:(BS.vx<-0.3?1:P.dir);
     // 명소 안내(가까운 이름 있는 건물 위를 지날 때)
     if(!BS.landing&&BS.t-(BS._nt||0)>1.2){ BS._nt=BS.t; var nb=AC.nearBld(BS.x,BS.z); if(nb&&nb.d<45&&!BS.seen[nb.b.id]){ BS.seen[nb.b.id]=1; BS.n++; ACT.toast('📍 '+nb.b.name+' 위를 지나가요'); ACT.sfx('ding'); } }
     ACT.loop('wind',0.15+Math.hypot(BS.vx,BS.vz)/14,Math.hypot(BS.vx,BS.vz)/7); if(((BS.t*0.35)%1)<dt*0.35&&!BS.landing) ACT.sfx('whoosh');
@@ -141,7 +141,7 @@ function landPara(P){ var S=PG.S, tg=PG.tgt, d=Math.hypot(S.x-tg.x,S.z-tg.z), we
 
 /* ═══════════════ 🪁 행글라이더 링 레이스 — 고리를 통과하며 급강하·플레어로 속도 조절 ═══════════════ */
 var HG={S:{x:0,y:0,z:0,h:0,speed:14,pitch:0,roll:0,t:0,run:0,stuck:0,_bt:0},site:null,rings:[],ringM:[],root:null,model:null,ad:{dir:0},idx:0,passed:0,lap:0,ended:false};
-function mkHangModel(root){ var g=new T.Group(); var geo=new T.BufferGeometry(); var v=new Float32Array([0,0.5,2.2, -3.4,0.1,-1.3, 0,0.4,-0.9,  0,0.5,2.2, 0,0.4,-0.9, 3.4,0.1,-1.3]); geo.setAttribute('position',new T.BufferAttribute(v,3)); geo.computeVertexNormals();
+function mkHangModel(root){ if(window.BOATMODEL) return BOATMODEL.hang(root); var g=new T.Group(); var geo=new T.BufferGeometry(); var v=new Float32Array([0,0.5,2.2, -3.4,0.1,-1.3, 0,0.4,-0.9,  0,0.5,2.2, 0,0.4,-0.9, 3.4,0.1,-1.3]); geo.setAttribute('position',new T.BufferAttribute(v,3)); geo.computeVertexNormals();
   var wing=new T.Mesh(geo,new T.MeshStandardMaterial({color:0xff7a2a,side:T.DoubleSide,roughness:0.8})); g.add(wing); var stripe=new T.Mesh(geo,new T.MeshStandardMaterial({color:0xfff3e0,side:T.DoubleSide,roughness:0.8})); stripe.scale.set(0.35,1.01,0.6); stripe.position.set(0,0.03,0.2); g.add(stripe); g.userData.wing=wing;
   cy(g,0xcfd4dc,0,0.2,0.2,0.03,0.03,2.6,5).rotation.x=PI/2; var a1=cy(g,0xcfd4dc,0,-0.5,0.4,0.025,0.025,1.5,5); a1.rotation.x=0.4; bx(g,0x3a3a46,0,-1.0,0.2,0.7,0.08,0.5); g.scale.setScalar(0.6); root.add(g); return g; }
 function hgSite(){ var c=[]; for(var x=HUBX-420;x<=HUBX+420;x+=14) for(var z=HUBZ-300;z<=HUBZ+420;z+=14){ if(!AC.inTown(x,z,60)) continue; c.push([GHf(x,z),x,z]); } c.sort(function(a,b){ return b[0]-a[0]; });
@@ -170,7 +170,7 @@ ACT.define({id:'hangglide',emoji:'🪁',name:'행글라이더 링 레이스',kin
       nx=S.x+Math.sin(S.h)*S.speed*dt; nz=S.z+Math.cos(S.h)*S.speed*dt; ny=S.y-sink*dt; var b=inBounds(nx,nz,8); nx=b.x; nz=b.z; }
     var o=AC.slide(S,nx,ny,nz,1.6,0.6); if(o.hit&&!o.floor){ bumpReact(S,o); deflect(S,o,dt); }
     if(S.run>=3.2&&stuckWatch(S,dt,Math.sin(S.h)*S.speed,Math.cos(S.h)*S.speed,o.x-S.x,o.z-S.z,1.6,0.6,o.floor,function(){ S.h=wrap(S.h+1.0); })){ o.x=S.x; o.y=S.y; o.z=S.z; } S.x=o.x; S.y=o.y; S.z=o.z; var dxm=Math.sin(S.h)*S.speed, dzm=Math.cos(S.h)*S.speed; ACT.vx=dxm; ACT.vz=dzm;
-    var m=HG.model; m.position.set(S.x,S.y+0.6,S.z); m.rotation.set(-S.pitch*0.35,S.h,-S.roll*0.6,'YXZ'); ACT.seat(P,M3,D3,S.x,S.y-0.3,S.z,S.h,[[0.2,0,0.1],[-0.2,0,0.1],[0,0,-0.5]]); ACT.camY(S.y,P); P.dir=dxm>0.3?-1:(dxm<-0.3?1:P.dir);
+    var m=HG.model; m.position.set(S.x,S.y+0.6,S.z); m.rotation.set(-S.pitch*0.35,S.h,-S.roll*0.6,'YXZ'); var hs=m.userData.seats; if(hs) m.position.y=S.y+1.2; ACT.seat(P,M3,D3,S.x,hs?S.y+1.2:S.y-0.3,S.z,S.h||1e-4,hs||[[0.2,0,0.1],[-0.2,0,0.1],[0,0,-0.5]]); ACT.camY(S.y,P); P.dir=dxm>0.3?-1:(dxm<-0.3?1:P.dir);
     ACT.loop('wind',0.25+S.speed/22,S.speed/20);
     // 고리 판정
     var r=HG.rings[HG.idx]; if(r){ var d=Math.hypot(S.x-r.x,S.y-r.y,S.z-r.z); if(d<6.6){ HG.passed++; var rm=HG.ringM[HG.idx]; rm.userData.tr.material.color.setHex(0x7affc0); rm.userData.pass=true; ACT.sfx('gate'); ACT.burst(r.x,r.y,r.z,16,[0.6,1,0.8],4); HG.idx++; var nx2=HG.ringM[HG.idx]; if(nx2) nx2.userData.tr.material.color.setHex(0x7affc0); ACT.toast('⭕ '+HG.passed+'/10'); }
@@ -187,7 +187,17 @@ function endHang(){ if(HG.ended) return; HG.ended=true; var S=HG.S, n=HG.passed,
 
 /* ═══════════════ 🚁 헬리콥터 관광 — 고도 조절하며 상공 랜드마크 6곳 촬영 ═══════════════ */
 var HC={S:{x:0,y:0,z:0,h:0,vx:0,vz:0,vy:0,t:0,tilt:0,stuck:0,_bt:0,speed:0},site:null,pad:null,root:null,model:null,rotor:null,ad:{dir:0},tour:[],got:0,landing:false,ended:false,hold:0};
-function mkHeliModel(root){ var g=new T.Group(); var body=sp(g,0xe84a3a,0,0.9,0,1.0,1.15,0.8,1.5); body.scale.set(1.0,0.85,1.6); sp(g,0xcfe8ff,0,1.05,0.55,0.55).scale.set(1.0,0.75,0.9); bx(g,0xe84a3a,0,1.1,-1.8,0.28,0.32,2.2); bx(g,0xe84a3a,0,1.55,-2.8,0.1,0.6,0.5); bx(g,0xfff3d0,0,0.9,0,1.62,0.1,1.2);
+/* 관광 헬기: 앞은 둥근 유리창, 뒤는 엔진실과 꼬리붐. 사람이 안에 앉는 크기(길이 약 4.6, 회전날개 지름 5.6) */
+function mkHeli2(root){ var K=RIDEMODEL.kit, g=new T.Group(), R=0xc8322a, W=0xf0f1ee, D=0x24272c, S=0xa8adb2, o=[];
+  function sph(p0,pl,t0,tl,sx,sy,sz,y,z){ var q=new T.SphereGeometry(1,28,14,p0,pl,t0,tl); q.scale(sx,sy,sz); q.translate(0,y,z||0); return q; }
+  o.push([sph(0,PI*2,PI/2,PI/2,.64,.62,1.22,.92),R],[sph(PI,PI,0,PI/2,.64,.76,1.22,.92),R],[sph(0,PI*2,PI*.47,PI*.05,.648,.62,1.232,.92),W],[sph(0,PI*2,0,PI,.30,.20,.72,1.70,-.18),R],[K.bx(1.06,.03,1.75,0,.44,.02),D],[K.bx(.92,.24,.18,0,.80,.86,.2),D],[K.bx(.07,.06,1.0,0,1.665,.42,.32),R]);
+  o.push([K.rod([0,1.12,-.95],[0,1.38,-3.05],.20,.075,14),R],[K.bx(.05,.72,.36,0,1.62,-3.10,.35),R],[K.bx(.95,.035,.24,0,1.36,-2.55),W],[K.bx(.04,.30,.22,0,1.18,-3.02,-.4),R],[K.rod([0,1.85,-.12],[0,2.06,-.12],.045),S],[K.rod([.16,1.70,-.70],[.20,1.76,-1.02],.06,.07,10),S]);
+  [-1,1].forEach(function(s){ o.push([K.rod([s*.62,.07,-1.05],[s*.62,.07,1.05],.032),D],[K.rod([s*.62,.07,1.05],[s*.62,.17,1.24],.032),D],[K.rod([s*.62,.07,.55],[s*.36,.46,.50],.026),S],[K.rod([s*.62,.07,-.55],[s*.36,.46,-.50],.026),S],[K.bx(.38,.09,.36,s*.27,.53,.30),D],[K.bx(.36,.46,.07,s*.27,.80,.10,-.12),D],[K.bx(.012,.55,.03,s*.632,1.0,.02),D],[K.bx(.02,.03,.12,s*.645,.93,-.10),S]); });
+  o.push([K.bx(.80,.09,.32,0,.53,-.42),D],[K.bx(.80,.44,.07,0,.78,-.60,-.12),D]); var m=new T.Mesh(K.merge(o),K.mat()); m.material=m.material.clone(); m.material=G3.curveMat(m.material); m.material.side=T.DoubleSide; g.add(m);
+  var gl=new T.Mesh(sph(0,PI,0,PI/2,.638,.758,1.216,.92),G3.curveMat(new T.MeshStandardMaterial({color:0xa8c8d6,transparent:true,opacity:.22,roughness:.06,metalness:.1,depthWrite:false,side:T.DoubleSide}))); gl.renderOrder=3; g.add(gl);
+  var rot=new T.Group(); rot.position.set(0,2.07,-.12); var rl=[[K.rod([0,-.03,0],[0,.05,0],.09),S]]; for(var i=0;i<4;i++){ var a=i*PI/2, b=K.bx(.15,.018,2.62,0,.02,1.46,0,0,.06); b.rotateY(a); rl.push([b,D]); var e=K.bx(.15,.019,.18,0,.02,2.66,0,0,.06); e.rotateY(a); rl.push([e,0xe8b020]); } rot.add(new T.Mesh(K.merge(rl),K.mat())); g.add(rot); g.userData.rot=rot;
+  var tr=new T.Group(); tr.position.set(.09,1.62,-3.10); tr.add(new T.Mesh(K.merge([[K.bx(.02,.92,.08,0,0,0),D],[K.bx(.02,.08,.92,0,0,0),D],[K.rod([-.05,0,0],[.02,0,0],.03),S]]),K.mat())); g.add(tr); g.userData.tr=tr; g.userData.seats=1; root.add(g); return g; }
+function mkHeliModel(root){ if(window.RIDEMODEL&&RIDEMODEL.kit) return mkHeli2(root); var g=new T.Group(); var body=sp(g,0xe84a3a,0,0.9,0,1.0,1.15,0.8,1.5); body.scale.set(1.0,0.85,1.6); sp(g,0xcfe8ff,0,1.05,0.55,0.55).scale.set(1.0,0.75,0.9); bx(g,0xe84a3a,0,1.1,-1.8,0.28,0.32,2.2); bx(g,0xe84a3a,0,1.55,-2.8,0.1,0.6,0.5); bx(g,0xfff3d0,0,0.9,0,1.62,0.1,1.2);
   var rot=new T.Group(); rot.position.set(0,1.95,0); bx(rot,0x3a3a46,0,0,0,5.6,0.05,0.18); bx(rot,0x3a3a46,0,0,0,0.18,0.05,5.6); cy(rot,0x555,0,-0.1,0,0.06,0.06,0.3,6); g.add(rot); g.userData.rot=rot; [-0.62,0.62].forEach(function(x){ bx(g,0x555a66,x,0.15,0,0.07,0.07,2.0); bx(g,0x555a66,x,0.45,0.4,0.05,0.5,0.05); bx(g,0x555a66,x,0.45,-0.4,0.05,0.5,0.05); });
   var tr=new T.Group(); tr.position.set(0.12,1.6,-2.8); bx(tr,0x3a3a46,0,0,0,0.04,0.7,0.1); g.add(tr); g.userData.tr=tr; g.scale.setScalar(0.62); root.add(g); return g; }
 function hcTour(){ var L=(window.BLD_REG||[]).filter(function(b){ return b.name&&b.x!=null&&Math.hypot(b.x-HC.pad.x,b.z-HC.pad.z)<650&&Math.hypot(b.x-HC.pad.x,b.z-HC.pad.z)>45; });
@@ -210,7 +220,7 @@ ACT.define({id:'heli',emoji:'🚁',name:'헬리콥터 하늘 관광',kind:'air',
     if(o.hit&&!o.floor){ bumpReact(S,o); S.stuck+=dt; } else S.stuck=Math.max(0,S.stuck-dt); var mv=Math.hypot(o.x-S.x,o.z-S.z)/Math.max(dt,1e-4); if(HC.landing&&mv<0.4) S.stuck+=dt; S.x=o.x; S.y=o.y; S.z=o.z; if(o.x!==nx) S.vx*=0.3; if(o.z!==nz) S.vz*=0.3; if(o.floor&&S.vy<0) S.vy=0;
     var sp2=Math.hypot(S.vx,S.vz); if(sp2>1.5) S.h+=wrap(Math.atan2(S.vx,S.vz)-S.h)*Math.min(1,dt*2.2); S.tilt+=(clamp(sp2/SPD,0,1)*0.25-S.tilt)*Math.min(1,dt*3); ACT.vx=S.vx; ACT.vz=S.vz;
     var m=HC.model; m.position.set(S.x,S.y,S.z); m.rotation.set(S.tilt,S.h,0,'YXZ'); HC.rotor.rotation.y+=dt*30; m.userData.tr.rotation.x+=dt*40;
-    ACT.seat(P,M3,D3,S.x,S.y+0.62,S.z,S.h,[[0.3,0,0.35],[-0.3,0,0.35],[0,0,-0.35]]); ACT.camY(S.y,P); P.dir=S.vx>0.3?-1:(S.vx<-0.3?1:P.dir);
+    ACT.seat(P,M3,D3,S.x,S.y+(HC.model.userData.seats?.355:.62),S.z,S.h,HC.model.userData.seats?[[.27,0,.28,.9],[-.27,0,.28,.9],[0,.23,-.42,.66]]:[[0.3,0,0.35],[-0.3,0,0.35],[0,0,-0.35]]); ACT.camY(S.y,P); P.dir=S.vx>0.3?-1:(S.vx<-0.3?1:P.dir);
     ACT.loop('rotor',0.55+sp2/40,0.35+sp2/30); ACT.loop('wind',sp2/30,sp2/17);
     // 관광 촬영
     if(!HC.landing){ var tg=null; for(var i=0;i<HC.tour.length;i++){ if(!HC.tour[i].done){ var t=HC.tour[i]; if(!tg||Math.hypot(S.x-t.x,S.z-t.z)<Math.hypot(S.x-tg.x,S.z-tg.z)) tg=t; } }

@@ -114,6 +114,7 @@ function mkBus(line){
   var G=G3, M=function(c,o){ return G.mat(c,o); }, root=new T.Group(), body=new T.Group(); root.add(body);
   function box(w,h,d,c,x,y,z,o){ var m=new T.Mesh(new T.BoxGeometry(w,h,d),M(c,o)); m.position.set(x,y,z); body.add(m); return m; }
   var C=line.col, K=0x2a2a2e;
+  var RM=window.CARMODEL&&CARMODEL.bus; if(RM) body.add(CARMODEL.bus({w:1.9,l:5.2,h:2.12,belt:1.10,zf:1.6,zr:-1.5,r:.40,col:C})); else {
   box(1.9,0.85,5.2,C,0,0.78,0); box(1.92,0.12,5.22,0xf4f4f0,0,0.45,0);                    // 하부 + 흰 띠
   box(1.84,0.78,5.0,0xb9dcec,0,1.58,-0.05,{transparent:true,opacity:0.5});                 // 창 층
   for(var i=-2;i<=2;i++) box(1.88,0.78,0.07,C,0,1.58,i*0.95-0.05);                          // 기둥
@@ -121,13 +122,14 @@ function mkBus(line){
   box(1.5,0.05,0.5,C,0,2.14,1.9);
   box(1.7,0.3,0.08,0x2a2a2e,0,1.1,2.62);                                                   // 앞 범퍼 띠
   [-0.65,0.65].forEach(function(x){ var h=box(0.3,0.16,0.06,0xfff0b0,x,0.62,2.62); h.material=G.mat(0xfff0b0,{}); });
-  [-0.65,0.65].forEach(function(x){ box(0.3,0.14,0.06,0xd8453a,x,0.62,-2.62); });
-  var wheels=[]; [[-0.98,1.6],[0.98,1.6],[-0.98,-1.5],[0.98,-1.5]].forEach(function(p){ var w=new T.Mesh(new T.CylinderGeometry(0.4,0.4,0.28,14),M(K)); w.rotation.z=PI/2; var pv=new T.Group(); pv.position.set(p[0],0.4,p[1]); pv.add(w); root.add(pv); wheels.push(pv); });
+  [-0.65,0.65].forEach(function(x){ box(0.3,0.14,0.06,0xd8453a,x,0.62,-2.62); }); }
+  var wheels=[]; [[-0.98,1.6],[0.98,1.6],[-0.98,-1.5],[0.98,-1.5]].forEach(function(p){ var w=RM?CARMODEL.busWheel(.40,.24):new T.Mesh(new T.CylinderGeometry(0.4,0.4,0.28,14),M(K)); if(!RM) w.rotation.z=PI/2; var pv=new T.Group(); pv.position.set(RM?p[0]*.83:p[0],0.4,p[1]); pv.add(w); root.add(pv); wheels.push(pv); });
   // 행선지 표지(앞·옆)
   var tex=labelTex(line.name,'#'+('000000'+C.toString(16)).slice(-6),'#ffffff',256,64);
-  var fs=new T.Mesh(new T.PlaneGeometry(1.5,0.36),planeMat(tex)); fs.position.set(0,1.98,2.64); body.add(fs);
-  [-1,1].forEach(function(s){ var sp=new T.Mesh(new T.PlaneGeometry(2.2,0.5),planeMat(tex)); sp.position.set(s*0.96,0.8,0); sp.rotation.y=s*PI/2; body.add(sp); });
+  var fs=new T.Mesh(new T.PlaneGeometry(RM?1.0:1.5,RM?.20:.36),planeMat(tex)); fs.position.set(0,RM?1.86:1.98,RM?2.612:2.64); body.add(fs);
+  [-1,1].forEach(function(s){ var sp=new T.Mesh(new T.PlaneGeometry(RM?1.5:2.2,RM?.34:.5),planeMat(tex)); sp.position.set(s*(RM?.962:.96),RM?.74:.8,0); sp.rotation.y=s*PI/2; body.add(sp); });
   // 좌석 느낌(안쪽 벤치)
+  if(RM) return {root:root,body:body,wheels:wheels};
   box(0.34,0.3,3.6,0x4a4a56,-0.62,0.72,-0.2); box(0.34,0.3,3.6,0x4a4a56,0.62,0.72,-0.2);
   var sh=new T.Mesh(new T.CircleGeometry(2.4,16),new T.MeshBasicMaterial({color:0,transparent:true,opacity:0.22,depthWrite:false})); sh.rotation.x=-PI/2; sh.position.y=0.03; sh.scale.set(0.55,1,1); root.add(sh);
   return {root:root,body:body,wheels:wheels};
@@ -197,9 +199,9 @@ function place(b,dt,P){ var o={x:0,z:0,h:0}; atLine(b.line,b.s,o); b.x=o.x; b.z=
 var CUR=null; BUS.cur=function(){ return CUR; }; BUS.mk=mkBus; BUS.at=atLine;
 function seats(b,P,M3,D3){ var s=Math.sin(b.h), c=Math.cos(b.h), by=gy(b.x,b.z);
   function w(lx,lz){ return [b.x+lx*c+lz*s, b.z-lx*s+lz*c]; }
-  var a=w(0.62,-0.4); P.seat={x:a[0],y:by+0.62,z:a[1]}; P.px=a[0]; P.pz=a[1];
-  a=w(-0.62,-0.4); M3.seat={x:a[0],y:by+0.62,z:a[1]}; M3.px=a[0]; M3.pz=a[1];
-  a=w(0.62,-1.3); D3.seat={x:a[0],y:by+0.5,z:a[1]}; D3.px=a[0]; D3.pz=a[1]; }
+  var a=w(0.62,-0.4); P.seat={x:a[0],y:by+0.62,z:a[1],h:b.h}; P.px=a[0]; P.pz=a[1];
+  a=w(-0.62,-0.4); M3.seat={x:a[0],y:by+0.62,z:a[1],h:b.h}; M3.px=a[0]; M3.pz=a[1];
+  a=w(0.62,-1.3); D3.seat={x:a[0],y:by+0.5,z:a[1],h:b.h}; D3.px=a[0]; D3.pz=a[1]; }
 BUS.nearStop=function(x,z){ for(var i=0;i<BUS.stops.length;i++){ var st=BUS.stops[i]; if(Math.hypot(x-st.x,z-st.z)>3.2) continue;
     // 이 정류장에 정차 중인 버스(노선 무관)
     for(var j=0;j<BUS.buses.length;j++){ var b=BUS.buses[j]; if(b.state==='dwell'&&!b.rider&&!b.off&&Math.hypot(b.x-st.bx,b.z-st.bz)<2.5&&Math.hypot(b.x-x,b.z-z)<14) return {x:st.x,z:st.z,label:'🚌 '+b.line.name+' 타기 · '+st.name,bus:b}; } }

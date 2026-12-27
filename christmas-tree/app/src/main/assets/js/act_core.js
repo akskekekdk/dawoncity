@@ -47,7 +47,7 @@ ACT.canStart=function(){ try{ return !ACT.riding&&T2.hub()&&!T2.anyModal()&&!(wi
 /* ───────── 좌석 / 하차 ───────── */
 var SEATS=[[0.28,0,0],[-0.28,0,0],[0,0.1,-0.4]];
 ACT.seat=function(P,M3,D3,x,y,z,yaw,offs){ var S=offs||SEATS, s=Math.sin(yaw||0), c=Math.cos(yaw||0), W=[P,M3,D3];
-  for(var i=0;i<3;i++){ var o=S[i], wx=x+o[0]*c+o[2]*s, wz=z-o[0]*s+o[2]*c; W[i].seat={x:wx,y:y+o[1],z:wz}; W[i].px=wx; W[i].pz=wz; W[i].moving=false; } P.vx=ACT.vx; P.vz=ACT.vz; };
+  for(var i=0;i<3;i++){ var o=S[i], wx=x+o[0]*c+o[2]*s, wz=z-o[0]*s+o[2]*c; W[i].seat={x:wx,y:y+o[1],z:wz}; if(yaw&&!S.stand) { W[i].seat.h=yaw; if(o[3]) W[i].seat.s=o[3]; } W[i].px=wx; W[i].pz=wz; W[i].moving=false; } P.vx=ACT.vx; P.vz=ACT.vz; };
 ACT.dismount=function(x,z){ var st=G3.state(), P=st.P, M3=st.M3, D3=st.D3, a=AC.landSpot(x,z,0.8,70); P.seat=M3.seat=D3.seat=null; window.CAM_Y=0; P.px=a[0]; P.pz=a[1]; P.vx=P.vz=0;
   var b=AC.landSpot(a[0]-0.9,a[1]-0.2,0.5,10); M3.px=b[0]; M3.pz=b[1]; var c=AC.landSpot(a[0]+0.8,a[1]-0.6,0.4,10); D3.px=c[0]; D3.pz=c[1]; P.moving=M3.moving=D3.moving=false; P.swim=false; try{ if(window.SWIM) SWIM.on=false; }catch(e){} return a; };
 ACT.camY=function(y,P){ window.CAM_Y=Math.max(0,y-(window.GH?GH(P.px,P.pz):0)); };

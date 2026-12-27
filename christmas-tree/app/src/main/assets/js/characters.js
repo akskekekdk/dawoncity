@@ -234,12 +234,15 @@ G3.register('characters', {
       // 자동차 좌석: s.seat={x,y,z}(월드). 얼굴은 카메라 쪽 유지, 팔다리는 가만히.
       if(s.seat){
         g.position.set(s.seat.x, s.seat.y, s.seat.z);
+        if(s.seat.h!=null&&window.RIDEMODEL){ this._yaw[k]=s.seat.h+Math.PI; g.rotation.y=this._yaw[k]; s.seat.man=k==='M3'; RIDEMODEL.pose(c,s.seat,isDogKey(k),dt); continue; }   // 탈것: 진행 방향을 보고 앉아 핸들·페달에 손발을 댄다
+        if(c._pose) RIDEMODEL.unpose(c,isDogKey(k));
         this._yaw[k]+=(0-this._yaw[k])*Math.min(1,dt*8); g.rotation.y=this._yaw[k];
         if(isDogKey(k)){ c.legL.rotation.x=c.legR.rotation.x=c.legBL.rotation.x=c.legBR.rotation.x=0; }
         else { c.legL.rotation.x=c.legR.rotation.x=0; c.armL.rotation.x=c.armR.rotation.x=0; }
         continue;
       }
 
+      if(c._pose) RIDEMODEL.unpose(c,isDogKey(k));
       // 절대 월드 배치(발=y0). 걷기 바운스 + 아이들 호흡.
       g.position.x=s.px+(s.xoff||0);
       g.position.z=s.pz+(s.zoff||0);
@@ -261,7 +264,7 @@ G3.register('characters', {
       g.rotation.y=this._yaw[k]; g.rotation.x=s.tumble||0;   // 차에 치여 날아갈 때 공중제비
       if(g.rotation.order!=='XYZ') g.rotation.order='XYZ';
       // 🏊 수영: 엎드려서 접영(두 팔을 동시에 크게 돌리고 돌고래 발차기). 개는 개헤엄.
-      if(s.swim && !s.carried){ s.swimPrev=true; var tt=performance.now()*0.001*(s.moving?1.0:0.45), ph=tt*(isDog?7:3.6), mv=s.moving?1:0.35;
+      if(s.swim && !s.carried && !s.seat){ s.swimPrev=true; var tt=performance.now()*0.001*(s.moving?1.0:0.45), ph=tt*(isDog?7:3.6), mv=s.moving?1:0.35;
         g.rotation.order='YXZ'; var yawS=this._yaw[k], sY=Math.sin(yawS), cY=Math.cos(yawS);
         if(isDog){ g.rotation.x=-0.12+Math.sin(ph*0.5)*0.04; g.position.y=(window.SWIM?SWIM.surfaceY(s.px,s.pz):0.14)-0.24+Math.sin(ph)*0.015; c.legL.rotation.x=Math.sin(ph)*0.7; c.legR.rotation.x=-Math.sin(ph)*0.7; c.legBL.rotation.x=-Math.sin(ph)*0.7; c.legBR.rotation.x=Math.sin(ph)*0.7; continue; }
         var und=Math.sin(ph-0.9);                                   // 몸 물결(가슴→엉덩이)
