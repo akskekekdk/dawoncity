@@ -15,7 +15,7 @@ function gh(x,z){ return window.GH?GH(x,z):0; }
 function sat(a,b){ var dx=b.x-a.x, dz=b.z-a.z, best=1e9, nx=0, nz=0, ax=[[a.s,a.c],[a.c,-a.s],[b.s,b.c],[b.c,-b.s]]; for(var i=0;i<4;i++){ var X=ax[i][0], Z=ax[i][1], d=dx*X+dz*Z, ra=a.l*Math.abs(a.s*X+a.c*Z)+a.w*Math.abs(a.c*X-a.s*Z), rb=b.l*Math.abs(b.s*X+b.c*Z)+b.w*Math.abs(b.c*X-b.s*Z), o=ra+rb-Math.abs(d); if(o<=0) return null; if(o<best-1e-4){ best=o; var g=d<0?-1:1; nx=X*g; nz=Z*g; } } return [best,nx,nz]; }
 CS.sat=sat;
 function box(x,z,h,w,l){ return {x:x,z:z,s:Math.sin(h),c:Math.cos(h),w:w,l:l}; }
-function meNow(){ var C=window.CAR; if(C&&C.driving){ var two=C.kind&&C.kind!=='car'; return {o:C,w:two?.32:.56,l:two?.85:1.12,r:C.RAD||.5,own:1}; } var R=window.TRAFFIC&&TRAFFIC.ride&&TRAFFIC.ride(); if(R) return {o:R,w:.3,l:R.type==='bike'?.8:.56,r:.36}; return null; }
+function meNow(){ var C=window.CAR; if(C&&C.driving){ var two=C.kind&&C.kind!=='car'; return {o:C,w:C.CW||(two?.32:.56),l:C.CL||(two?.85:1.12),r:C.RAD||.5,own:1}; } var R=window.TRAFFIC&&TRAFFIC.ride&&TRAFFIC.ride(); if(R) return {o:R,w:.3,l:R.type==='bike'?.8:.56,r:.36}; return null; }
 CS.me=meNow;
 /* 버스 앞쪽에 내 차가 있으면 남은 거리 */
 CS.ahead=function(x,z,h,front,half){ var M=meNow(); if(!M) return Infinity; var dx=M.o.x-x, dz=M.o.z-z; if(dx>16||dx<-16||dz>16||dz<-16) return Infinity; var s=Math.sin(h), c=Math.cos(h), f=dx*s+dz*c, l=Math.abs(dx*c-dz*s), ch=Math.abs(Math.cos(M.o.h-h)), sh=Math.abs(Math.sin(M.o.h-h)); if(f<=0||l>half+M.w*ch+M.l*sh+.15) return Infinity; return Math.max(0,f-front-M.l*ch-M.w*sh); };
@@ -24,7 +24,7 @@ CS.limit=function(x,z,h,front,half){ var g=CS.ahead(x,z,h,front,half); return g=
 function free(x,z,r,px,pz){ var q=COLR.resolve(x,z,r); return COLR.inWater(q[0],q[1])?[px,pz]:q; }
 function list(M){ var L=[], x=M.o.x, z=M.o.z, i, v; function near(a,b){ return Math.abs(a-x)<6&&Math.abs(b-z)<6; }
   var V=window.TRAFFIC&&TRAFFIC.V||[]; for(i=0;i<V.length;i++){ v=V[i]; if(v.taken||v.ridden||v.type==='car'&&v.hiddenCar||!v.mesh.g.visible||!near(v.x,v.z)) continue; L.push({k:v.type,v:v,vs:v.speed||0}); }
-  var B=window.BUS&&BUS.buses||[]; for(i=0;i<B.length;i++){ v=B[i]; if(!v.rider&&v.x!=null&&near(v.x,v.z)) L.push({k:'bus',v:v,vs:v.v||0}); }
+  var B=window.BUS&&BUS.buses||[]; for(i=0;i<B.length;i++){ v=B[i]; if(!v.rider&&!v.off&&v.x!=null&&near(v.x,v.z)) L.push({k:'bus',v:v,vs:v.v||0}); }
   CS.extra.forEach(function(e){ var p=e(); if(p&&near(p.x,p.z)) L.push({k:'shuttle',v:p,vs:p.v||0}); });
   /* 내가 오토바이를 몰 때 세워 둔 내 승용차 */ var C0=window.CAR0; if(C0&&C0!==M.o&&!C0.driving&&near(C0.x,C0.z)) L.push({k:'my',v:C0,vs:0}); DIM.my=[C0?C0.HW:.52,C0?C0.HD:.82,0]; return L; }
 function step(dt){ var M=meNow(); if(!M) return; var o=M.o, L=list(M); if(!L.length) return; var x0=o.x, z0=o.z, auto=window.AVM&&AVM.auto, hit=0;

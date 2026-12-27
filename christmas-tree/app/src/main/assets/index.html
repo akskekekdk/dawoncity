@@ -2135,6 +2135,7 @@ function drawMapInto(R,full,lv){
   }
   const TC={landmark:'#d9825b',campus:'#4f9a66',nightmarket:'#e0a030',surf:'#5ab0d0',mail:'#c06a7a',inn:'#a07858',herbs:'#6ab070',general:'#b09060',flowers:'#e08aa8',farm:'#a8b050',bread:'#d8a060'};
   // (건물 점 표시는 지도가 지저분해져서 제거 — 지역·명소 이름만 겹치지 않게 작게 표시)
+  if(window.NAVR&&NAVR.pts){ const N=NAVR; ctx.strokeStyle='#1f7ae0'; ctx.lineWidth=full?3.5:2.2; ctx.beginPath(); for(let i=N.i||0,f=1;i<N.pts.length;i++){ const c=mp(N.pts[i][0],N.pts[i][1]); if(f){ ctx.moveTo(c[0],c[1]); f=0; } else ctx.lineTo(c[0],c[1]); } ctx.stroke(); const e=mp(N.x,N.z); ctx.fillStyle='#e8344a'; ctx.beginPath(); ctx.arc(e[0],e[1],full?5:3.4,0,6.2832); ctx.fill(); }
   if(window.CAR && !CAR.driving){ const c=mp(CAR.x,CAR.z); ctx.fillStyle='#e8d5ae'; ctx.strokeStyle='#8a6d3b'; ctx.lineWidth=1.2; rr(c[0]-2.5,c[1]-4,5,8,1.5); ctx.fill(); ctx.stroke(); }
   if(window.BOAT && BOAT.x!=null && !BOAT.riding){ const c=mp(BOAT.x,BOAT.z); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(c[0],c[1],2.5,0,6.2832); ctx.fill(); }
   if(lv>=1){
@@ -2357,12 +2358,14 @@ function drawToast(ts){
   const inT=340, outT=420; let p=1; if(age<inT)p=age/inT; else if(age>toast.dur-outT)p=(toast.dur-age)/outT;
   const ease=1-Math.pow(1-Math.max(0,Math.min(1,p)),3);
   ctx.save(); ctx.font='600 '+Math.max(12,Math.round(Math.min(W,H)*0.032))+'px "Space Grotesk",system-ui,sans-serif';
-  const tw=ctx.measureText(toast.text).width, w=tw+30, h=38, pad=Math.max(12,W*0.035);
+  const pad=Math.max(12,W*0.035), mxw=W-pad*2-30;   // 화면보다 긴 알림은 두세 줄로 나눈다
+  let ls=toast.ls; if(!ls||toast.lw!==W||toast.lf!==ctx.font){ ls=[]; let cur=''; String(toast.text).split(' ').forEach(w0=>{ const t=cur?cur+' '+w0:w0; if(cur&&ctx.measureText(t).width>mxw){ ls.push(cur); cur=w0; } else cur=t; }); ls.push(cur); toast.ls=ls; toast.lw=W; toast.lf=ctx.font; }
+  const lh=(parseFloat((ctx.font.match(/([\d.]+)px/)||[0,13])[1])||13)*1.4, tw=Math.min(mxw,Math.max.apply(null,ls.map(q=>ctx.measureText(q).width))), w=tw+30, h=Math.max(38,20+lh*ls.length);
   const y=pad+58+14, xEnd=W-w-pad, slide=(1-ease)*(w+pad+14), x=xEnd+slide;
   ctx.globalAlpha=0.35+0.65*ease;
   ctx.shadowColor='rgba(0,0,0,0.22)'; ctx.shadowBlur=12; ctx.shadowOffsetY=3;
-  ctx.fillStyle='rgba(255,255,255,0.97)'; rr(x,y,w,h,h/2); ctx.fill(); ctx.shadowColor='transparent';
-  ctx.fillStyle='#394760'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(toast.text, x+w/2, y+h/2);
+  ctx.fillStyle='rgba(255,255,255,0.97)'; rr(x,y,w,h,Math.min(h/2,19)); ctx.fill(); ctx.shadowColor='transparent';
+  ctx.fillStyle='#394760'; ctx.textAlign='center'; ctx.textBaseline='middle'; ls.forEach((q,i)=>ctx.fillText(q, x+w/2, y+h/2+(i-(ls.length-1)/2)*lh, mxw));
   ctx.restore();
 }
 // 리액션 버튼
@@ -2765,6 +2768,14 @@ var SCRIPTS=[
   ["js/drivereal.js",3],
   ["js/carsolid.js",3],
   ["js/bgm_world.js",3],
+  ["js/jobs.js",5],
+  ["js/carcare.js",5],
+  ["js/license.js",4],
+  ["js/busdrive.js",2],
+  ["js/drone.js",3],
+  ["js/capsule.js",3],
+  ["js/textsize.js",1],
+  ["js/realtown.js",4],
   ["js/groundfix.js",4],
   ["js/solidmap.js",6],
   ["js/solidfill.js",4],

@@ -29,19 +29,25 @@
   // 구름 그림자(skyfx.js 가 텍스처·세기를 채움): x=시간, y=세기(0이면 건너뜀). 실내(곡률≈0)에서는 꺼짐.
   var uCS={value:new THREE.Vector4(0,0,0,0)}, tCS={value:null};
   var uOut={value:1};   // 1=야외(마을), 0=실내 — 실내 벽그림은 이미 좌우 보정이 되어 있어 뒷면 뒤집기를 하지 않는다
+  // 날씨 덮임·창문 불빛(realtown.js 가 채움): x=쌓인 눈, y=젖음, z=불 켜진 창 비율, w=마른 잔디(겨울·늦가을). 재질마다 uSn(눈·비를 맞나)·uLt(창문: 1=색으로, 2=아파트 그림)로 켠다
+  var uWx={value:new THREE.Vector4(0,0,0,0)}, WGL=['7f9fb0','9dbccb','5f8294','7596a8','7a9ccf','9fc0d8'].map(function(h){ var c=new THREE.Color('#'+h); return 'step(distance(c,vec3('+c.r.toFixed(4)+','+c.g.toFixed(4)+','+c.b.toFixed(4)+')),.012)'; });
+  var WXF=['#include <normal_fragment_maps>','#ifdef STANDARD','if(uOut>.5&&(uSn>0.||uLt>0.)){','  float wy=inverseTransformDirection(normal,viewMatrix).y;','  if(uSn>0.&&vCsW.w>-1.5&&(uWx.x>0.||uWx.y>0.||uWx.w>0.)){ vec2 q=vCsW.xy;','    float gn=smoothstep(.02,.12,diffuseColor.g-max(diffuseColor.r,diffuseColor.b)); float up=smoothstep(mix(.42,.10,gn),mix(.8,.62,gn),wy); up*=1.-step(.2,diffuseColor.b-diffuseColor.r)*step(vCsW.w,1.2); float dry=uWx.w*gn*step(.9,wy)*step(vCsW.w,1.2); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.945,.54)*dot(diffuseColor.rgb,vec3(.32,.56,.12)),dry); float w=uWx.y*up*min(1.,uSn*2.); diffuseColor.rgb*=1.-w*mix(.36,.16,gn); roughnessFactor=mix(roughnessFactor,.34,w*(1.-gn*.7));','    float n=.5+.25*sin(q.x*.9+1.7*sin(q.y*.53))+.25*sin(q.y*1.1+1.9*sin(q.x*.47)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.86,.94)+vec3(.06)*n,clamp(uWx.x*uSn*1.7-n*.7,0.,.96)*up); }','  if(uLt>0.&&uWx.z>0.&&abs(wy)<.4) uLit=wxLit(diffuseColor.rgb);','}','#endif'].join('\n');
   function curveMat(m){
+    var sn={value:0}, lt={value:0}; m._sn=sn; m._lt=lt;
     m.onBeforeCompile=function(sh){
+      sh.uniforms.uWx=uWx; sh.uniforms.uSn=sn; sh.uniforms.uLt=lt;
       sh.uniforms.uCurve=uCurveU; sh.uniforms.uOut=uOut; sh.uniforms.uCS=uCS; sh.uniforms.tCS=tCS;
-      sh.vertexShader='uniform float uCurve;\nuniform float uOut;\nvarying vec3 vCsW;\nvarying float vFlp;\n'+sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n  vFlp=0.0;\n#ifdef USE_UV\n  if(uvTransform[0][0]>0.0) vFlp=uOut;\n#endif').replace('#include <project_vertex>',
+      sh.vertexShader='uniform float uCurve;\nuniform float uOut;\nvarying vec4 vCsW;\nvarying float vFlp;\n'+sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n  vFlp=0.0;\n#ifdef USE_UV\n  if(uvTransform[0][0]>0.0) vFlp=uOut;\n#endif').replace('#include <project_vertex>',
         [ 'vec4 mvPosition = vec4( transformed, 1.0 );',
           '#ifdef USE_INSTANCING','  mvPosition = instanceMatrix * mvPosition;','#endif',
-          'vec4 csw = modelMatrix * mvPosition; vCsW = vec3(csw.xz, step(0.001,uCurve));',
+          'vec4 csw = modelMatrix * mvPosition; vCsW = vec4(csw.xz, step(0.001,uCurve), csw.y);',
           'mvPosition = modelViewMatrix * mvPosition;',
           'mvPosition.y -= uCurve * mvPosition.z * mvPosition.z;',
           'gl_Position = projectionMatrix * mvPosition;' ].join('\n'));
       // 양면 간판: 뒤에서 봐도 글자가 거꾸로 보이지 않게 뒷면에서는 그림을 좌우로 뒤집는다
-      sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',['#if defined(USE_UV) && defined(DOUBLE_SIDED)','  vec2 uvS = (gl_FrontFacing || vFlp < 0.5) ? vUv : vec2( 1.0 - vUv.x, vUv.y );','#elif defined(USE_UV)','  vec2 uvS = vUv;','#endif',THREE.ShaderChunk.map_fragment.replace('vUv','uvS')].join('\n')).replace('#include <emissivemap_fragment>',THREE.ShaderChunk.emissivemap_fragment.replace('vUv','uvS'));
-      sh.fragmentShader='uniform vec4 uCS;\nuniform sampler2D tCS;\nvarying vec3 vCsW;\nvarying float vFlp;\n'+sh.fragmentShader.replace('#include <dithering_fragment>',
+      sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',['#if defined(USE_UV) && defined(DOUBLE_SIDED)','  vec2 uvS = (gl_FrontFacing || vFlp < 0.5) ? vUv : vec2( 1.0 - vUv.x, vUv.y );','#elif defined(USE_UV)','  vec2 uvS = vUv;','#endif',THREE.ShaderChunk.map_fragment.replace('vUv','uvS')].join('\n')).replace('#include <emissivemap_fragment>',THREE.ShaderChunk.emissivemap_fragment.replace('vUv','uvS')+'\n#ifdef STANDARD\n totalEmissiveRadiance+=uLit;\n#endif').replace('#include <clipping_planes_pars_fragment>','#include <clipping_planes_pars_fragment>\n'+['#ifdef STANDARD','vec3 wxLit(vec3 c){ float k; vec3 id;','  if(uLt>1.5){','    #ifdef USE_UV','    k=step(.05,c.b-c.r); id=vec3(floor(vUv.x*2.),floor(vUv.y*4.),floor(vCsW.x*.02)+floor(vCsW.y*.02)*7.);','    #else','    k=0.; id=vec3(0.);','    #endif','  } else { k=max(max(max('+WGL[0]+','+WGL[1]+'),max('+WGL[2]+','+WGL[3]+')),max('+WGL[4]+','+WGL[5]+')); id=vec3(floor(vCsW.x*.27),floor(vCsW.w*.36),floor(vCsW.y*.27)); }','  if(k<.5) return vec3(0.); float h=wxH(id+3.7); if(h>uWx.z) return vec3(0.); float t=wxH(id+91.3); return (t<.68?vec3(1.,.66,.30):t<.9?vec3(.95,.86,.68):vec3(.55,.72,1.))*(.45+.45*wxH(id+17.9)); }','#endif',''].join('\n')).replace('#include <normal_fragment_maps>',WXF);
+      sh.fragmentShader='uniform vec4 uCS;\nuniform sampler2D tCS;\nvarying vec4 vCsW;\nvarying float vFlp;\nuniform vec4 uWx;\nuniform float uSn,uLt,uOut;\nvec3 uLit=vec3(0.);\nfloat wxH(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }\n'+
+        sh.fragmentShader.replace('#include <dithering_fragment>',
         [ '#include <dithering_fragment>',
           'if(uCS.y>0.001 && vCsW.z>0.5){',
           '  float csn=texture2D(tCS, vCsW.xy*0.026+vec2(uCS.x*0.03,uCS.x*0.011)).r;',
@@ -98,7 +104,7 @@
 
   // ── 모듈 API ──
   var modules=[], built=false;
-  var G3={
+  var G3={ WX:uWx,
     THREE:THREE, scene:scene, camera:camera, renderer:renderer,
     mat:mat, curveMat:curveMat, cloudShadow:{u:uCS,tex:tCS}, lights:{hemi:hemi,sun:sun,ambient:ambient}, toScreen:toScreen, night:night, curve:function(){ return uCurveU.value; }, setCurveOnly:function(v){ uCurveU.value=v; },
     CAM:{ get H(){return CAM_H;}, get BACK(){return CAM_BACK;} },

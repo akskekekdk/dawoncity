@@ -246,18 +246,21 @@
       }
 
       // ═════════════ 모델 함수 ═════════════
-      function trunk(x,z,y0,h,r,col){ if(!FR) (window.TREE_SPOTS=window.TREE_SPOTS||[]).push([x,z]); cCirc(x,z,Math.min(0.3,Math.max(0.18,r*2.6))); S('solid', U.cyl6, col||J(0x8a6a44,0.05), x, y0+h/2, z, r, h, r); }
-      function blob(x,y,z,rx,ry,rz,col){ S('solid', U.sph, col, x, y, z, rx, ry, rz, rr(0,0.3), rr(0,PI), 0); }
+      function trunk(x,z,y0,h,r,col){ if(!FR) (window.TREE_SPOTS=window.TREE_SPOTS||[]).push([x,z]); cCirc(x,z,Math.min(0.3,Math.max(0.18,r*2.6))); BT.x=x; BT.z=z; BT.y=y0+h*.8; BT.r=r; S('solid', U.cyl6, col||J(0x8a6a44,0.05), x, y0+h/2, z, r, h, r); }
+      /* 계절: 겨울엔 잎 지는 나무가 가지만 남고, 봄에만 벚꽃·가을에만 단풍이 든다(난수 순서는 그대로라 배치는 늘 같다) */
+      var _mo=new Date().getMonth()+1, SZN=_mo>=3&&_mo<=5?'spring':_mo>=6&&_mo<=8?'summer':_mo>=9&&_mo<=11?'autumn':'winter', BT={x:0,z:0,y:0,r:.1}, BARE=0, _tw=new THREE.Color(0x7a6250);
+      function twig(ax,ay,az,bx,by,bz,w){ var dx=bx-ax, dy=by-ay, dz=bz-az, L=Math.hypot(dx,dy,dz); if(L<.05) return; S('solid', U.cyl6, _tw, (ax+bx)/2, (ay+by)/2, (az+bz)/2, w, L, w, Math.acos(Math.max(-1,Math.min(1,dy/L))), Math.atan2(dx,dz), 0); }
+      function blob(x,y,z,rx,ry,rz,col){ var a=rr(0,0.3), b=rr(0,PI); if(BARE){ var mx=(BT.x+x)/2+Math.cos(b)*rx*.25, mz=(BT.z+z)/2+Math.sin(b)*rz*.25, my=(BT.y+y)/2+ry*.2; twig(BT.x,BT.y,BT.z,mx,my,mz,BT.r*.42); for(var k=0;k<4;k++){ var q=b+k*1.7, u=.75+.25*Math.sin(q*3); twig(mx,my,mz,x+Math.cos(q)*rx*u,y+ry*(.15+.28*k),z+Math.sin(q)*rz*u,BT.r*.17); } return; } S('solid', U.sph, col, x, y, z, rx, ry, rz, a, b, 0); }
 
       function treeFir(x,z,s,snowy,y0){
-        y0 = y0||0; var c = snowy ? 0xa9cdb0 : pick([0x74a67f, 0x6f9f78, 0x7fae86]);
+        y0 = y0||0; var sw=SZN==='winter'; var c = snowy ? (sw?0xa9cdb0:0x86b48e) : pick([0x74a67f, 0x6f9f78, 0x7fae86]);
         trunk(x,z,y0,0.45*s,0.07*s);
         for(var l=0;l<3;l++){
           var r = (0.58-0.14*l)*s, h = 0.75*s, by = y0 + (0.28+0.4*l)*s;
           S('solid', U.cone, J(c,0.05), x, by+h/2, z, r, h, r, 0, rr(0,PI), 0);
-          if(snowy) S('solid', U.cone, J(0xeaf1f6,0.02), x, by+h*0.68, z, r*0.62, h*0.55, r*0.62);
+          if(snowy) S('solid', U.cone, J(sw?0xeaf1f6:0x95c09c,0.02), x, by+h*0.68, z, r*0.62, h*0.55, r*0.62);
         }
-        if(snowy) DS(J(0xeaf1f6,0.02), x, z, 0.65*s, 0.55*s, y0+0.007, rr(0,PI));
+        if(snowy) DS(J(sw?0xeaf1f6:0x86b974,0.02), x, z, 0.65*s, 0.55*s, y0+0.007, rr(0,PI));
       }
       function treePine(x,z,s,y0){
         y0 = y0||0; var c = pick([0x5f8f72, 0x6a9a78]);
@@ -266,41 +269,41 @@
           var r = (0.42-0.065*l)*s, h = 0.62*s, by = y0 + (0.45+0.38*l)*s;
           S('solid', U.cone, J(c,0.05), x, by+h/2, z, r, h, r, 0, rr(0,PI), 0);
         }
-        if(R()<0.5) S('solid', U.cone, J(0xeaf1f6,0.02), x, y0+2.35*s, z, 0.14*s, 0.3*s, 0.14*s);
+        if(R()<0.5) S('solid', U.cone, J(SZN==='winter'?0xeaf1f6:0x74a47e,0.02), x, y0+2.35*s, z, 0.14*s, 0.3*s, 0.14*s);
       }
       function treeRound(x,z,s,col,y0,trunkCol){
-        y0 = y0||0; trunk(x,z,y0,0.62*s,0.09*s, trunkCol);
+        y0 = y0||0; trunk(x,z,y0,0.62*s,0.09*s, trunkCol); BARE=SZN==='winter';
         blob(x, y0+0.95*s, z, 0.55*s, 0.44*s, 0.55*s, J(col,0.05));
         blob(x+0.22*s, y0+1.18*s, z+0.08*s, 0.38*s, 0.34*s, 0.38*s, J(col,0.07));
         blob(x-0.2*s, y0+1.12*s, z-0.1*s, 0.36*s, 0.32*s, 0.36*s, J(col,0.07));
-        blob(x, y0+1.4*s, z, 0.3*s, 0.26*s, 0.3*s, J(col,0.05));
+        blob(x, y0+1.4*s, z, 0.3*s, 0.26*s, 0.3*s, J(col,0.05)); BARE=0;
       }
       function treeCherry(x,z,s,y0){
         y0 = y0||0; var pc = pick([0xf0b6c8, 0xe79ab0, 0xf4c6d2]);
-        trunk(x,z,y0,0.6*s,0.085*s, J(0x8f6a58,0.04));
+        trunk(x,z,y0,0.6*s,0.085*s, J(0x8f6a58,0.04)); BARE=SZN==='winter'; var P1=0xf4c6d2, P2=0xe79ab0, P3=0xf3c9d6; if(SZN!=='spring'){ var au=SZN==='autumn'; pc=au?0xc8603e:0x74a662; P1=au?0xdc8048:0x8bbf76; P2=au?0xb84e3a:0x679a58; P3=au?0xd07a48:0x86b974; }
         blob(x, y0+0.98*s, z, 0.62*s, 0.46*s, 0.6*s, J(pc,0.05));
-        blob(x+0.3*s, y0+1.12*s, z+0.1*s, 0.4*s, 0.34*s, 0.4*s, J(0xf4c6d2,0.05));
-        blob(x-0.28*s, y0+1.08*s, z-0.12*s, 0.4*s, 0.34*s, 0.4*s, J(0xe79ab0,0.05));
-        blob(x, y0+1.38*s, z, 0.34*s, 0.26*s, 0.34*s, J(0xf4c6d2,0.04));
-        DS(J(0xf3c9d6,0.03), x, z, 0.85*s, 0.75*s, y0+0.008, rr(0,PI));
+        blob(x+0.3*s, y0+1.12*s, z+0.1*s, 0.4*s, 0.34*s, 0.4*s, J(P1,0.05));
+        blob(x-0.28*s, y0+1.08*s, z-0.12*s, 0.4*s, 0.34*s, 0.4*s, J(P2,0.05));
+        blob(x, y0+1.38*s, z, 0.34*s, 0.26*s, 0.34*s, J(P1,0.04)); BARE=0; var gz=SZN==='winter'||SZN==='summer'?.02:1;
+        DS(J(P3,0.03), x, z, 0.85*s*gz, 0.75*s*gz, y0+0.008, rr(0,PI));
       }
       function treeAutumn(x,z,s,y0){
-        var c = pick([0xe8a05a, 0xe8c06a, 0xd98b6a, 0xe3b04e]);
+        var c = pick([0xe8a05a, 0xe8c06a, 0xd98b6a, 0xe3b04e]); if(SZN==='spring') c=0x9ccc7a; else if(SZN==='summer') c=0x7fae6e; var gz=SZN==='autumn'?1:.02;
         treeRound(x,z,s,c,y0);
-        DS(J(c,0.05), x, z, 0.8*s, 0.7*s, (y0||0)+0.008, rr(0,PI));
+        DS(J(c,0.05), x, z, 0.8*s*gz, 0.7*s*gz, (y0||0)+0.008, rr(0,PI));
       }
       function treeBirch(x,z,s,y0){
-        y0 = y0||0; trunk(x,z,y0,1.0*s,0.055*s, J(0xeee8dc,0.02));
+        y0 = y0||0; trunk(x,z,y0,1.0*s,0.055*s, J(0xeee8dc,0.02)); BARE=SZN==='winter';
         for(var k=0;k<3;k++) S('solid', U.box, J(0x6a5a4a,0.05), x, y0+(0.25+0.25*k)*s, z+0.055*s, 0.05*s, 0.03*s, 0.015*s);
         var c = pick([0xa8d08a, 0xb6d494, 0xcbd88a]);
         blob(x, y0+1.2*s, z, 0.4*s, 0.46*s, 0.4*s, J(c,0.05));
         blob(x+0.16*s, y0+1.5*s, z, 0.28*s, 0.32*s, 0.28*s, J(c,0.07));
-        blob(x-0.14*s, y0+0.95*s, z+0.05*s, 0.26*s, 0.24*s, 0.26*s, J(c,0.07));
+        blob(x-0.14*s, y0+0.95*s, z+0.05*s, 0.26*s, 0.24*s, 0.26*s, J(c,0.07)); BARE=0;
       }
       function treeApple(x,z,s,y0){
         y0 = y0||0; treeRound(x,z,s,0x8bbf86,y0);
         for(var k=0;k<6;k++){ var a = rr(0,PI*2), rd = rr(0.2,0.5)*s;
-          S('solid', U.oct, J(pick([0xd98b7a,0xe27a6a,0xe8a05a]),0.04), x+Math.cos(a)*rd, y0+(0.95+rr(0,0.35))*s, z+Math.sin(a)*rd, 0.045*s, 0.045*s, 0.045*s); }
+          S('solid', U.oct, J(pick([0xd98b7a,0xe27a6a,0xe8a05a]),0.04), x+Math.cos(a)*rd, y0+(0.95+rr(0,0.35))*s, z+Math.sin(a)*rd, SZN==='autumn'?0.045*s:.001, 0.045*s, 0.045*s); }
       }
       function palm(x,z,s,dir,lean){
         cCirc(x,z,0.16);

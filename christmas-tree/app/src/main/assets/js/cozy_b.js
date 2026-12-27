@@ -152,13 +152,13 @@ Tabs.neighbors={label:'🏘️ 이웃',render:function(el,re){ el.appendChild(h(
 /* ═══════════════ 월드 ═══════════════ */
 var CMP=null;
 function homeBuildNow(){ }
-Tabs.farm={label:'🌾 농장',render:function(el,re){ var fd=farmData(), cz=CZ(), lv=cz.live||{ani:[],pets:[]}; el.appendChild(X.bellBar()); el.appendChild(h('div','font-size:12px;color:#8a7a64;margin-bottom:8px','농장 위치: 마을 동쪽. 밭 12칸·목장·반려동물을 돌봐 보세요. 계절: <b>'+SEAS[s2()]+'</b>'));
+Tabs.farm={label:'🌾 농장',render:function(el,re){ var fd=farmData(), cz=CZ(), lv=cz.live||{ani:[],pets:[]}; el.appendChild(X.bellBar()); el.appendChild(h('div','font-size:12px;color:#8a7a64;margin-bottom:8px','농장 위치: 내 집 북동쪽 풀밭. 밭 12칸·목장·반려동물을 돌봐 보세요. 계절: <b>'+SEAS[s2()]+'</b>'));
   var rd=0,gr=0,em=0; fd.plots.forEach(function(p){ if(!p) em++; else if(cstage(p)===3) rd++; else gr++; }); row(el,'🌾','밭 12칸: 수확 가능 <b>'+rd+'</b> · 자라는 중 <b>'+gr+'</b> · 빈 칸 <b>'+em+'</b>',[]);
   var now=Date.now(), pr=0; (lv.ani||[]).forEach(function(a){ pr+=a.stock||0; }); row(el,'🐔','가축 '+(lv.ani||[]).length+'마리 · 모아 둔 생산물 <b>'+pr+'</b>개',[]); row(el,'🐾','반려동물: '+((lv.pets||[]).map(function(p){ return PETN[p.k][0]+p.n; }).join(', ')||'없음'),[]);
   Object.keys(CROP).forEach(function(k){ var c=CROP[k]; el.appendChild(h('div','display:inline-block;margin:2px 4px;font-size:12px','<b>'+c[1]+'</b> '+bag('crop_'+k)+'개')); }); }};
 G3.register('cozy_b',{
   build:function(G){ farmRoot=new T.Group(); farmRoot.name='cozy_b'; G.scene.add(farmRoot); var P0=T2.freeSpot;
-    F=[14,384]; var fx=F[0], fz=F[1], gy=GH(fx,fz);
+    F=[-81.7,424.8]; /* 옛 자리(14,384)는 바다 산책교·찻길과 겹쳐 빈 풀밭으로 옮겼다 */ var fx=F[0], fz=F[1], gy=GH(fx,fz);
     // 밭
     for(var i=0;i<12;i++){ var col=i%4, r=Math.floor(i/4), x=fx+(col-1.5)*1.7, z=fz+(r-1)*1.7; plotPos.push([x,z]); var g=new T.Group(); g.position.set(x,GH(x,z),z); farmRoot.add(g); plotG.push(g); plotSig.push(null); refreshPlot(i); }
     // 울타리(밭)

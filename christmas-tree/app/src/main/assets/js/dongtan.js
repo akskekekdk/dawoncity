@@ -215,10 +215,10 @@ var DT_DEF={
       var wp=off(1.0); for(var i=0;i<wp.length;i+=16){ var q=wp[i]; if(q[0]<X0+1||q[0]>X1-.8||q[1]<Z0+1||q[1]>Z1-.8) continue; if(blocked(q[0],q[1],.6)||nearDeck(q[0],q[1])) continue; pts.push(q); willow.push(q); }
       while(cherry.length<14&&tries<2500){ tries++; var x=X0+SR()*(X1-X0), z=Z0+SR()*(Z1-Z0); if(!free(x,z)) continue; pts.push([x,z]); cherry.push([x,z]); }
       var all=willow.map(function(q){ return {q:q,w:1}; }).concat(cherry.map(function(q){ return {q:q,w:0}; })), n=all.length;
-      var tr=new T.InstancedMesh(new T.CylinderGeometry(.12,.18,1,6),G.mat(0x8a5e3c),n), c1=new T.InstancedMesh(new T.SphereGeometry(1,10,8),G.mat(0xffffff),n), c2=new T.InstancedMesh(new T.SphereGeometry(1,10,8),G.mat(0xffffff),n), d=new T.Object3D(), col=new T.Color();
+      var tr=new T.InstancedMesh(new T.CylinderGeometry(.12,.18,1,6),G.mat(0x8a5e3c),n), c1=new T.InstancedMesh(new T.SphereGeometry(1,10,8),G.mat(0xffffff),n), c2=new T.InstancedMesh(new T.SphereGeometry(1,10,8),G.mat(0xffffff),n), d=new T.Object3D(), col=new T.Color(), _mo=new Date().getMonth()+1, CP=_mo>=3&&_mo<=5?[0xf6bccd,0xf9cfdc,0xf4a8c0]:_mo>=6&&_mo<=8?[0x5c9c50,0x68a85a,0x74b464]:_mo>=9&&_mo<=11?[0xd08044,0xdc9450,0xc2643c]:[0x4f7a55,0x587f5c,0x618a64];   // 벚나무 색은 계절을 따른다
       all.forEach(function(o,i){ var x=o.q[0],z=o.q[1],s=.9+SR()*.5; d.rotation.set(0,0,0); d.scale.set(s,1.1*s,s); d.position.set(x,YL+.55*s,z); d.updateMatrix(); tr.setMatrixAt(i,d.matrix);
         if(o.w){ d.scale.set(1.5*s,1.0*s,1.5*s); d.position.set(x,YL+1.9*s,z); d.updateMatrix(); c1.setMatrixAt(i,d.matrix); c1.setColorAt(i,col.setHex(0x9ccf70)); d.scale.set(1.2*s,.8*s,1.2*s); d.position.set(x,YL+1.1*s,z); d.updateMatrix(); c2.setMatrixAt(i,d.matrix); c2.setColorAt(i,col.setHex(0xb4dc8a)); }
-        else { d.scale.set(1.2*s,1.0*s,1.2*s); d.position.set(x,YL+2.0*s,z); d.updateMatrix(); c1.setMatrixAt(i,d.matrix); c1.setColorAt(i,col.setHex(i%2?0xf6bccd:0xf9cfdc)); d.scale.set(.85*s,.7*s,.85*s); d.position.set(x+.35*s,YL+2.5*s,z); d.updateMatrix(); c2.setMatrixAt(i,d.matrix); c2.setColorAt(i,col.setHex(0xf4a8c0)); }
+        else { d.scale.set(1.2*s,1.0*s,1.2*s); d.position.set(x,YL+2.0*s,z); d.updateMatrix(); c1.setMatrixAt(i,d.matrix); c1.setColorAt(i,col.setHex(CP[i%2])); d.scale.set(.85*s,.7*s,.85*s); d.position.set(x+.35*s,YL+2.5*s,z); d.updateMatrix(); c2.setMatrixAt(i,d.matrix); c2.setColorAt(i,col.setHex(CP[2])); }
         COL.circle(x,z,.3*s); });
       [tr,c1,c2].forEach(function(m){ m.frustumCulled=false; group.add(m); }); })();
 

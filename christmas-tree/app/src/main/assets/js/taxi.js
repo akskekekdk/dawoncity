@@ -192,8 +192,8 @@ function chosung(name){ var c=name.charCodeAt(0)-0xAC00; if(c>=0&&c<11172) retur
  *  · 새 체험(act_*.js)은 ACT.define 의 kind(air|sea|track)로 자동 분류되고, ACT.stop 으로 만든 탑승장(T2.spot id 'ax_<id>_N')이 런타임에 목록으로 들어온다(좌표 하드코딩 없음).
  *  · 기존 체험은 T2.spot id → [그룹, 이모지, 이름] 표(legacy). 건물 항목은 bld(활동으로 이동) / absorb(탑승장과 겹쳐 장소 탭에서만 뺌). */
 var TA=window.TAXI_ACT=window.TAXI_ACT||{
-  groups:[['air','🎈 하늘'],['sea','🌊 물'],['track','🚝 궤도·코스'],['etc','🎠 기타']],
-  kindGroup:{air:'air',sea:'sea',track:'track'},
+  groups:[['air','🎈 하늘'],['sea','🌊 물'],['track','🚝 궤도·코스'],['job','🚗 일·운전'],['etc','🎠 기타']],
+  kindGroup:{air:'air',sea:'sea',track:'track',job:'job'},
   legacy:{ cruise:['sea','🛳️','낭만 크루즈 (여수)'], bigoCruise:['sea','🌃','빅오 야간 유람선'], hg_cruise:['sea','🚢','한강 유람선'], swan:['sea','🦢','백조 오리배'], wd_boat:['sea','⛵','항구 요트 (동쪽 대평원)'],
     train:['track','🚂','동백열차'], luge:['track','🛷','산악 루지'], zip:['track','🧗','산 짚라인 (정상→계곡)'], wd_race:['etc','🏇','경마 코스'], bike:['etc','🚲','호수 둘레길 자전거'] },
   bld:{ dx_cablecar:['track','🚠'], hg_kayak:['sea','🛶'], dx_skirent:['etc','⛷️'] },

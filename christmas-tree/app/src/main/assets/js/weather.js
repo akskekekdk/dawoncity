@@ -22,6 +22,7 @@ function blockNow(){ var d=new Date(); var b=d.getFullYear()*1000+doy(d)*3+0; re
 function kindFor(day,blk){ var m=blk+day*12; return kindAt(m,T2.season()); }
 W.forecast=function(n){ var o=blockNow(), out=[]; for(var i=0;i<n;i++){ var b=o.blk+i, d=o.day; if(b>=12){ b-=12; d+=1; } out.push({h:b*2,kind:kindFor(d,b)}); } return out; };
 function current(){ if(T2.fakeWeather) return T2.fakeWeather; var o=blockNow(); var k=kindFor(o.day,o.blk); if(k==='snow'&&T2.season()!=='winter') k='rain'; return k; }
+W.before=function(){ return previousKind(); };
 function previousKind(){ var o=blockNow(), b=o.blk-1, d=o.day; if(b<0){ b=11; d-=1; } return kindFor(d,b); }
 function baseTemp(){ var s=T2.season(), b=({winter:1,spring:13,summer:26,autumn:14})[s], h=T2.hour(); return b+Math.sin((h-9)/24*PI*2)*4; }
 

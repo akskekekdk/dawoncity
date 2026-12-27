@@ -154,6 +154,8 @@ function makeLine(def,idx){ var ln=buildLine(def,idx); if(!ln) return; BUS.lines
   ln.stopS.forEach(function(s,k){ var A=ln.seq[k], rt=A.rt, lane=rt.nl?rt.med+1.45:1.0, curb=rt.nl?(rt.med+rt.nl*2.9+1.1):(rt.w/2+0.9), off=curb-lane, sx=0, sz=0, okp=false, ds, DSL=[-1.5,-3.5,-6,2.5,-9,5,-12,8,-16];
     for(var di=0;di<DSL.length*3&&!okp;di++){ ds=DSL[di%DSL.length]; var of2=off+Math.floor(di/DSL.length)*1.6; atLine(ln,s+ds,o); var rx=-Math.cos(o.h), rz=Math.sin(o.h); sx=o.x+rx*of2; sz=o.z+rz*of2;
       var R=TR.nearestRoad(sx,sz,null,12); var q=COL.resolve(sx,sz,0.3); if(R&&R.d>=curb-1.2&&!COL.inWater(sx,sz)&&Math.abs(q[0]-sx)+Math.abs(q[1]-sz)<0.05&&offRoad(sx,sz,0.55)) okp=true; }
+    /* 강가라 세울 땅이 없으면 앞뒤로 60m 까지 더 찾아 정차 위치째 옮긴다 */
+    if(!okp) for(var far=20;far<=60&&!okp;far+=2) for(var sg=-1;sg<=1&&!okp;sg+=2) for(var o3=0;o3<4&&!okp;o3++){ ds=sg*far; var pv=ln.stopS[k-1], nxs=ln.stopS[k+1]; if(pv!=null&&s+ds<pv+18||nxs!=null&&s+ds>nxs-18||s+ds<2||s+ds>ln.L-2) continue; atLine(ln,s+ds,o); sx=o.x-Math.cos(o.h)*(off+o3*1.2); sz=o.z+Math.sin(o.h)*(off+o3*1.2); var R3=TR.nearestRoad(sx,sz,null,12), q3=COL.resolve(sx,sz,0.3); if(R3&&R3.d>=curb-1.2&&!COL.inWater(sx,sz)&&!(window.WATERMASK&&WATERMASK(sx,sz))&&Math.abs(q3[0]-sx)+Math.abs(q3[1]-sz)<0.05&&offRoad(sx,sz,0.55)){ okp=true; s=ln.stopS[k]=s+ds; ds=0; } }
     if(!okp){ atLine(ln,s-1.5,o); sx=o.x+(-Math.cos(o.h))*off; sz=o.z+Math.sin(o.h)*off; }
     var key=Math.round(sx/6)+','+Math.round(sz/6);
     var nm=nearestBldName(sx,sz), st={line:ln,idx:k,s:s+(ds||0),x:sx,z:sz,bx:o.x,bz:o.z,h:o.h,name:nm,lines:[ln]};
@@ -192,7 +194,7 @@ function place(b,dt,P){ var o={x:0,z:0,h:0}; atLine(b.line,b.s,o); b.x=o.x; b.z=
   var near=Math.abs(b.x-P.px)<150&&Math.abs(b.z-P.pz)<150; b.m.root.visible=near||b.rider; }
 
 /* ───────── 탑승/하차 ───────── */
-var CUR=null; BUS.cur=function(){ return CUR; };
+var CUR=null; BUS.cur=function(){ return CUR; }; BUS.mk=mkBus; BUS.at=atLine;
 function seats(b,P,M3,D3){ var s=Math.sin(b.h), c=Math.cos(b.h), by=gy(b.x,b.z);
   function w(lx,lz){ return [b.x+lx*c+lz*s, b.z-lx*s+lz*c]; }
   var a=w(0.62,-0.4); P.seat={x:a[0],y:by+0.62,z:a[1]}; P.px=a[0]; P.pz=a[1];
@@ -200,7 +202,7 @@ function seats(b,P,M3,D3){ var s=Math.sin(b.h), c=Math.cos(b.h), by=gy(b.x,b.z);
   a=w(0.62,-1.3); D3.seat={x:a[0],y:by+0.5,z:a[1]}; D3.px=a[0]; D3.pz=a[1]; }
 BUS.nearStop=function(x,z){ for(var i=0;i<BUS.stops.length;i++){ var st=BUS.stops[i]; if(Math.hypot(x-st.x,z-st.z)>3.2) continue;
     // 이 정류장에 정차 중인 버스(노선 무관)
-    for(var j=0;j<BUS.buses.length;j++){ var b=BUS.buses[j]; if(b.state==='dwell'&&!b.rider&&Math.hypot(b.x-st.bx,b.z-st.bz)<2.5&&Math.hypot(b.x-x,b.z-z)<14) return {x:st.x,z:st.z,label:'🚌 '+b.line.name+' 타기 · '+st.name,bus:b}; } }
+    for(var j=0;j<BUS.buses.length;j++){ var b=BUS.buses[j]; if(b.state==='dwell'&&!b.rider&&!b.off&&Math.hypot(b.x-st.bx,b.z-st.bz)<2.5&&Math.hypot(b.x-x,b.z-z)<14) return {x:st.x,z:st.z,label:'🚌 '+b.line.name+' 타기 · '+st.name,bus:b}; } }
   return null; };
 BUS.board=function(b,P,M3,D3){ if(BUS.riding||!b) return; CUR=b; b.rider=true; b.wantOff=false; BUS.riding=true; if(b.state==='dwell'&&b.dwell-b.t<2.2) b.t=b.dwell-2.2;
   seats(b,P,M3,D3); P.vx=P.vz=0; P.moving=false; M3.moving=D3.moving=false; toast('🚌 '+b.line.name+' 탑승! 다음 정류장: '+b.line.stops[b.next].name+' · 내리려면 [내리기]'); };
@@ -222,7 +224,7 @@ G3.register('bus',{
       if(queue.length){ var q=queue.shift(); try{ makeLine(q[0],q[1]); }catch(e){ console.warn('[bus]',e); window.__busErr=String(e&&e.stack||e); } if(!queue.length){ finishStops(); BUS.ready=true; window.__bus={lines:BUS.lines.length,stops:BUS.stops.length,buses:BUS.buses.length}; } }
       return; }
     root.visible=st.MODE==='hub'; if(st.MODE!=='hub'){ if(BUS.riding&&CUR){ CUR.rider=false; BUS.riding=false; CUR=null; P.seat=null; st.M3.seat=null; st.D3.seat=null; } return; }
-    for(var i=0;i<BUS.buses.length;i++){ var b=BUS.buses[i]; stepBus(b,dt); place(b,dt,P); }
+    for(var i=0;i<BUS.buses.length;i++){ var b=BUS.buses[i]; if(b.off){ b.m.root.visible=false; continue; } /* 내가 기사일 때 같은 노선 버스는 쉰다 */ stepBus(b,dt); place(b,dt,P); }
     for(var j=0;j<BUS.stops.length;j++){ var sp=BUS.stops[j]; if(sp.mesh) sp.mesh.visible=Math.abs(sp.x-P.px)<140&&Math.abs(sp.z-P.pz)<140; } }
 });
 })();
