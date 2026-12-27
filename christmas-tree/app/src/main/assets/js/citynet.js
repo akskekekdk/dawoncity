@@ -354,7 +354,7 @@ G3.register('citynet',{ build:function(G){
   try{ if(window.DETAIL_CLEAR){ var RH={}, RS=window.WORLD_RESERVE||[], R0=(window.__reserve0||[]).length;
       for(var ri=R0;ri<RS.length;ri++){ var q=RS[ri], kk=Math.floor(q[0]/8)+','+Math.floor(q[1]/8); (RH[kk]||(RH[kk]=[])).push(q); }
       window.__propsCleared=window.DETAIL_CLEAR(function(x,z,r){ var cx=Math.floor(x/8), cz=Math.floor(z/8);
-        for(var a=-1;a<=1;a++) for(var b=-1;b<=1;b++){ var l=RH[(cx+a)+','+(cz+b)]; if(!l) continue; for(var i=0;i<l.length;i++){ var q=l[i]; if(Math.hypot(q[0]-x,q[1]-z)<q[2]-1.0+r) return true; } } return false; }); } }catch(e){ console.warn('[citynet] props',e); }
+        for(var a=-1;a<=1;a++) for(var b=-1;b<=1;b++){ var l=RH[(cx+a)+','+(cz+b)]; if(!l) continue; for(var i=0;i<l.length;i++){ var q=l[i]; if(Math.hypot(q[0]-x,q[1]-z)<q[2]-1.0+r) return true; } } return false; },true); } }catch(e){ console.warn('[citynet] props',e); }
   postReserve.forEach(function(q){ WORLD_RESERVE.push(q); });
   if(RIVER) RIVER.resFull.forEach(function(q){ WORLD_RESERVE.push(q); });
   // 🚶 도로 표면 높이 보정: 도로·보도 리본은 지면보다 ~0.17 높게 깔려 있어 걸을 때 하반신이 묻혔다 → GH 에 그만큼 더한다(가장자리에서 부드럽게)

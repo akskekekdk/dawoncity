@@ -285,7 +285,8 @@ function spawnSpray(x,y,z,vx,vy,vz,sc){ for(var i=0;i<life.sd.length;i++){ var p
 var _d2=new T.Object3D();
 function setI(im,i,x,y,z,ry,rx,rz,sc,sy){ _d2.position.set(x,y,z); _d2.rotation.set(rx||0,ry||0,rz||0); _d2.scale.set(sc,sy==null?sc:sy,sc); _d2.updateMatrix(); im.setMatrixAt(i,_d2.matrix); }
 function updLife(dt,t,px,pz,night){
-  var A=function(L,fn,range){ for(var i=0;i<L.n;i++){ var d=L.d[i], dx=d.cx-px, dz=d.cz-pz; if(dx*dx+dz*dz>range*range){ setI(L.im,i,0,-9,0,0,0,0,0.0001); continue; } fn(d,i); } L.im.instanceMatrix.needsUpdate=true; };
+  var A=function(L,fn,range){ var on=false; for(var i=0;i<L.n&&!on;i++){ var e=L.d[i]; on=(e.cx-px)*(e.cx-px)+(e.cz-pz)*(e.cz-pz)<=range*range; } L.im.visible=on; if(!on) return; /* 가까운 것이 하나도 없으면 셈도 그리기도 안 한다 */
+    for(i=0;i<L.n;i++){ var d=L.d[i], dx=d.cx-px, dz=d.cz-pz; if(dx*dx+dz*dz>range*range){ setI(L.im,i,0,-9,0,0,0,0,0.0001); continue; } fn(d,i); } L.im.instanceMatrix.needsUpdate=true; };
   A(life.dol,function(d,i){ var ph=t*d.w+d.s, x=d.cx+Math.cos(ph)*d.r, z=d.cz+Math.sin(ph*1.1)*d.r, vx=-Math.sin(ph)*d.r*Math.sign(d.w), vz=Math.cos(ph*1.1)*d.r*1.1*Math.sign(d.w); var j=Math.sin(t*1.3+d.s*3), h=j>0.4?(j-.4)/.6:0, y=.2+Math.sin(h*PI)*1.5, pitch=j>0.4?Math.cos(h*PI)*.9:0;
     if(j>.4&&h<.06&&d.sp!==Math.floor(t)){ d.sp=Math.floor(t); for(var q=0;q<3;q++) spawnSpray(x,.35,z,rr(-1,1),rr(1.5,3),rr(-1,1),1); }
     setI(life.dol.im,i,x,y,z,Math.atan2(vx,vz),-pitch,0,d.sc); },110);
@@ -300,8 +301,8 @@ function updLife(dt,t,px,pz,night){
   A(life.gul,function(d,i){ var ph=t*d.w+d.s, x=d.cx+Math.cos(ph)*d.r, z=d.cz+Math.sin(ph)*d.r; setI(life.gul.im,i,x,d.h+Math.sin(t*.9+d.s)*.6,z,Math.atan2(-Math.sin(ph)*Math.sign(d.w),Math.cos(ph)*Math.sign(d.w)),0,Math.sin(t*9+d.s*5)*.25,d.sc*(.9+.2*Math.abs(Math.sin(t*9+d.s*5))),d.sc); },100);
   life.jel.im.material.emissiveIntensity=.5+night*1.3;
   // 물보라 풀
-  var sp=life.spray; for(var i=0;i<life.sd.length;i++){ var p=life.sd[i]; if(p.t<0){ setI(sp,i,0,-9,0,0,0,0,.0001); continue; } p.t+=dt; p.vy-=9*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.z+=p.vz*dt; if(p.y<.3||p.t>1.4){ p.t=-1; continue; } setI(sp,i,p.x,p.y,p.z,0,0,0,p.sc*(1-p.t/1.6)); }
-  sp.instanceMatrix.needsUpdate=true;
+  var sp=life.spray; sp.visible=life.sd.some(function(p){ return p.t>=0; }); if(sp.visible) for(var i=0;i<life.sd.length;i++){ var p=life.sd[i]; if(p.t<0){ setI(sp,i,0,-9,0,0,0,0,.0001); continue; } p.t+=dt; p.vy-=9*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.z+=p.vz*dt; if(p.y<.3||p.t>1.4){ p.t=-1; continue; } setI(sp,i,p.x,p.y,p.z,0,0,0,p.sc*(1-p.t/1.6)); }
+  if(sp.visible) sp.instanceMatrix.needsUpdate=true;
 }
 
 /* ═════════════ 보트 ═════════════ */

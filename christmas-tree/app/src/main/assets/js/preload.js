@@ -10,7 +10,7 @@
  * index.html 의 로더가 PRELOAD.run(ui, done) 을 부른다(ui = {pct(v), label(s)}).
  */
 (function(){
-var MAX_TOTAL=30000;           // 이 단계 전체 상한(ms)
+var MAX_TOTAL=75000;           // 이 단계 전체 상한(ms)
 var FRAMES=30;                 // 구동 지연 초기화(예: 페인트 25프레임)를 끝내기 위해 그릴 프레임 수
 var P=window.PRELOAD={ ms:{}, timeouts:[], info:{} };
 function now(){ return performance.now(); }
@@ -63,7 +63,7 @@ var STEPS=[
       var t0=now(); (function w(){ if(!window.ACT||ACT.ready) return next();
         if(now()-t0>3000&&!window.__renderGo){ window.__renderGo=true; P.info.renderEarly=true; }   // 3초 넘게 안 끝나면 프레임이 필요한 것으로 보고 렌더 시작
         setTimeout(w,40); })(); } },
-  { id:'warm', label:'마을 가꾸는 중…', from:95, to:98, max:20000, run:function(next,prog){
+  { id:'warm', label:'마을 가꾸는 중…', from:95, to:98, max:60000, run:function(next,prog){
       /* 구동 지연 초기화는 update 가 FRAMES 번 돌면 끝난다. 이 동안 실제 GPU 그리기는 생략해(메인 캔버스 한정) 빠르게 돌리고,
          셰이더·텍스처·버퍼 업로드는 다음 단계(compile/initTexture)와 settle 의 실제 그리기 프레임이 맡는다. */
       var R=window.G3&&G3.renderer, orig=R&&R.render, calls=0, t0=now();

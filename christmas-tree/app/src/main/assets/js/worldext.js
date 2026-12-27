@@ -115,7 +115,7 @@
           flags.forEach(function(f,k){ d.rotation.set(0,0,0); d.scale.set(1,1,1); d.position.set(f[0],f[1]+1.1,f[2]); d.updateMatrix(); pole.setMatrixAt(k,d.matrix); d.position.set(f[0]+0.45,f[1]+1.95,f[2]); d.updateMatrix(); flag.setMatrixAt(k,d.matrix); }); pole.frustumCulled=false; flag.frustumCulled=false; g.add(pole); g.add(flag); }
         info.deco={trees:trees.length,flowers:flw.length,rocks:rks.length,flags:flags.length}; }
       this._late=function(){ if(mtBuilt<ext.length) mkMts(); fr++;
-        if(!lateDone&&(window.__loadDone||fr>900)&&window.ROADS2&&COL.doors().length){ lateDone=true; try{ lateLakes(); lateDeco(); }catch(e){ console.warn('[worldext] late',e); } } };
+        if(!lateDone&&(window.STREETFILL?STREETFILL.done||STREETFILL.bad:window.__loadDone||fr>900)&&/* 기기 빠르기에 따라 가게보다 먼저/나중이 갈리면 켤 때마다 다른 마을이 된다 → 늘 가게 다음 */window.ROADS2&&COL.doors().length){ lateDone=true; try{ lateLakes(); lateDeco(); }catch(e){ console.warn('[worldext] late',e); } } };
       // ── 숲(인스턴스) ──
       var trees=[], tries=0;
       function okTree(x,z){ if(Math.abs(x+60)<8.5&&z>240&&z<298) return false;

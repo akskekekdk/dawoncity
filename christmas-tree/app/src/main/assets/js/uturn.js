@@ -85,11 +85,11 @@ UT.endOpen=function(rt,e,type){ var lk=rt.links||[], Lend=e?rt.L:0; for(var i=0;
 /* 도로망 전체의 막다른 끝마다 승용차 U턴 지점을 점진적으로 만든다(프레임당 ms 예산) */
 UT.step=function(ms){ var TR=window.TRAFFIC; if(!TR||!TR.routes) return true; var t0=Date.now();
   if(!UT._q){ UT._q=[]; TR.routes.forEach(function(rt,ri){ rt._ri=ri; if(rt.types.indexOf('car')<0&&!rt.alley) return; [0,1].forEach(function(e){ if(!UT.endOpen(rt,e,'car')&&rt.L>=10) UT._q.push([rt,e]); }); }); UT._qi=0; }
-  while(UT._qi<UT._q.length&&Date.now()-t0<ms){ var q=UT._q[UT._qi++], rt=q[0], lane=rt.nl?rt.med+1.45:1.0; try{ UT.get(rt,q[1],lane,rt.types.indexOf('car')>=0?'car':'small'); }catch(err){ console.warn('[uturn]',err); } }
+  while(UT._qi<UT._q.length&&Date.now()-t0<ms){ var q=UT._q[UT._qi++], rt=q[0], lane=rt.nl?rt.med+1.45:rt.ln||1.0; try{ UT.get(rt,q[1],lane,rt.types.indexOf('car')>=0?'car':'small'); }catch(err){ console.warn('[uturn]',err); } }
   return UT._qi>=UT._q.length; };
 /* 소프트(안전한 U턴 자리 없음) 끝 현황: NPC 는 이런 끝으로 향하지 않는다(스폰 방향 보정·링크 진입 거부). 양 끝이 모두 막혀 NPC 가 전혀 못 들어가는 도로도 센다 */
-UT.report=function(){ var TR=window.TRAFFIC, ends=0, soft=0, closed=0, both=0; if(!TR) return null; TR.routes.forEach(function(rt){ var sf=0, n=0; [0,1].forEach(function(e){ if(UT.endOpen(rt,e,'car')||rt.L<10) return; n++; var lane=rt.nl?rt.med+1.45:1.0, c=UT.get(rt,e,lane,rt.types.indexOf('car')>=0?'car':'small'); ends++; if(c.soft){ soft++; sf++; } }); if(n===2&&sf===2) both++; if(sf) closed++; }); return {deadEnds:ends,soft:soft,routesWithSoftEnd:closed,routesUnusableByNPC:both}; };
+UT.report=function(){ var TR=window.TRAFFIC, ends=0, soft=0, closed=0, both=0; if(!TR) return null; TR.routes.forEach(function(rt){ var sf=0, n=0; [0,1].forEach(function(e){ if(UT.endOpen(rt,e,'car')||rt.L<10) return; n++; var lane=rt.nl?rt.med+1.45:rt.ln||1.0, c=UT.get(rt,e,lane,rt.types.indexOf('car')>=0?'car':'small'); ends++; if(c.soft){ soft++; sf++; } }); if(n===2&&sf===2) both++; if(sf) closed++; }); return {deadEnds:ends,soft:soft,routesWithSoftEnd:closed,routesUnusableByNPC:both}; };
 /* 충돌이 새로 생기면(solidfill) 저장해 둔 곡선을 버리고 다시 잰다 */
-UT.refresh=function(){ var TR=window.TRAFFIC; if(!TR||!TR.routes) return; TR.routes.forEach(function(rt){ rt._uc={}; }); UT.list.length=0; UT._q=null; UT._qi=0; UT.again=true; };
+UT.refresh=function(){ var TR=window.TRAFFIC; if(!TR||!TR.routes) return; if(TR.refit&&!TR.fit) try{ TR.refit(); }catch(e){ console.warn('[traffic] refit',e); } TR.routes.forEach(function(rt){ rt._uc={}; }); UT.list.length=0; UT._q=null; UT._qi=0; UT.again=true; };
 UT.done=function(){ return !!UT._q&&UT._qi>=UT._q.length; };
 })();

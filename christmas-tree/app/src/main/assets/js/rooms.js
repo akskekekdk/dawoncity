@@ -141,8 +141,16 @@
     for(var k in roots){ roots[k].visible=false; root.add(roots[k]); }
   }
   // interiors.js 등이 window.ROOM_BUILDERS[id]=function(G3,Kit){ return THREE.Group } 로 등록 → 입장 시 1회 생성
+  /* 다녀온 방을 전부 들고 있으면 돌아다닐수록 메모리가 는다 → 최근 12곳만 두고 오래된 방은 치운다(다시 들어가면 새로 만든다). 우리집·편지·사진관은 둔다 */
+  var used=[], PORT0={}, KEEPN=12, FIX=/^(photo|letter|jai|home)($|_)/;
+  function evict(cur){ while(used.length>KEEPN){ var i=0; while(i<used.length&&used[i]===cur) i++; if(i>=used.length) return; var id=used.splice(i,1)[0], g=roots[id]; delete roots[id]; if(!g) continue; root.remove(g);
+      g.traverse(function(o){ if(o.geometry) o.geometry.dispose(); var M=o.material; if(M) (Array.isArray(M)?M:[M]).forEach(function(m){ ['map','alphaMap','emissiveMap','normalMap'].forEach(function(k){ if(m[k]) m[k].dispose(); }); }); });   /* 같이 쓰는 것이면 다음에 그릴 때 다시 올라간다 */
+      if(window.ROOM_PORTALS){ if(PORT0[id]) window.ROOM_PORTALS[id]=PORT0[id]; else delete window.ROOM_PORTALS[id]; } if(window.SOLIDFILL&&SOLIDFILL.forget) SOLIDFILL.forget(id); } }
+  window.ROOM_CACHE={list:function(){ return used.slice(); },max:function(n){ KEEPN=n; }};
   function show(id,G3){
+    var at=used.indexOf(id); if(at>=0){ used.splice(at,1); used.push(id); }
     if(!roots[id] && window.ROOM_BUILDERS && window.ROOM_BUILDERS[id]){
+      if(!FIX.test(id)){ PORT0[id]=window.ROOM_PORTALS&&window.ROOM_PORTALS[id]?window.ROOM_PORTALS[id].slice():null; used.push(id); evict(id); }
       try{ var grp=window.ROOM_BUILDERS[id](G3, window.RoomKit); if(grp){ grp.visible=false; root.add(grp); roots[id]=grp; try{ window.ROOM_WIDE=window.ROOM_WIDE||{}; window.ROOM_WIDE[id]=!!(window.WINGS&&WINGS.has(grp)); if(!window.ROOM_WIDE[id]) grp.scale.z=0.78; }catch(e2){} } }
       catch(e){ console.warn('[rooms] build '+id, e); }
     }

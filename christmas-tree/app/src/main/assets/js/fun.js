@@ -119,14 +119,14 @@ G3.register('fun',{
     (function(){ var p=[42.6,322] /* 섬(반지름 7.2) 안, 열차 선로(5.3) 바깥 모래 띠 */, gy=GH(p[0],p[1]), g=new T.Group(); root.add(g); rod(g,p[0]-0.25,p[1]-0.8,gy,0); signPost(g,'🎣 오동도 갯바위','동백 도미를 노려요','#c0392b',p[0]-0.4,p[1]-2.2,gy); spotAt('fish_odo',p[0],p[1],1.7,'🎣 낚시하기 · '+SPOTN.odo,function(){ fishGame('odo'); },0xe8453f); })();
     /* ── 포차 요리 / 놀이마당 / 버스킹 ── */
     (function(){ var gy=GH(36,231.5); var g=new T.Group(); root.add(g); bx(g,0xe8d8b8,36,gy+0.55,231.5,1.8,1.1,1.0); bx(g,0xe8453f,36,gy+1.35,231.5,2.2,0.1,1.4); for(var i=0;i<6;i++) sp(g,[0xffe0b0,0xff8a8a,0xffd24a][i%3],35.2+i*0.32,gy+1.28,231.0,0.09); sp(g,M(0x4a4a52),35.4,gy+1.3,231.6,0.28,0.1,0.28); plate(g,'해물삼합 챌린지','요리 대결 · 별점 받기','#c0392b',2.2,0.55,36,gy+1.9,231.0,PI); spotAt('cook',36,230.0,1.7,'🍳 포차 요리 도전! (해물삼합)',cookGame,0xe8453f); })();
-    (function(){ var p=freeSpot(36,104,3.5,24), gy=GH(p[0],p[1]), g=new T.Group(); root.add(g); T2.reserve(p[0],p[1],5);
+    (function(){ var p=freeSpot(36,104,3.5,24), g=new T.Group(), gy; root.add(g); T2.reserve(p[0],p[1],5); /* 자리 계산(뒤에 놓이는 건물이 따라 움직인다)은 그대로 두고 부스만 찻길 밖으로 */ p=[p[0]-2.7,p[1]]; gy=GH(p[0],p[1]);
       bx(g,0x9c7a4e,p[0],gy+0.1,p[1],5.4,0.2,4.2); bx(g,0xe8453f,p[0],gy+2.4,p[1]+1.6,5.0,0.12,1.2); [-1,1].forEach(function(s){ bx(g,0x6a4a30,p[0]+s*2.4,gy+1.2,p[1]+1.6,0.1,2.4,0.1); }); plate(g,'놀이마당 콩주머니','🎯 5번 던져 점수 대결','#3a8ac0',4.2,0.7,p[0],gy+2.15,p[1]+1.0,PI);
       cy(g,M(0xf4e4c4),p[0],gy+0.9,p[1]+1.2,0.9,0.12,PI/2).rotation.x=-0.5; var tg=new T.Mesh(new T.CircleGeometry(0.85,24),EM(0xe8453f,0.2)); tg.position.set(p[0],gy+1.2,p[1]+1.12); tg.rotation.x=-0.45; g.add(tg); [0.55,0.3,0.12].forEach(function(r,k){ var rg=new T.Mesh(new T.CircleGeometry(r,20),M([0xf0c040,0x3fa0e8,0x5aa66a][k])); rg.position.set(p[0],gy+1.2,p[1]+1.1-k*0.01); rg.rotation.x=-0.45; g.add(rg); });
-      spotAt('toss',p[0],p[1]-1.3,1.9,'🎯 콩주머니 던지기 (놀이마당)',tossGame,0x3fa0e8); })();
+      spotAt('toss',p[0],p[1]-3.4,1.9,'🎯 콩주머니 던지기 (놀이마당)',tossGame,0x3fa0e8); })();
     (function(){ var p=freeSpot(42,136,3.5,26), gy=GH(p[0],p[1]), g=new T.Group(); root.add(g); T2.reserve(p[0],p[1],5);
       bx(g,0x3a2a4a,p[0],gy+0.2,p[1],5.0,0.4,3.6); bx(g,0x2a1a3a,p[0],gy+2.6,p[1]+1.6,5.0,0.2,0.8); [-1,1].forEach(function(s){ bx(g,0x2a1a3a,p[0]+s*2.4,gy+1.4,p[1]+1.6,0.12,2.6,0.12); }); for(var i=0;i<10;i++) sp(g,EM([0xff5a8a,0xffd24a,0x5ad0ff][i%3],0.9),p[0]-2.2+i*0.5,gy+2.4,p[1]+1.2,0.08);
       cy(g,M(0x2a2a32),p[0]-1.0,gy+0.9,p[1],0.03,1.0); sp(g,M(0x2a2a32),p[0]-1.0,gy+1.5,p[1],0.14); bx(g,0x6a3a20,p[0]+0.6,gy+0.95,p[1],0.5,0.6,0.16); bx(g,0xcfcfcf,p[0]+0.6,gy+0.9,p[1]-0.1,0.08,0.7,0.06); plate(g,'호숫가 버스킹','🎵 리듬 게임','#6a3a9a',3.6,0.7,p[0],gy+3.0,p[1]+1.5,PI);
-      spotAt('rhythm',p[0],p[1]-1.1,1.9,'🎵 버스킹 리듬 게임',rhythmGame,0xb06aff); })();
+      spotAt('rhythm',p[0],p[1]-3.2,1.9,'🎵 버스킹 리듬 게임',rhythmGame,0xb06aff); })();
     /* ── 캠핑장 ── */
     (function(){ var p=freeSpot(44,156,6,36), cxx=p[0], czz=p[1], gy=GH(cxx,czz); T2.reserve(cxx,czz,9); var g=new T.Group(); g.position.set(cxx,gy,czz); root.add(g);
       cy(g,M(0x8aa86a),0,0.03,0,6.4,0.06); [[-3.6,2.0,0xe8453f,0.4],[3.8,2.2,0x3fa0e8,-0.4],[0.2,-4.4,0xf0c040,0.1]].forEach(function(t){ var tg=new T.Group(); tg.position.set(t[0],0,t[1]); tg.rotation.y=t[3]; var dome=sp(tg,M(t[2]),0,0,0,1.5,1.2,1.5); dome.scale.set(1.5,1.2,1.5); cn(tg,M(t[2]),0,0.8,0,1.3,1.2); bx(tg,0x2a2a32,0,0.5,-1.4,0.9,1.0,0.05); bx(tg,0xf6f4ee,0,0.7,-1.43,0.5,0.6,0.02); sp(tg,EM(0xffe9a8,0.6),0,0.6,0.1,0.18); g.add(tg); });

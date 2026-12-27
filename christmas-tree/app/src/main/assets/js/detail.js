@@ -77,7 +77,7 @@ function free(x,z,r,o){ o=o||{}; r=r||0.35;
   return true; }
 var PLACED=0, STAT={}, PREC=[];
 function place(fn,x,z,yaw,s,r,o){ if(!free(x,z,r==null?0.35:r,o)) return false; var y=GHf(x,z); if(o&&o.y!=null) y+=o.y;
-  begin(x,y,z,yaw==null?rr(0,PI*2):yaw,s||1); var v0=CUR.mb.p.length, _ck=CUR, _g0={}; Object.keys(_ck.gl).forEach(function(k){ _g0[k]=_ck.gl[k].p.length; }); fn(); if(!(o&&o.col)){ var _g1={}; Object.keys(_ck.gl).forEach(function(k){ _g1[k]=[_g0[k]||0,_ck.gl[k].p.length]; }); PREC.push([x,z,(r==null?0.35:r)*(s||1),_ck,v0,_ck.mb.p.length,_g1]); } (STAT[fn.name||'anon']=STAT[fn.name||'anon']||[0,0]); STAT[fn.name||'anon'][0]++; STAT[fn.name||'anon'][1]+=(CUR.mb.p.length-v0)/3; mark(x,z,(r==null?0.35:r)*(s||1)); if(o&&o.col) COL.circle(x,z,o.col*(s||1)); if(o&&o.box) COL.box(x,z,o.box[0]*(s||1),o.box[1]*(s||1)); PLACED++; return true; }
+  begin(x,y,z,yaw==null?rr(0,PI*2):yaw,s||1); var v0=CUR.mb.p.length, _ck=CUR, _g0={}; Object.keys(_ck.gl).forEach(function(k){ _g0[k]=_ck.gl[k].p.length; }); fn(); var _pr; { var _g1={}; Object.keys(_ck.gl).forEach(function(k){ _g1[k]=[_g0[k]||0,_ck.gl[k].p.length]; }); PREC.push(_pr=[x,z,(r==null?0.35:r)*(s||1),_ck,v0/3,_ck.mb.p.length/3,_g1,0,[]]); } (STAT[fn.name||'anon']=STAT[fn.name||'anon']||[0,0]); STAT[fn.name||'anon'][0]++; STAT[fn.name||'anon'][1]+=(CUR.mb.p.length-v0)/3; mark(x,z,(r==null?0.35:r)*(s||1)); if(o&&o.col) _pr[8].push(COL.circle(x,z,o.col*(s||1))); if(o&&o.box) _pr[8].push(COL.box(x,z,o.box[0]*(s||1),o.box[1]*(s||1))); PLACED++; return true; }
 function scatter(rect,n,fn,o){ o=o||{}; if(!fn.name) n=Math.max(1,Math.round(n*0.65)); var ok=0, tr=0; while(ok<n&&tr<n*14){ tr++; var x=rr(rect[0],rect[1]), z=rr(rect[2],rect[3]);
   if(o.circ){ if(Math.hypot(x-o.circ[0],z-o.circ[1])>o.circ[2]) continue; }
   if(place(fn,x,z,o.yaw,o.s?o.s():1,o.r,o)) ok++; } return ok; }
@@ -420,9 +420,9 @@ G3.register('detail',{
     Object.keys(GLOWS).forEach(function(k){ var m=G3.mat(GLOWS[k],{roughness:0.5}); m.emissive=new T.Color(GLOWS[k]); m.emissiveIntensity=0.2; GMATS[k]=m; });
     var verts=0;
     Object.keys(CH).forEach(function(key){ var c=CH[key], o=c.mb.mesh(solidMat); if(o){ GR.add(o); verts+=c.mb.p.length/3; } c.obj=o; c.gobj={};
-      Object.keys(c.gl).forEach(function(k){ var q=c.gl[k].mesh(GMATS[k]); if(q){ GR.add(q); c.gobj[k]=q; } }); });
-    window.DETAIL_CLEAR=function(test){ var n=0, dirty=[]; function kill(mesh,a,b){ if(!mesh) return; var pa=mesh.geometry.attributes.position, arr=pa.array; if(b*3>arr.length) return; var x0=arr[a*3],y0=arr[a*3+1],z0=arr[a*3+2]; for(var i=a;i<b;i++){ arr[i*3]=x0; arr[i*3+1]=y0; arr[i*3+2]=z0; } if(dirty.indexOf(pa)<0) dirty.push(pa); }
-      PREC.forEach(function(r){ if(r[7]||!test(r[0],r[1],r[2])) return; r[7]=1; n++; var c=r[3]; kill(c.obj,r[4],r[5]); Object.keys(r[6]).forEach(function(k){ var m=c.gobj&&c.gobj[k]; if(m&&r[6][k][1]>r[6][k][0]) kill(m,r[6][k][0]/3,r[6][k][1]/3); }); });
+      Object.keys(c.gl).forEach(function(k){ var q=c.gl[k].mesh(GMATS[k]); if(q){ GR.add(q); c.gobj[k]=q; } }); c.mb=c.gl=null; /* 다 구웠으니 원본 배열은 놓아 준다 */ });
+    window.DETAIL_CLEAR=function(test,soft){ var n=0, dirty=[]; function kill(mesh,a,b){ if(!mesh) return; var pa=mesh.geometry.attributes.position, arr=pa.array; if(b*3>arr.length) return; var x0=arr[a*3],y0=arr[a*3+1],z0=arr[a*3+2]; for(var i=a;i<b;i++){ arr[i*3]=x0; arr[i*3+1]=y0; arr[i*3+2]=z0; } if(dirty.indexOf(pa)<0) dirty.push(pa); }
+      PREC.forEach(function(r){ if(r[7]||soft&&r[8].length||!test(r[0],r[1],r[2])) return; r[7]=1; n++; r[8].forEach(function(q){ if(q) q.dead=true; }); var c=r[3]; kill(c.obj,r[4],r[5]); Object.keys(r[6]).forEach(function(k){ var m=c.gobj&&c.gobj[k]; if(m&&r[6][k][1]>r[6][k][0]) kill(m,r[6][k][0]/3,r[6][k][1]/3); }); });
       dirty.forEach(function(pa){ pa.needsUpdate=true; }); return n; };
     try{ buildFlyers(GR); }catch(e){ console.warn('[detail] flyers',e); }
     wrapAllRooms();

@@ -245,9 +245,12 @@
 <script>
 /* 모든 AudioContext를 추적해 앱이 백그라운드/종료될 때 전부 멈춘다 */
 (function(){ var Orig=window.AudioContext||window.webkitAudioContext; if(!Orig) return; var all=window.__allAC=[], held=false;
-  function W(a){ var c=new Orig(a); all.push(c); if(held){ try{ c.suspend(); }catch(e){} } return c; }
+  /* 모듈마다 따로 만들면 소리 장치가 열 개 넘게 열려 배터리를 먹는다 → 하나를 같이 쓴다. 한 모듈의 suspend/close 가 다른 소리를 끄지 않게 막고, 앱 전체를 멈출 때만 진짜로 멈춘다. 따로 멈춰야 하는 것은 {own:true} */
+  var one=null;
+  function W(a){ if(a&&a.own){ var c=new Orig(); all.push(c); if(held){ try{ c.suspend(); }catch(e){} } return c; }
+    if(!one||one.state==='closed'){ one=new Orig(); one._rs=one.suspend.bind(one); var rr=one.resume.bind(one); one.suspend=one.close=function(){ return Promise.resolve(); }; one.resume=function(){ return held?Promise.resolve():rr(); }; all.push(one); if(held){ try{ one._rs(); }catch(e){} } } return one; }
   W.prototype=Orig.prototype; window.AudioContext=W; window.webkitAudioContext=W;
-  window.__suspendAllAudio=function(){ held=true; all.forEach(function(c){ try{ if(c.state!=='closed') c.suspend(); }catch(e){} }); };
+  window.__suspendAllAudio=function(){ held=true; all.forEach(function(c){ try{ if(c.state!=='closed') (c._rs||c.suspend).call(c); }catch(e){} }); };
   window.__unsuspendAllAudio=function(){ held=false; all.forEach(function(c){ try{ if(c.state==='suspended') c.resume(); }catch(e){} }); };
   document.addEventListener('visibilitychange',function(){ if(document.hidden) window.__suspendAllAudio(); else window.__unsuspendAllAudio(); });
   window.addEventListener('pagehide',function(){ window.__suspendAllAudio(); });
@@ -1022,7 +1025,7 @@ let actx=null, master=null, seqIdx=0, nextTime=0, schedTimer=null, soundOn=true;
 function initAudio(){
   if(actx) return;
   try{
-    actx=new (window.AudioContext||window.webkitAudioContext)();
+    actx=new (window.AudioContext||window.webkitAudioContext)({own:true});   /* 소리 끄기 단추로 이것만 멈춘다 */
     master=actx.createGain(); master.gain.value=0.0001; master.connect(actx.destination);
     master.gain.setValueAtTime(0.0001,actx.currentTime);
     master.gain.exponentialRampToValueAtTime(0.42,actx.currentTime+1.6);
@@ -1062,7 +1065,7 @@ function tryResumeAudio(){
   refreshHint();
 }
 window.__pauseAudio=function(){ try{ window.__suspendAllAudio&&window.__suspendAllAudio(); }catch(e){} try{ if(actx && actx.state==='running') actx.suspend(); }catch(e){} };
-window.__resumeAudio=function(){ try{ window.__unsuspendAllAudio&&window.__unsuspendAllAudio(); }catch(e){} try{ if(actx && soundOn && actx.state!=='running'){ actx.resume().then(()=>{nextTime=actx.currentTime+0.1;}); } }catch(e){} refreshHint(); };
+window.__resumeAudio=function(){ try{ window.__unsuspendAllAudio&&window.__unsuspendAllAudio(); if(actx&&!soundOn) actx.suspend(); }catch(e){} try{ if(actx && soundOn && actx.state!=='running'){ actx.resume().then(()=>{nextTime=actx.currentTime+0.1;}); } }catch(e){} refreshHint(); };
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) window.__pauseAudio(); else window.__resumeAudio(); });
 window.addEventListener('pagehide',()=>window.__pauseAudio());
 function toggleSound(){
@@ -2366,15 +2369,17 @@ function showToast(text){ toast={text:window.JOSA?JOSA(String(text)):text, t0:pe
 // 떠 있는 안내판(날씨·활동·곡 이름)을 피해 알림을 놓을 높이
 function toastY(x,w,h,y0){ let y=y0; const L=['t2chip','axHud','rideHud','taxiBadge','jobHud','bgmName','axWarn'].map(i=>document.getElementById(i)).filter(e=>e&&!e.hidden&&getComputedStyle(e).display!=='none'&&+getComputedStyle(e).opacity>.05).map(e=>e.getBoundingClientRect()).filter(q=>q.width&&q.top<H*.5&&q.right>x-4&&q.left<x+w+4).sort((a,b)=>a.top-b.top);
   L.forEach(q=>{ if(q.top<y+h+4&&q.bottom>y-4) y=q.bottom+8; }); return y; }
+// 오른쪽 세로 단추(건축·꾸미기·옷)가 알림을 덮지 않게: 단추들이 차지한 위아래 범위
+let _tsd=null, _tst=-1e9; function toastSide(ts){ if(ts-_tst<400) return _tsd; _tst=ts; let t=1e9, b=0; ['bedBtn','pnBtn','faBtn'].forEach(i=>{ const e=document.getElementById(i); if(!e||e.hidden||getComputedStyle(e).display==='none') return; const q=e.getBoundingClientRect(); if(!q.width||q.right<W-70) return; t=Math.min(t,q.top); b=Math.max(b,q.bottom); }); return _tsd=b?{t,b}:null; }
 function drawToast(ts){
   if(!toast) return; const age=ts-toast.t0; if(age>toast.dur){ toast=null; return; }
   const inT=340, outT=420; let p=1; if(age<inT)p=age/inT; else if(age>toast.dur-outT)p=(toast.dur-age)/outT;
   const ease=1-Math.pow(1-Math.max(0,Math.min(1,p)),3);
   ctx.save(); ctx.font='600 '+Math.max(12,Math.round(Math.min(W,H)*0.032))+'px "Space Grotesk",system-ui,sans-serif';
-  const pad=Math.max(12,W*0.035), mxw=W-pad*2-30;   // 화면보다 긴 알림은 두세 줄로 나눈다
-  let ls=toast.ls; if(!ls||toast.lw!==W||toast.lf!==ctx.font){ ls=[]; let cur=''; String(toast.text).split(' ').forEach(w0=>{ const t=cur?cur+' '+w0:w0; if(cur&&ctx.measureText(t).width>mxw){ ls.push(cur); cur=w0; } else cur=t; }); ls.push(cur); toast.ls=ls; toast.lw=W; toast.lf=ctx.font; }
+  const pad=Math.max(12,W*0.035), sb=toastSide(ts), mxw=W-pad*2-30-(sb?100:0);   // 화면보다 긴 알림은 두세 줄로 나눈다
+  let ls=toast.ls; if(!ls||toast.lw!==mxw||toast.lf!==ctx.font){ ls=[]; let cur=''; String(toast.text).split(' ').forEach(w0=>{ const t=cur?cur+' '+w0:w0; if(cur&&ctx.measureText(t).width>mxw){ ls.push(cur); cur=w0; } else cur=t; }); ls.push(cur); toast.ls=ls; toast.lw=mxw; toast.lf=ctx.font; }
   const lh=(parseFloat((ctx.font.match(/([\d.]+)px/)||[0,13])[1])||13)*1.4, tw=Math.min(mxw,Math.max.apply(null,ls.map(q=>ctx.measureText(q).width))), w=tw+30, h=Math.max(38,20+lh*ls.length);
-  const xEnd=W-w-pad; if(!toast.yt||ts-toast.yt>300){ toast.yt=ts; toast.ty=toastY(xEnd,w,h,pad+58+14); if(toast.y==null) toast.y=toast.ty; } toast.y+=(toast.ty-toast.y)*.2; const y=toast.y, slide=(1-ease)*(w+pad+14), x=xEnd+slide;
+  const xEnd=W-w-pad; if(!toast.yt||ts-toast.yt>300){ toast.yt=ts; toast.ty=toastY(xEnd,w,h,pad+58+14); if(toast.y==null) toast.y=toast.ty; } toast.y+=(toast.ty-toast.y)*.2; const y=toast.y, slide=(1-ease)*(w+pad+14), in0=sb&&y+h>sb.t-4&&y<sb.b+4?56-pad+8:0; toast.in=toast.in==null?in0:toast.in+(in0-toast.in)*.2; const x=xEnd-toast.in+slide;
   ctx.globalAlpha=0.35+0.65*ease;
   ctx.shadowColor='rgba(0,0,0,0.22)'; ctx.shadowBlur=12; ctx.shadowOffsetY=3;
   ctx.fillStyle='rgba(255,255,255,0.97)'; rr(x,y,w,h,Math.min(h/2,19)); ctx.fill(); ctx.shadowColor='transparent';
@@ -2806,6 +2811,7 @@ var SCRIPTS=[
   ["js/solidfill.js",4],
   ["js/curvefix.js",3],
   ["js/lod.js",4],
+  ["js/nearcull.js",5],["js/slim.js",3],
   ["js/autoq.js",3],
   ["js/ig_3d.js",22],
   ["js/ig_3d2.js",9],
