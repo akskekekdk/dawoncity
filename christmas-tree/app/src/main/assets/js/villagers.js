@@ -158,7 +158,7 @@ function walk(r,tx,tz,dt,P){ var dx=tx-r.x, dz=tz-r.z, d=Math.hypot(dx,dz); if(d
   r.ry=Math.atan2(dx,dz); return true; }
 function nearVil(P){ var best=null, bd=2.4; VIL.forEach(function(v){ var r=RT[v.id]; if(!r||r.sleep||!r.g.visible) return; var d=Math.hypot(r.x-P.px,r.z-P.pz); if(d<bd){ bd=d; best=v; } }); return best; }
 dynHook();
-function dynHook(){ X.dynHooks.push(function(P){ var v=nearVil(P); if(!v) return null; var r=RT[v.id]; return {x:r.x,z:r.z,l:'💬 '+v.n+'와(과) 이야기하기',a:function(){ openVil(v); }}; }); }
+function dynHook(){ X.dynHooks.push(function(P){ var v=nearVil(P); if(!v) return null; var r=RT[v.id]; return {x:r.x,z:r.z,l:JOSA('💬 '+v.n+'와(과) 이야기하기'),a:function(){ openVil(v); }}; }); }
 
 function spawnVil(v){
   var P0=T2.freeSpot; var hg=new T.Group(); root.add(hg); v._hg=hg; v.gone=false; if(!v.i&&v.i!==0){ v.i=VIL.indexOf(v); } VM[v.id]=v;

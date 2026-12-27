@@ -46,7 +46,7 @@ G3.register('terrain_more',{ build:function(G){
     T2.spot({id:'tm_tunnel_'+Math.round(cx)+'_'+Math.round(cz),x:cx,z:cz,r:2.2,label:'🔦 산굴 탐험하기',act:function(){ openExp(window.CAVE3D?'cave3d':'cavelight',function(){ EXP.roomOverride='cave_'+(101+n); if(window.CAVE3D) CAVE3D.over='이름 없는 산굴'; }); }}); });
 
   /* 🐠 해저(수중) 유리터널 연못: 연못 한가운데를 가로지르는 유리 터널 */
-  site('glass',6,14,11,50,function(cx,cz){ var g=grp(cx,cz), r=8.5, wat=new T.Mesh(new T.CircleGeometry(r,32),M(0x3a9ad0,{roughness:0.2,transparent:true,opacity:0.8})); wat.rotation.x=-PI/2; wat.position.y=0.06; g.add(wat);
+  site('glass',6,14,11,50,function(cx,cz){ if(Math.abs(cx+268)<3&&Math.abs(cz-452)<3) return; /* 비탈이라 물이 기울어진다 */ var g=grp(cx,cz), r=8.5, wat=new T.Mesh(new T.CircleGeometry(r,32),M(0x3a9ad0,{roughness:0.2,transparent:true,opacity:0.8})); wat.rotation.x=-PI/2; wat.position.y=0.06; g.add(wat);
     var dp=new T.Mesh(new T.CircleGeometry(r*0.7,28),M(0x1a5a90,{transparent:true,opacity:0.7})); dp.rotation.x=-PI/2; dp.position.y=0.08; g.add(dp);
     COL.water(function(x,z){ var dx=x-cx, dz=z-cz; return dx*dx+dz*dz<(r-0.3)*(r-0.3); }); COL.bridge(cx,cz,r+3.2,1.4);
     box(g,2*(r+3),0.25,3,0xcfd8e0,0,0.2,0); var tube=new T.Mesh(new T.CylinderGeometry(1.7,1.7,2*(r+2.6),14,1,true,0,PI),M(0xbfe8ff,{roughness:0.1,transparent:true,opacity:0.3})); tube.material.side=T.DoubleSide; tube.rotation.z=PI/2; tube.position.set(0,0.3,0); g.add(tube);

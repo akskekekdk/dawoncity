@@ -102,7 +102,7 @@ G3.register('citynet',{ build:function(G){
   var T=G.THREE, g=new T.Group(); g.name='citynet'; G.scene.add(g); this._g=g;
   window.__reserve0=(window.WORLD_RESERVE||[]).slice(); try{ if(window.WATERROUND) WATERROUND.compute(); }catch(e){ console.warn('[waterround]',e); }
   var M={ asp:G.mat(0x585b63,{roughness:0.95}), walk:G.mat(0xcfc9bb,{roughness:1}), curb:G.mat(0xa8a49a,{roughness:1}), yel:G.mat(0xf4d03a,{roughness:0.8}), wht:G.mat(0xeeeeee,{roughness:0.8}), med:G.mat(0x6aa860,{roughness:1}), ball:G.mat(0xb3ab9c,{roughness:1}), rail:G.mat(0xc9ccd2,{roughness:0.5,metalness:0.4}), slp:G.mat(0x4a3a2c,{roughness:1}) };
-  var PO={ball:-13,slp:-14,rail:-15,asp:-16,walk:-17,curb:-17,yel:-18,wht:-18,med:-17}; Object.keys(PO).forEach(function(k){ var m=M[k]; m.polygonOffset=true; m.polygonOffsetFactor=PO[k]; m.polygonOffsetUnits=PO[k]; });
+  var PO={ball:-13,slp:-14,rail:-17,asp:-16,walk:-17,curb:-17,yel:-18,wht:-18,med:-17}; Object.keys(PO).forEach(function(k){ var m=M[k]; m.polygonOffset=true; m.polygonOffsetFactor=PO[k]; m.polygonOffsetUnits=PO[k]; });
   var chunks={};
   function acc(key,mk){ var c=chunks[key]||(chunks[key]={}); return c[mk]||(c[mk]=mkAcc()); }
   // 모든 도로의 중심 샘플 공간해시(교차로에서 차선·인도 생략용)

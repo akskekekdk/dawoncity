@@ -28,7 +28,7 @@ function mDash(){ return M(PL,.86,0,{b:'g'}); } function mSoft(){ return M(LE,.7
 function Disp(w,h,every,draw){ var c=cv(w,h), g=c.getContext('2d'), t=tex(c), a=1e9; var m=new T.MeshBasicMaterial({map:t}); return {m:m,tick:function(dt,F){ a+=dt; if(a<every) return; a=0; g.setTransform(1,0,0,1,0,0); draw(g,w,h,F); t.needsUpdate=true; }}; }
 var FT='"Noto Sans KR",system-ui,sans-serif';
 function hhmm(){ var d=new Date(); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
-function kmh(F){ return Math.round(Math.abs(F.speed)*11); }
+function kmh(F){ var c=window.ACT&&ACT.riding&&ACT.cur; return Math.round(Math.abs(F.speed)*(c&&/^(hangglide|paraglide|jetski|kayak)$/.test(c.id)?3.6:11)); }   /* 활동 안내판과 같은 단위로 */
 var odo=0; try{ odo=+localStorage.getItem('fpv_odo')||0; }catch(e){} var odoS=0;
 function drive(F,dt){ var d=Math.abs(F.speed)*dt*3; odo+=d/1000; odoS+=dt; if(odoS>10){ odoS=0; try{ localStorage.setItem('fpv_odo',odo.toFixed(2)); }catch(e){} } }
 function arc(g,x,y,r,a0,a1,w,c){ g.strokeStyle=c; g.lineWidth=w; g.beginPath(); g.arc(x,y,r,a0,a1); g.stroke(); }

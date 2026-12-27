@@ -37,7 +37,7 @@ function room(d,th){
   var h=function(i){ return hash(d.id.split('').reduce(function(a,ch){ return (a*31+ch.charCodeAt(0))%100003; },7)*0.37+i*1.7); };
   var dh=(h(1)-.5)*0.28, ds=(h(2)-.5)*0.2, dl=(h(3)-.5)*0.12, dh2=(h(4)-.5)*0.18;
   var out={ f:shift(th.f,dh2,ds,dl*0.8), w:shift(th.w,dh,ds,dl), b:shift(th.b,dh,ds,dl*0.8), r:shift(th.r,dh,ds,dl*0.6) };
-  var who=(d.who||th.who||[]).map(function(w,i){ var nm=RES_N[Math.floor(h(10+i)*RES_N.length)], ln=LINES[Math.floor(h(20+i)*LINES.length)].map(function(t){ return t.replace(/\{n\}/g,d.name); }); return [nm+' '+(w[1]||''),w[1],w[2],ln.concat(w[3]||[]).slice(0,3),w[4],w[5]]; });
+  var who=(d.who||th.who||[]).map(function(w,i){ var nm=RES_N[Math.floor(h(10+i)*RES_N.length)], ln=LINES[Math.floor(h(20+i)*LINES.length)].map(function(t){ t=t.replace(/\{n\}/g,d.name); return window.JOSA?JOSA(t):t; }); return [nm+' '+(w[1]||''),w[1],w[2],ln.concat(w[3]||[]).slice(0,3),w[4],w[5]]; });
   out.who=who.map(function(w){ return [w[0],w[1],w[2],w[3]]; });
   // 소품: 3~4개를 건물마다 다르게 고른다(우측/좌측 벽·뒷벽)
   var kinds=['rug','shelf','plant','lamp','frames','banner','table','crate'], pick=[], i2, used={};

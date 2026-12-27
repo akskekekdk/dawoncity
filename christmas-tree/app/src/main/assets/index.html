@@ -174,6 +174,7 @@
     background:rgba(255,255,255,0.88); color:#394760; font-size:24px; line-height:1; cursor:pointer;
     display:grid; place-items:center; box-shadow:0 3px 10px rgba(0,0,0,.28); transition:transform .12s}
   #btnEmote:active{transform:scale(.9)}
+  body.talk #bldName{bottom:calc(env(safe-area-inset-bottom,0px) + 82px)!important}   /* 말 걸기 단추 위로 */
   #bldName{position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 22px); transform:translateX(-50%); z-index:29; max-width:46vw; padding:7px 14px; border-radius:18px; background:rgba(30,40,60,.82); color:#fff; font:800 15px system-ui,sans-serif; text-align:center; pointer-events:none; opacity:0; transition:opacity .2s}
   #bldName.on{opacity:1}
   #btnCruise{position:fixed; left:76px; bottom:calc(env(safe-area-inset-bottom,0px) + 72px); z-index:30; height:40px; padding:0 14px; border-radius:20px; border:2px solid #fff; background:#2a8fd0; color:#fff; font:800 14px system-ui,sans-serif; box-shadow:0 3px 10px rgba(0,0,0,.28)}
@@ -1175,7 +1176,7 @@ function initWorld(){ hero.x=W*0.5; hero.y=H*0.72; dog.x=W*0.4; dog.y=H*0.77; ma
     P.px=sv.x; P.pz=sv.z; M3.px=sv.x-0.5; M3.pz=sv.z-0.12; D3.px=sv.x+0.42; D3.pz=sv.z-0.5;
     setTimeout(()=>{ try{ if(MODE==='hub'&&window.COL){ const q=COL.resolve(P.px,P.pz,0.3); if(Math.abs(q[0]-P.px)+Math.abs(q[1]-P.pz)>0.01){ P.px=q[0]; P.pz=q[1]; } } }catch(e){} },2500); } }catch(e){}
   setRoomUI(); }
-function savePos(){ try{ if(worldInit && MODE==='hub' && !transitioning && !(window.CAR&&CAR.driving) && !(window.BOAT&&BOAT.riding) && !(window.RIDE&&RIDE.riding)) localStorage.setItem('lastPos',JSON.stringify({x:+P.px.toFixed(2),z:+P.pz.toFixed(2)})); }catch(e){} }
+function savePos(){ try{ if(worldInit && MODE==='hub' && !transitioning && !(window.CAR&&CAR.driving) && !(window.BOAT&&BOAT.riding) && !['RIDE','ACT','BUS','BALLOON','TAXI','TRAFFIC','CABLE'].some(k=>window[k]&&(window[k].riding||k==='TAXI'&&window[k].active)) /* 타는 중에는 마지막으로 서 있던 땅을 기억한다 */) localStorage.setItem('lastPos',JSON.stringify({x:+P.px.toFixed(2),z:+P.pz.toFixed(2)})); }catch(e){} }
 setInterval(savePos,1500); document.addEventListener('visibilitychange',()=>{ if(document.hidden) savePos(); }); window.addEventListener('pagehide',savePos);
 
 // 층 선택 패널: ROOM_META[방].floors={label,n,id:(층)=>방id} 가 있으면 엘리베이터 패널 표시
@@ -1376,7 +1377,8 @@ function updateHub3In(dt,joyW){
     for(let k=0;k<2;k++) footP.push({x:pr.sx+(Math.random()-0.5)*pr.sc*0.28, y:pr.sy-2,
       vx:(Math.random()-0.5)*50 - P.dir*36, vy:-26-Math.random()*44, life:0, max:0.42+Math.random()*0.26, sz:1.4+Math.random()*2.2}); } }
   // 남자(두 번째 사람): 여자 왼쪽 옆을 따라 걸음
-  { const tx=P.px-0.46, tz=P.pz-0.1, mdx=tx-M3.px, mdz=tz-M3.pz, mdd=Math.hypot(mdx,mdz);
+  { M3._sc=(M3._sc||0)-dt; if(M3._sc<=0||!M3._sd){ M3._sc=.35; const S0=[[-0.46,-0.1],[0.46,-0.1],[0,-0.6],[0,0.55]]; M3._sd=S0.find(o=>{ const w=COL.resolve(P.px+o[0],P.pz+o[1],.2); return Math.hypot(w[0]-P.px-o[0],w[1]-P.pz-o[1])<.06; })||S0[0]; }   // 왼쪽이 막혀 있으면 오른쪽·뒤에 선다
+    const tx=P.px+M3._sd[0], tz=P.pz+M3._sd[1], mdx=tx-M3.px, mdz=tz-M3.pz, mdd=Math.hypot(mdx,mdz);
     M3.moving=mdd>0.12; if(M3.moving){ const k=Math.min(1,dt*5); { const r=COL.move(M3.px,M3.pz,M3.px+mdx*k,M3.pz+mdz*k,0.22,{swim:(window.SWIM&&SWIM.wet(M3))}); M3.px=r[0]; M3.pz=r[1]; } if(mdx<-0.02)M3.dir=-1; else if(mdx>0.02)M3.dir=1; M3.bob+=dt*10; } else M3.bob*=0.7; }
   // 강아지: 뒤쪽 가운데로 살짝 떨어져 따라옴
   if(!PIGGY.on){ const tgx=P.px+0.12, tgz=P.pz-0.4, dx=tgx-D3.px, dz=tgz-D3.pz, dd=Math.hypot(dx,dz);
@@ -1386,14 +1388,17 @@ function updateHub3In(dt,joyW){
     if(dr){ enterRoom(dr.room||dr.id, dr); }
     else if(COL.doors().length===0){ for(const b of BUILDINGS){ if(Math.hypot(P.px-b.px,P.pz-b.pz)<0.62){ enterRoom(b.id); break; } } } }
   // 동반자가 장애물에 걸려 너무 멀어지면 플레이어 곁으로
-  if(Math.hypot(M3.px-P.px,M3.pz-P.pz)>5){ M3.px=P.px-0.5; M3.pz=P.pz-0.2; }
-  if(Math.hypot(D3.px-P.px,D3.pz-P.pz)>5){ D3.px=P.px+0.4; D3.pz=P.pz-0.5; }
+  if(!M3.seat) unstick(M3,-0.46,-0.1,0.22,dt); if(!PIGGY.on&&!D3.seat) unstick(D3,0.12,-0.4,0.16,dt);
   updateNearest();
   // 동반 캐릭터가 가끔 자동으로 리액션(생동감)
   autoReactT-=dt; if(autoReactT<=0 && !emoteOpen){ autoReactT=7+Math.random()*9;
     const who=Math.random()<0.5?'man':'dog';
     popBubble(who==='dog'?pick(['🐾','❤️','🎉']):pick(['😀','👋','❤️','😮']), who); }
 }
+// 동반자가 모퉁이나 물건 틈에 끼어 1초 넘게 못 따라오면(또는 5m 넘게 떨어지면) 내 곁의 빈자리로 옮긴다
+const MATE_AT=[[0,0],[.46,-.1],[-.2,-.55],[.3,-.5],[-.3,.5],[.35,.45],[0,.6],[-.7,0],[.7,0]];
+function unstick(a,ox,oz,r,dt){ const d=Math.hypot(a.px-P.px,a.pz-P.pz); a._st=a._st||{t:0,d:9,c:0,in:0}; const q=a._st; q.c-=dt; if(q.c<=0){ q.c=.25; const w=COL.resolve(a.px,a.pz,r); q.in=Math.hypot(w[0]-a.px,w[1]-a.pz)>.18?1:0; q.t=(q.in||d>1.3&&d>q.d-.05)?q.t+.25:0; q.d=d; }
+  if(d<=5&&q.t<1.1) return; q.t=0; q.d=9; for(const m of MATE_AT){ const x=P.px+(m[0]||m[1]?m[0]:ox), z=P.pz+(m[0]||m[1]?m[1]:oz), w=COL.resolve(x,z,r); if(Math.hypot(w[0]-x,w[1]-z)<.03){ a.px=x; a.pz=z; return; } } a.px=P.px; a.pz=P.pz; }
 // 3D 실내: 방 바닥에서 걷기 + 동반 따라오기 + 앞(카메라쪽)으로 밀면 나가기
 const ROOM3={minX:-2.2, maxX:2.2, minZ:-0.35, maxZ:2.9};
 function updateRoom3(dt){
@@ -2055,9 +2060,9 @@ function drawHub3(ts,dt){
   if(!(window.FPV&&FPV.on)){ drawClock(); drawMinimap(); } else if(mapLvl===2) drawMinimap();   // 1인칭에선 계기판·내비가 시계와 지도를 대신한다
   // 첫 진입 시 크리스마스 D-day 토스트(한 번)
   if(!toastShown){ toastShown=true; const dd=Math.ceil((new Date(new Date().getFullYear(),11,25)-new Date())/86400000);
-    showToast(dd>0?('🎄 크리스마스까지 D-'+dd):(dd===0?'🎄 메리 크리스마스!':'❄️ 눈이 내려요')); }
+    if(dd>=0&&dd<=31) showToast(dd>0?('🎄 크리스마스까지 D-'+dd):'🎄 메리 크리스마스!'); else { const wk=window.WEATHER&&WEATHER.kind, h0=new Date().getHours(); showToast(wk==='snow'?'❄️ 눈이 내려요':wk==='rain'?'🌧️ 비가 내려요. 우산 챙기세요':h0<5||h0>=22?'🌙 조용한 밤의 다윤마을이에요':h0<11?'☀️ 좋은 아침이에요!':h0<18?'👋 다윤마을에 온 걸 환영해요':'🌆 저녁 산책 어때요?'); } }
   drawToast(ts);
-  if(!nearest && !emoteOpen && !(window.FPV&&FPV.on)){
+  if(!nearest && !emoteOpen && !(window.FPV&&FPV.on) && !((window.RIDE&&RIDE.riding)||(window.ACT&&ACT.riding)||(window.BUS&&BUS.riding)||(window.TAXI&&TAXI.active))){
     ctx.save(); ctx.globalAlpha=0.85; ctx.textAlign='center'; ctx.fillStyle='rgba(60,66,86,0.92)';
     ctx.font='600 '+Math.max(11,Math.round(Math.min(W,H)*0.026))+'px "Space Grotesk",system-ui,sans-serif';
     ctx.fillText((window.CAR&&CAR.driving)?'드래그해서 운전 · 놓으면 서서히 멈춰요':'드래그해서 걷기 · 끝까지 밀면 달리기 · 😀 리액션', W/2, H-14);
@@ -2067,6 +2072,9 @@ function drawHub3(ts,dt){
 // ── 상단 시계 HUD (동물의숲풍) ──
 function drawClock(){
   const d=new Date(); let h=d.getHours(); const m=d.getMinutes();
+  if(riding3()){ /* 타는 중: 내리기 단추와 시점 단추 사이에 작은 시계만 */ const bar=document.getElementById('fpvBar'), ex=document.getElementById('btnCarExit'), q=bar&&bar.getBoundingClientRect(), e=ex&&ex.getBoundingClientRect();
+    const L=(e&&e.width?e.right:10)+8, R=(q&&q.width?q.left:W-10)-8, w=Math.min(92,R-L); if(w<62) return; const x0=(L+R)/2-w/2, n0=nightAmt();
+    ctx.save(); ctx.fillStyle=_mix('#fffdf7','#1c2a54',n0*0.95); ctx.globalAlpha=.92; rr(x0,15,w,34,17); ctx.fill(); ctx.globalAlpha=1; ctx.fillStyle=n0>.5?'#eaf0ff':'#45372a'; ctx.font='700 17px "Space Grotesk",system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText((h%12||12)+':'+String(m).padStart(2,'0'),x0+w/2,33); ctx.restore(); return; }
   const na=nightAmt(); const night=na>0.5;
   const ap=h<12?'AM':'PM'; let hh=h%12; if(hh===0)hh=12;
   const days=['일','월','화','수','목','금','토'];
@@ -2107,7 +2115,8 @@ function mapRect(lv){ const full=(lv===2);
   if(full){ const h=H*0.9, w=Math.min(W*0.92,h*spanX/spanZ); return {x:(W-w)/2,y:(H-h)/2,w,h}; }
   const hMax=lv===1?H*0.74:H*0.23;   // 작게 ≈ 이전의 3배 면적, 중간은 화면 대부분
   let w=Math.min(W*(lv===1?0.55:0.17), hMax*spanX/spanZ), h=w*spanZ/spanX; if(h>hMax){ h=hMax; w=h*spanX/spanZ; }
-  return {x:pad,y:top,w,h}; }
+  return {x:pad,y:riding3()?62:top,w,h}; }   // 타는 중에는 ⬇ 내리기 단추 아래로 내린다
+const riding3=()=>document.body.classList.contains('drv');
 function drawMapInto(R,full,lv){
   const spanX=TOWN.maxX-TOWN.minX, spanZ=TOWN.maxZ-TOWN.minZ, scx=R.w/spanX, scz=R.h/spanZ;
   const mp=(wx,wz)=>[R.x+((TOWN.maxX-wx)/spanX)*R.w, R.y+R.h-((wz-TOWN.minZ)/spanZ)*R.h];   // 3D 카메라 기준: +x는 화면 왼쪽
@@ -2251,7 +2260,7 @@ function refreshGear(){ const gb=document.getElementById('gearBox'); if(!gb||!wi
 let _talkTxt='';
 function updateTalkBtn(){ const b=document.getElementById('btnTalk'); if(!b) return;
   const show=!!nearest && MODE==='hub' && !emoteOpen && !(window.CAR&&CAR.driving);
-  if(b.hidden===show) b.hidden=!show;
+  if(b.hidden===show){ b.hidden=!show; document.body.classList.toggle('talk',show); }
   if(show){ const t=(nearest.kind==='building'?'🚪 ':/^[가-힣]/.test(nearest.verb||'')?'💬 ':'')+nearest.verb;   /* 이미 그림이 붙은 이름(🚌 마을버스 타기 등)에는 말풍선을 덧붙이지 않는다 */ if(t!==_talkTxt){ _talkTxt=t; b.textContent=t; } } }
 (function(){ const b=document.getElementById('btnTalk'); if(b){ b.addEventListener('click',e=>{ e.stopPropagation(); triggerNearest(); }); b.addEventListener('pointerdown',e=>e.stopPropagation()); } })();
 const NPC_REPLY=['안녕하세요! 오늘 날씨 좋네요~','어서 와요! 구경 잘 하세요.','요즘 마을이 점점 커져서 길을 자꾸 잃어버려요.','저기 산에 올라가 보셨어요? 경치가 끝내줘요!','차 조심하세요! 얼마 전에도 사고가 났어요.','스린야시장 가보셨어요? 닭튀김이 최고예요.','성균관대 근처에 이상한 연구실이 생겼대요.','오늘도 좋은 하루 보내세요 ☺️','여긴 평화로운 마을이에요.','같이 사진 찍을래요? 📷'];
@@ -2353,7 +2362,10 @@ function drawEmoteWheel(){
   ctx.restore();
 }
 // ── NookPhone식 슬라이드 토스트 ──
-function showToast(text){ toast={text, t0:performance.now(), dur:3800}; }
+function showToast(text){ toast={text:window.JOSA?JOSA(String(text)):text, t0:performance.now(), dur:3800}; }
+// 떠 있는 안내판(날씨·활동·곡 이름)을 피해 알림을 놓을 높이
+function toastY(x,w,h,y0){ let y=y0; const L=['t2chip','axHud','rideHud','taxiBadge','jobHud','bgmName','axWarn'].map(i=>document.getElementById(i)).filter(e=>e&&!e.hidden&&getComputedStyle(e).display!=='none'&&+getComputedStyle(e).opacity>.05).map(e=>e.getBoundingClientRect()).filter(q=>q.width&&q.top<H*.5&&q.right>x-4&&q.left<x+w+4).sort((a,b)=>a.top-b.top);
+  L.forEach(q=>{ if(q.top<y+h+4&&q.bottom>y-4) y=q.bottom+8; }); return y; }
 function drawToast(ts){
   if(!toast) return; const age=ts-toast.t0; if(age>toast.dur){ toast=null; return; }
   const inT=340, outT=420; let p=1; if(age<inT)p=age/inT; else if(age>toast.dur-outT)p=(toast.dur-age)/outT;
@@ -2362,7 +2374,7 @@ function drawToast(ts){
   const pad=Math.max(12,W*0.035), mxw=W-pad*2-30;   // 화면보다 긴 알림은 두세 줄로 나눈다
   let ls=toast.ls; if(!ls||toast.lw!==W||toast.lf!==ctx.font){ ls=[]; let cur=''; String(toast.text).split(' ').forEach(w0=>{ const t=cur?cur+' '+w0:w0; if(cur&&ctx.measureText(t).width>mxw){ ls.push(cur); cur=w0; } else cur=t; }); ls.push(cur); toast.ls=ls; toast.lw=W; toast.lf=ctx.font; }
   const lh=(parseFloat((ctx.font.match(/([\d.]+)px/)||[0,13])[1])||13)*1.4, tw=Math.min(mxw,Math.max.apply(null,ls.map(q=>ctx.measureText(q).width))), w=tw+30, h=Math.max(38,20+lh*ls.length);
-  const y=pad+58+14, xEnd=W-w-pad, slide=(1-ease)*(w+pad+14), x=xEnd+slide;
+  const xEnd=W-w-pad; if(!toast.yt||ts-toast.yt>300){ toast.yt=ts; toast.ty=toastY(xEnd,w,h,pad+58+14); if(toast.y==null) toast.y=toast.ty; } toast.y+=(toast.ty-toast.y)*.2; const y=toast.y, slide=(1-ease)*(w+pad+14), x=xEnd+slide;
   ctx.globalAlpha=0.35+0.65*ease;
   ctx.shadowColor='rgba(0,0,0,0.22)'; ctx.shadowBlur=12; ctx.shadowOffsetY=3;
   ctx.fillStyle='rgba(255,255,255,0.97)'; rr(x,y,w,h,Math.min(h/2,19)); ctx.fill(); ctx.shadowColor='transparent';
@@ -2630,6 +2642,8 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 (function(){
 var SCRIPTS=[
   ["vendor/three.min.js",589],
+  ["js/savefix.js",5],
+  ["js/josa.js",2],
   ["js/collide.js",6],
   ["js/layout.js",14],
   ["js/layout_net.js",16],
@@ -2790,6 +2804,7 @@ var SCRIPTS=[
   ["js/cutaway.js",3],
   ["js/solidmap.js",6],
   ["js/solidfill.js",4],
+  ["js/curvefix.js",3],
   ["js/lod.js",4],
   ["js/autoq.js",3],
   ["js/ig_3d.js",22],

@@ -141,7 +141,7 @@ var SEO={z:592};
 var locks=function(){ var cz=CZ(); cz.locks=cz.locks||[]; return cz.locks; };
 G3.register('cities_seoul',{ build:function(G){ var root=new T.Group(); root.name='seoul'; G.scene.add(root); this._r=root; var z0=SEO.z; var self=this;
   T2.world.extend(735);
-  land(6,70,z0-8,z0+12.2,[]); land(6,70,z0+26.8,z0+150,[]); var lnd=new T.Mesh(new T.PlaneGeometry(140,150),G.mat(0xc8c8c0,{roughness:1})); lnd.rotation.x=-PI/2; lnd.position.set(0,0.02,z0+68); root.add(lnd);
+  land(6,70,z0-8,z0+12.2,[]); land(6,70,z0+26.8,z0+150,[]); var lnd=new T.Mesh(new T.PlaneGeometry(140,150),G.mat(0x9ec98a,{roughness:1})); lnd.rotation.x=-PI/2; lnd.position.set(0,0.02,z0+68); root.add(lnd);
   var grass=new T.Mesh(new T.PlaneGeometry(140,16),G.mat(0x8ac868,{roughness:1})); grass.rotation.x=-PI/2; grass.position.set(0,0.03,z0-1); root.add(grass);
   /* 정류장 */
   (function(){ var g=grp(root); bx(g,0x6a6a72,-1.4,1.2,z0+2.5,0.12,2.4,0.12); bx(g,0x6a6a72,1.4,1.2,z0+2.5,0.12,2.4,0.12); bx(g,0x2a6ac8,0,2.45,z0+2.5,3.2,0.14,1.4); bx(g,0xcfe4f6,0,1.3,z0+3.05,2.6,1.6,0.05); plate(g,'🚌 마을버스','서울 한강공원 · 도심','#2a6ac8',2.6,0.6,0,2.95,z0+2.2,PI); padRing(g,0,z0+0.5,0x2a6ac8,0.03); bake(g); })();

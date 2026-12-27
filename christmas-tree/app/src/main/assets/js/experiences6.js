@@ -189,7 +189,7 @@ EXP.reg({id:'cavelight',match:/^(cave_\d+|cave_.*|tunnel_.*|dx_mushroom.*)$/,lab
   var id=EXP.roomOverride||curRoom(), nm=roomName(id)||id, kind='crystal';
   if(/박쥐/.test(nm)) kind='bat'; else if(/광산/.test(nm)) kind='mine'; else if(/이끼/.test(nm)) kind='moss'; else if(/얼음/.test(nm)) kind='ice'; else if(/호박/.test(nm)) kind='amber';
   var K={crystal:{bg:'#241a3a',em:['💎','🔮','✨'],tx:'수정'},bat:{bg:'#1a1a24',em:['🦇','🦇','🕷️'],tx:'박쥐'},mine:{bg:'#2a2218',em:['⛏️','🪨','🔦','🪙'],tx:'광석'},moss:{bg:'#142418',em:['🍄','🌿','🐛'],tx:'이끼 버섯'},ice:{bg:'#18283a',em:['❄️','🧊','🐧'],tx:'얼음'},amber:{bg:'#2a1a10',em:['🟠','🪲','🦂'],tx:'호박'}}[kind];
-  var S=ov('🔦 '+nm+' — 손전등을 움직이며 숨은 '+K.tx+'을(를) 찾아 눌러요',K.bg,done), g=S.g;
+  var S=ov(JOSA('🔦 '+nm+' — 손전등을 움직이며 숨은 '+K.tx+'을(를) 찾아 눌러요'),K.bg,done), g=S.g;
   var R=rnd(hashStr(id)), items=[], found=0, lx=0.5, ly=0.5, lit=false, off=document.createElement('canvas'), rock=[];
   for(var i=0;i<14;i++) items.push({u:0.08+R()*0.84,v:0.2+R()*0.7,e:K.em[i%K.em.length],f:0,ph:R()*6,s:30+R()*18});
   for(var j=0;j<90;j++) rock.push({u:R(),v:R(),r:6+R()*30,a:0.05+R()*0.12});

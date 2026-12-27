@@ -66,7 +66,7 @@ var B=null;
 var MILLS=[], FLY=false;
 G3.register('netherlands',{ build:function(G){ var root=new T.Group(); root.name='netherlands'; G.scene.add(root); this._r=root; T2.world.extend(1065);
   CG.land(6,70,N0-12,N0+31.5,[]); CG.land(6,70,N0+40.5,N0+140,[]);
-  var lawn=new T.Mesh(new T.PlaneGeometry(140,45),G.mat(0x7ac85a,{roughness:1})); lawn.rotation.x=-PI/2; lawn.position.set(0,.02,N0+10); root.add(lawn); var l2=new T.Mesh(new T.PlaneGeometry(140,100),G.mat(0xb8b0a0,{roughness:1})); l2.rotation.x=-PI/2; l2.position.set(0,.02,N0+90); root.add(l2);
+  var lawn=new T.Mesh(new T.PlaneGeometry(140,45),G.mat(0x7ac85a,{roughness:1})); lawn.rotation.x=-PI/2; lawn.position.set(0,.02,N0+10); root.add(lawn); var l2=new T.Mesh(new T.PlaneGeometry(140,100),G.mat(0x9ec98a,{roughness:1})); l2.rotation.x=-PI/2; l2.position.set(0,.02,N0+90); root.add(l2);
   var CN=new T.Mesh(new T.PlaneGeometry(140,9),G.mat(0x4a8a98,{roughness:.2})); CN.rotation.x=-PI/2; CN.position.set(0,.05,N0+36); root.add(CN); COL.water(function(x,z){ return z>N0+31.5&&z<N0+40.5&&Math.abs(x-30)>3.2&&Math.abs(x+30)>3.2&&Math.abs(x)>3.2; });
   [-30,0,30].forEach(function(bxp){ COL.bridge(bxp,N0+36,3.2,5.4); if(bxp===30) return; /* 강폭이 넓어져 waterfix.js 가 양쪽 기슭까지 새로 놓는다 */ var b=grp(root); bx(b,0xb89a78,bxp,.3,N0+36,6.2,.6,10); bx(b,0x8a6a4a,bxp-3,1.0,N0+36,.2,1.2,10); bx(b,0x8a6a4a,bxp+3,1.0,N0+36,.2,1.2,10); });
   /* 정류장 · 스키폴 */ var sh=grp(root); shelter(sh,0,N0+2,'네덜란드 · Welkom!',0xe86a1a); plate(sh,'✈️ Welkom','네덜란드에 오신 걸 환영해요','#e86a1a',2.8,.6,0,5.2,N0+14,PI); T2.bus.add('nl',{name:'네덜란드 (암스테르담·풍차·튤립)',emoji:'🇳🇱',x:0,z:N0+.8,maxZ:1065,desc:'비행기로 이동! 튤립 정원 · 풍차 · 운하 · 반 고흐 · 안네의 집'}); spot('bus_nl',0,N0+.8,2,'🚌 마을버스 타기',function(){ T2.bus.open(); });
