@@ -49,6 +49,8 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(true);
+        // 글자 크기는 앱 안의 설정(보통·크게·아주 크게)이 맡는다. 처음에는 휴대폰 설정을 따라 고른다(js/textsize.js)
+        s.setTextZoom(100);
         web.setWebChromeClient(new WebChromeClient());
         web.setBackgroundColor(0xFF070B18);
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
@@ -61,6 +63,16 @@ public class MainActivity extends Activity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 return assetLoader.shouldInterceptRequest(request.getUrl());
+            }
+
+            /** 앱이 뒤에 있는 동안 메모리가 모자라 화면 담당 프로세스가 꺼지면, 앱이 통째로 죽지 않고 화면만 새로 연다. */
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                if (view != web) return true;
+                try { ((android.view.ViewGroup) web.getParent()).removeView(web); web.destroy(); } catch (Exception ignore) {}
+                web = null;
+                recreate();
+                return true;
             }
         });
 
@@ -78,6 +90,12 @@ public class MainActivity extends Activity {
 
     // ---------- 웹 → 앱 다리 ----------
     private final class Bridge {
+        /** 휴대폰 설정의 글자 크기 배율(1.0 = 보통) */
+        @JavascriptInterface
+        public float fontScale() {
+            return getResources().getConfiguration().fontScale;
+        }
+
         @JavascriptInterface
         public String appVersion() {
             return currentVersion();

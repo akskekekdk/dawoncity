@@ -175,7 +175,7 @@
     display:grid; place-items:center; box-shadow:0 3px 10px rgba(0,0,0,.28); transition:transform .12s}
   #btnEmote:active{transform:scale(.9)}
   body.talk #bldName{bottom:calc(env(safe-area-inset-bottom,0px) + 82px)!important}   /* 말 걸기 단추 위로 */
-  #bldName{position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 22px); transform:translateX(-50%); z-index:29; max-width:46vw; padding:7px 14px; border-radius:18px; background:rgba(30,40,60,.82); color:#fff; font:800 15px system-ui,sans-serif; text-align:center; pointer-events:none; opacity:0; transition:opacity .2s}
+  #bldName{position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 22px); transform:translateX(-50%); z-index:29; max-width:min(58vw,340px); width:max-content; word-break:keep-all; line-height:1.25; padding:7px 14px; border-radius:18px; background:rgba(30,40,60,.82); color:#fff; font:800 15px system-ui,sans-serif; text-align:center; pointer-events:none; opacity:0; transition:opacity .2s}
   #bldName.on{opacity:1}
   #btnCruise{position:fixed; left:76px; bottom:calc(env(safe-area-inset-bottom,0px) + 72px); z-index:30; height:40px; padding:0 14px; border-radius:20px; border:2px solid #fff; background:#2a8fd0; color:#fff; font:800 14px system-ui,sans-serif; box-shadow:0 3px 10px rgba(0,0,0,.28)}
   #btnAct{position:fixed; bottom:calc(env(safe-area-inset-bottom,0px) + 72px); left:max(14px,env(safe-area-inset-left,0px)); z-index:30; height:40px; padding:0 14px; border-radius:20px; border:1px solid var(--line); background:rgba(255,255,255,0.9); color:#394760; font:800 14px system-ui,sans-serif; box-shadow:0 3px 10px rgba(0,0,0,.28)}
@@ -195,6 +195,7 @@
     border:1px solid var(--line); background:rgba(255,255,255,0.92); color:#394760; font-size:16px; font-weight:700;
     cursor:pointer; box-shadow:0 3px 10px rgba(0,0,0,.28)}
   #btnCarExit:active{transform:scale(.94)}
+  @media (max-width:345px){ body.drv #btnCarExit,body.fpv #btnCarExit{padding:0 10px;font-size:14px} }
   #gearBox{position:fixed; left:12px; bottom:calc(env(safe-area-inset-bottom,0px) + 140px); display:flex; flex-direction:column; gap:6px; align-items:center; z-index:30}
   #gearBox button{width:46px; height:42px; border-radius:12px; border:2px solid #fff; background:rgba(40,60,90,.55); color:#fff; font:900 20px system-ui; backdrop-filter:blur(4px)}
   #gearBox button.on{background:#ff8a3a; box-shadow:0 0 12px #ffb36a}
@@ -2108,7 +2109,7 @@ function drawClock(){
   ctx.fillStyle=night?'#eaf0ff':'#45372a'; ctx.font='700 '+Math.round(ch*0.42)+'px "Space Grotesk",system-ui,sans-serif';
   ctx.textBaseline='alphabetic'; ctx.fillText(tt, tx, y+ch*0.5);
   ctx.fillStyle=night?'rgba(190,205,245,0.85)':'#9a8468'; ctx.font='600 '+Math.round(ch*0.2)+'px "Space Grotesk",system-ui,sans-serif';
-  ctx.fillText(sub, tx, y+ch*0.76);
+  ctx.fillText(sub, tx, y+ch*0.76, x+cw-tx-12);
   ctx.restore();
 }
 // ── 우하단 미니맵 ──
@@ -2799,6 +2800,8 @@ var SCRIPTS=[
   ["js/busdrive.js",2],
   ["js/drone.js",3],
   ["js/capsule.js",3],
+  ["js/clockguard.js",2],
+  ["js/glguard.js",1],
   ["js/textsize.js",1],
   ["js/realtown.js",4],
   ["js/groundfix.js",4],

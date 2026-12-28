@@ -9,7 +9,11 @@ var KEY='town2_v1', DATA=null;
 function readKey(k){ try{ var o=JSON.parse(localStorage.getItem(k)||'null'); return (o&&typeof o==='object')?o:null; }catch(e){ return null; } }
 try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
 function load(){ if(DATA) return DATA; DATA=readKey(KEY)||readKey(KEY+'_bak'); if(!DATA||typeof DATA!=='object') DATA={}; DATA.stamps=DATA.stamps||{}; DATA.fish=DATA.fish||{}; DATA.photos=DATA.photos||[]; DATA.best=DATA.best||{}; DATA.titles=DATA.titles||{}; return DATA; }
-T2.data=load; T2.persist=function(){ try{ var j=JSON.stringify(DATA); localStorage.setItem(KEY,j); localStorage.setItem(KEY+'_bak',j); }catch(e){} };
+T2.data=load; /* 저장 공간이 꽉 차면 못 쓰는 사본(_bad)·백업을 비워 본 저장부터 지킨다. 그래도 안 되면 한 번 알린다 */
+var fullT=0; T2.persist=function(){ var j, i, D=['town2_v1_bad','act_v1_bad','ig_v1_bad','capsule_v1_bad','paint1_bad',KEY+'_bak']; try{ j=JSON.stringify(DATA); }catch(e){ return false; }
+  for(i=-1;i<D.length;i++){ if(i>=0) try{ localStorage.removeItem(D[i]); }catch(e){} try{ localStorage.setItem(KEY,j); T2.full=false; break; }catch(e){ T2.full=true; } }
+  if(T2.full){ var n=performance.now(); if(!fullT||n-fullT>600000){ fullT=n; T2.toast('💾 휴대폰 저장 공간이 꽉 차서 기록을 저장하지 못했어요'); } return false; }
+  try{ localStorage.setItem(KEY+'_bak',j); }catch(e){} return true; };
 try{ document.addEventListener('visibilitychange',function(){ if(document.hidden&&DATA) T2.persist(); }); addEventListener('pagehide',function(){ if(DATA) T2.persist(); }); }catch(e){}
 T2.toast=T2.toast||function(t){ try{ if(window.showToast) showToast(t); }catch(e){} };
 var toast=function(t){ T2.toast(t); };

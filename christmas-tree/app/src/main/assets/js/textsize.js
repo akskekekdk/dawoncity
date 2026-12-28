@@ -4,9 +4,11 @@
 (function(){
 'use strict';
 var KEY='textsize_v1', SZ=[['보통',1,1],['크게',1.18,1.16],['아주 크게',1.38,1.3]], cur=0, X=window.TEXTSIZE={sizes:SZ};
-try{ cur=Math.max(0,Math.min(2,+localStorage.getItem(KEY)||0)); }catch(e){}
+/* 고른 적이 없으면 휴대폰 설정의 글자 크기를 따른다(앱은 글자를 따로 키우지 않게 고정해 두 번 커지지 않는다) */
+function sys(){ try{ var f=window.AndroidApp&&AndroidApp.fontScale?+AndroidApp.fontScale():1; return f>=1.25?2:f>=1.1?1:0; }catch(e){ return 0; } }
+try{ var s0=localStorage.getItem(KEY); cur=s0==null?sys():Math.max(0,Math.min(2,+s0||0)); }catch(e){}
 var st=document.createElement('style'); document.head.appendChild(st);
-function css(){ var z=SZ[cur][1], h=SZ[cur][2]; document.documentElement.dataset.fs=cur; st.textContent=cur?'.t2b,.t2h{zoom:'+z+'}.t2tab{font-size:'+Math.round(13*h)+'px!important}#axHud,#axWarn,#jobHud,#t2chip,#bldName,#rideHud,#bgmName,#btnTalk{zoom:'+h+'}#jobHud{max-width:min('+(46/h).toFixed(1)+'vw,250px)!important;top:calc((env(safe-area-inset-top,0px) + 112px)/'+h+')!important}@media (orientation:landscape){#jobHud{max-width:min('+(30/h).toFixed(1)+'vw,250px)!important;top:calc((env(safe-area-inset-top,0px) + 58px)/'+h+')!important}}#axHud{max-width:'+(86/h).toFixed(1)+'vw!important}#jobBtn{font-size:'+Math.round(17*h)+'px!important}':''; }
+function css(){ var z=SZ[cur][1], h=SZ[cur][2]; document.documentElement.dataset.fs=cur; st.textContent=cur?'.t2b,.t2h{zoom:'+z+'}.t2tab{font-size:'+Math.round(13*h)+'px!important}#axHud,#axWarn,#jobHud,#t2chip,#bldName,#rideHud,#bgmName,#btnTalk{zoom:'+h+'}#jobHud{max-width:min('+(46/h).toFixed(1)+'vw,250px)!important;top:calc((env(safe-area-inset-top,0px) + 112px)/'+h+')!important}@media (orientation:landscape){#jobHud{max-width:min('+(30/h).toFixed(1)+'vw,250px)!important;top:calc((env(safe-area-inset-top,0px) + 58px)/'+h+')!important}}#axHud{max-width:'+(86/h).toFixed(1)+'vw!important}#bldName{max-width:min('+(74/h).toFixed(1)+'vw,'+Math.round(340/h)+'px)!important}#jobBtn{font-size:'+Math.round(17*h)+'px!important}':''; }
 /* 캔버스 글자 */
 function hook(){ var c; try{ c=ctx; }catch(e){ return; } if(!c||c.__fs) return; var d=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'font'); if(!d||!d.set) return; c.__fs=1; Object.defineProperty(c,'font',{configurable:true,get:function(){ return d.get.call(c); },set:function(v){ if(cur&&!X.raw) v=String(v).replace(/(\d+(?:\.\d+)?)px/,function(m,n){ n=+n; return n<=22?(n*SZ[cur][2]).toFixed(1)+'px':m; }); d.set.call(c,v); }}); }
 X.set=function(n){ cur=n; try{ localStorage.setItem(KEY,String(n)); }catch(e){} css(); }; X.get=function(){ return cur; };
