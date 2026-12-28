@@ -160,10 +160,10 @@ var DT_DEF={
     /* ── 데크·다리·정자·인공섬·선착장 ── */
     DECKS.forEach(function(d){ COL.bridge((d[0]+d[1])/2,(d[2]+d[3])/2,(d[1]-d[0])/2,(d[3]-d[2])/2); });
     var WOOD=0xb88a5a, WOOD2=0x9a7048;
-    function deck(x0,x1,z0,z1,h){ S.b((x0+x1)/2,h||.1,(z0+z1)/2,x1-x0,.08,z1-z0,WOOD); for(var x=x0+.3;x<x1;x+=.6) S.b(x,(h||.1)+.08,(z0+z1)/2,.04,.012,z1-z0,WOOD2);
+    function deck(x0,x1,z0,z1,h,gap){ /* gap=[x0,x1]: 난간을 트는 구간 */ S.b((x0+x1)/2,h||.1,(z0+z1)/2,x1-x0,.08,z1-z0,WOOD); for(var x=x0+.3;x<x1;x+=.6) S.b(x,(h||.1)+.08,(z0+z1)/2,.04,.012,z1-z0,WOOD2);
       for(var q=x0+.4;q<x1;q+=1.6){ S.c_(q,0.04,z0+.04,.05,(h||.1)+.1,0x6a4a30,6); S.c_(q,0.04,z1-.04,.05,(h||.1)+.1,0x6a4a30,6); }
-      S.b((x0+x1)/2,(h||.1)+.6,z0+.04,x1-x0,.05,.05,0xe8dcc4); S.b((x0+x1)/2,(h||.1)+.6,z1-.04,x1-x0,.05,.05,0xe8dcc4); }
-    deck(44,51.2,117.1,118.9); deck(44.5,51.2,127.1,128.9);
+      (gap?[[x0,gap[0]],[gap[1],x1]]:[[x0,x1]]).forEach(function(r){ S.b((r[0]+r[1])/2,(h||.1)+.6,z0+.04,r[1]-r[0],.05,.05,0xe8dcc4); S.b((r[0]+r[1])/2,(h||.1)+.6,z1-.04,r[1]-r[0],.05,.05,0xe8dcc4); if(gap) r.forEach(function(X){ S.b(X,(h||.1)+.3,z0+.04,.05,.6,.05,0xe8dcc4); S.b(X,(h||.1)+.3,z1-.04,.05,.6,.05,0xe8dcc4); }); }); }
+    deck(44,51.2,117.1,118.9); deck(44.5,51.2,127.1,128.9,.1,[46.2,50.2]);
     // 호수 위 정자(전망 정자)
     (function(){ var cx=49.6,cz=118; S.c_(cx,.04,cz,1.9,.12,0xc9a572,16); for(var a=0;a<4;a++){ var an=a*PI/2+PI/4; S.c_(cx+Math.cos(an)*1.35,.1,cz+Math.sin(an)*1.35,.09,2.1,0x7a2a22,8); }
       S.hp(cx,2.15,cz,3.6,.95,3.6,0x4a4a54); S.k_(cx,3.05,cz,.2,.3,0xd8b040,6); S.b(cx,.45,cz-1.3,2.4,.05,.05,0x7a2a22); S.b(cx,.45,cz+1.3,2.4,.05,.05,0x7a2a22);
@@ -177,7 +177,7 @@ var DT_DEF={
     (function(){ deck(53.8,55.6,93.2,98.8,.1); function boat(x,z,col){ S.s(x,.28,z,.5,.28,.7,col); S.s(x,.55,z-.1,.3,.3,.3,col); S.s(x,.82,z-.15,.19,.19,.19,col); S.put(T_cone(6),0xf08a2a,x,.82,z-.4,.07,.12,.07,-PI/2,0,0); S.s(x-.1,.88,z-.3,.025,.025,.025,0x222222); S.s(x+.1,.88,z-.3,.025,.025,.025,0x222222); }
       boat(52.9,95.4,0xffe04a); boat(52.9,97.4,0xffffff); boat(57.2,97.6,0xff9ab8); })();
     // 인공섬 + '더 루나' 조형물
-    (function(){ var cx=54,cz=128; deck(44.5,51.2,127.1,128.9); S.c_(cx,.04,cz,3.6,.14,0xf2e3a8,24); S.c_(cx,.1,cz,3.25,.1,0x9ed67a,24);
+    (function(){ var cx=54,cz=128; S.c_(cx,.04,cz,3.6,.14,0xf2e3a8,24); S.c_(cx,.1,cz,3.25,.1,0x9ed67a,24);
       for(var i=0;i<14;i++){ var a=i/14*PI*2; S.s(cx+Math.cos(a)*3.0,.5,cz+Math.sin(a)*3.0,.35,.28,.35,0x7a7a82); }
       // 달 조형(링 + 구)
       S.c_(cx,.18,cz,.9,.6,0xdfe4ea,16); S.c_(cx,.78,cz,.6,.9,0xeef2f6,16);
@@ -252,12 +252,13 @@ var DT_DEF={
     var hue=(t*.08)%1; J.mat.emissive.setHSL(hue,.8,.55); J.mat.emissiveIntensity=.15+na*1.1;
     if(S0.moon){ S0.moon.material.emissive.setHSL((hue+.5)%1,.7,.6); S0.moon.material.emissiveIntensity=.15+na*.95; S0.moon.position.y=3.1+Math.sin(t*.9)*.12; S0.ring.material.emissiveIntensity=.2+na*.9; S0.ring.rotation.z=t*.3; }
     // 오리/백조
-    var B=S0.birds; for(i=0;i<B.n;i++){ var b=B.d[i]; b.p+=b.w*dt; var u=lu(b.cz), cx=lcx(u), hw=lhw(u)*.82; var x=cx+Math.sin(b.p)*Math.max(.6,hw)*.9, z=b.cz+Math.cos(b.p*.7)*3+b.off*.3, hd=Math.atan2(Math.cos(b.p)*b.w*Math.max(.6,hw)*.9,-Math.sin(b.p*.7)*.7*b.w*3);
-      if(lakeD(x,z)>-1.2){ x=cx; } d.position.set(x,.075+Math.sin(t*2+i)*.01,z); d.rotation.set(0,hd+PI,0); d.scale.setScalar(b.s); d.updateMatrix(); B.m.setMatrixAt(i,d.matrix); d.rotation.set(0,0,0); } B.m.instanceMatrix.needsUpdate=true;
+    var B=S0.birds; for(i=0;i<B.n;i++){ var b=B.d[i]; b.p+=b.w*dt; if(b.p>1e3) b.p=0; var u=lu(b.cz), cx=lcx(u), hw=lhw(u)*.82; var x=cx+Math.sin(b.p)*Math.max(.6,hw)*.9, z=b.cz+Math.cos(b.p*.7)*3+b.off*.3, hd=Math.atan2(Math.cos(b.p)*b.w*Math.max(.6,hw)*.9,-Math.sin(b.p*.7)*.7*b.w*3);
+      if(lakeD(x,z)>-1.2){ x=cx; } /* 부두·다리·섬 앞에서는 돌아선다 */ if(dry(x,z)&&b.x!=null&&!dry(b.x,b.z)){ if(!b.bk){ b.bk=1; b.w=-b.w; } b.p+=b.w*dt*2; x=b.x; z=b.z; hd=b.hd; } else if(dry(x,z)){ b.p+=.21; if((b.tr=(b.tr||0)+1)%40===0) b.cz=LZ+(Math.random()*2-1)*LH*.8; continue; } else { b.bk=0; b.hd=hd; } b.x=x; b.z=z; d.position.set(x,.075+Math.sin(t*2+i)*.01,z); d.rotation.set(0,hd+PI,0); d.scale.setScalar(b.s); d.updateMatrix(); B.m.setMatrixAt(i,d.matrix); d.rotation.set(0,0,0); } B.m.instanceMatrix.needsUpdate=true;
     updatePeople(dt,t,P);
   }
 };
 var D0=new T.Object3D();
+function dry(x,z){ var C=window.COL; return !C.inWater(x,z)||!C.inWater(x+.7,z)||!C.inWater(x-.7,z)||!C.inWater(x,z+.7)||!C.inWater(x,z-.7); }
 
 /* ═════════════ 건물 외관 ═════════════ */
 function building(b,S,W,Ls,G,group){

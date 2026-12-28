@@ -14,5 +14,6 @@ window.__onBack=function(){ try{ if(!window.__loadDone) return 0; var e;
   if(shown('actMenu')){ document.getElementById('btnAct').click(); return 1; }
   if((e=shown('btnCarExit'))){ e.click(); return 1; }
   if(typeof MODE!=='undefined'&&MODE!=='hub'){ if((e=shown('btnExit'))) e.click(); return 1; }
+  if(typeof mapLvl!=='undefined'&&mapLvl===2){ mapLvl=0; return 1; }   // 크게 펼친 지도를 먼저 접는다
   var n=Date.now(); if(n-last<2200) return 0; last=n; if(window.T2) T2.toast('한 번 더 누르면 앱을 닫아요'); return 1; }catch(er){ console.warn('[backkey]',er); return 0; } };
 })();

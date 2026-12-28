@@ -107,8 +107,10 @@ DEF.luge={id:'luge',hide:true,dur:0,ambient:false,label:'🛷 산악 루지 타�
 var PD={dock:{x:54.7,z:97.4}}; (function(){ var pts=[[54.7,99.5],[54.3,104]]; for(var i=0;i<=16;i++){ var a=i/16*PI; pts.push([54+4.4*Math.cos(a)*1.0+0.0,104+ 0]); } pts=[];
   // 호수 중심선 x(z)=54+1.8((z-128)/32)^2, 폭 ±3.2 를 시계방향으로 한 바퀴
   var zs=[], z; for(z=104;z<=152;z+=6) zs.push(z); var east=[], west=[]; zs.forEach(function(zz){ var cx=54+1.8*Math.pow((zz-128)/32,2); east.push([cx+3.4,zz]); west.push([cx-3.4,zz]); });
-  pts.push([54.6,99.8]); east.forEach(function(p){ pts.push(p); }); pts.push([54+1.8*0.5+0.0,156]); west.slice().reverse().forEach(function(p){ pts.push(p); }); pts.push([54.2,100.6]); pts.push([54.7,99.6]); PD.pts=pts; })();
-PD.path=mkPath(PD.pts); PD.speed=3.1;
+  /* 다리(z 100)와 달섬(z 125) 사이 트인 물에서 두 바퀴: 첫 바퀴는 물가를 따라, 둘째 바퀴는 안쪽으로. 예전 길은 부두·다리·관람 데크를 뚫고 지나갔다 */
+  for(var k=0;k<=96;k++){ var f=k/96*4*PI, sh=f>2*PI?1-.42*Math.pow(Math.sin((f-2*PI)/2),2):1; pts.push([56+Math.sin(f)*3.55*sh,112.5-Math.cos(f)*9.6*sh]); } PD.pts=pts; })();
+PD.path=mkPath(PD.pts); PD.speed=2.7;
+/* 구경거리 오리배 셋은 달섬 북쪽 물에서 돈다 */ PD.amb=(function(){ var L=[]; for(var k=0;k<40;k++){ var f=k/40*2*PI; L.push([54.5+Math.sin(f)*5.1,141.5-Math.cos(f)*5.6]); } return mkPath(L,true); })();
 DEF.swan={id:'swan',hide:true,dur:PD.path.tot/PD.speed+2,ambient:false,label:'🦢 백조 오리배 타기 (호수 한 바퀴)',end:{x:54.7,z:96.6},
   msgs:[[0.1,'🦢 페달을 밟아요! 호수가 반짝여요'],[0.4,'🌙 저 멀리 인공섬 "더 루나" 조형물이 보여요'],[0.7,'🦆 오리들이 같이 헤엄쳐요'],[0.93,'⚓ 선착장으로 돌아가요']],
   pose:function(t){ var s=Math.min(PD.path.tot,t*PD.speed), q=atS(PD.path,s), q2=atS(PD.path,s+0.8); return {x:q.x,z:q.z,h:smoothH(null,q.h,1),y:0.1+Math.sin(clock*2)*0.02,moving:true,s:s}; }, seats:'swan'};
@@ -186,9 +188,9 @@ G3.register('activities',{
       stops.push({x:PD.dock.x,z:PD.dock.z,r:2.2,label:DEF.swan.label,id:'swan'}); padRing(dg,PD.dock.x,PD.dock.z,0x7ac8e8,dy+0.1);
       var sw=mkSwan(0xf5a3c7,0x7ac8e8); sw.visible=false; ROOT.add(sw); VEH.swan=sw;
       // 정박 중인 오리배(보기용)
-      var moor=mkSwan(0xffd27a,0xf5a3c7); moor.position.set(PD.dock.x+1.8,0.12,PD.dock.z+3.0); moor.rotation.y=PI/2; ROOT.add(moor);
+      var moor=mkSwan(0xffd27a,0xf5a3c7); moor.position.set(49.4,0.12,108.4); moor.rotation.y=.1; ROOT.add(moor);
       // 호수를 도는 오리배 3척
-      window.__swanAmb=[]; for(var s=0;s<3;s++){ var as=mkSwan([0xf5a3c7,0xffd27a,0x7ac8e8][s],0xffffff); ROOT.add(as); window.__swanAmb.push({m:as,off:s*PD.path.tot/3}); } }catch(e){ console.warn('[activities] swan',e); }
+      window.__swanAmb=[]; for(var s=0;s<3;s++){ var as=mkSwan([0xf5a3c7,0xffd27a,0x7ac8e8][s],0xffffff); ROOT.add(as); window.__swanAmb.push({m:as,off:s*PD.amb.tot/3}); } }catch(e){ console.warn('[activities] swan',e); }
     // ── 구경거리: 요트·제트스키 ──
     window.__amb=[]; try{ [[0xe8453f,60.5,214,266],[0x3fa0e8,63.5,226,284]].forEach(function(o,i){ var y=mkYacht(o[0]); ROOT.add(y); window.__amb.push({m:y,t:'yacht',x:o[1],z0:o[2],z1:o[3],ph:i*2.4,sp:0.045+0.01*i}); });
       [[0xf0c040,56,200,250],[0x3fa0e8,66,236,300]].forEach(function(o,i){ var j=mkJet(o[0]); ROOT.add(j); window.__amb.push({m:j,t:'jet',x:o[1],z0:o[2],z1:o[3],ph:i*3.1,sp:0.14+0.03*i}); }); }catch(e){ console.warn('[activities] amb',e); }
@@ -207,7 +209,7 @@ G3.register('activities',{
     // 루지/오리배(타고 있을 때)
     if(RIDE.riding&&RIDE.cur){ var d=RIDE.cur, pp=RIDE.lastPose||d.pose(rideClock(d)), v=VEH[d.id]; if(!d.ambient){ v.rotation.order='YXZ'; v.position.set(pp.x,pp.y,pp.z); v.rotation.y=pp.h; v.rotation.z=pp.roll||0; v.rotation.x=pp.pitch||0; } }
     // 호수 오리배(보기)
-    (window.__swanAmb||[]).forEach(function(a,i){ var s=((clock*PD.speed*0.8+a.off)%PD.path.tot), q=atS(PD.path,s); a.m.position.set(q.x+Math.sin(q.h+PI/2)*0,0.1+Math.sin(clock*2+i)*0.02,q.z); a.m.rotation.y=q.h; });
+    (window.__swanAmb||[]).forEach(function(a,i){ var s=((clock*PD.speed*0.5+a.off)%PD.amb.tot), q=atS(PD.amb,s); a.m.position.set(q.x+Math.sin(q.h+PI/2)*0,0.1+Math.sin(clock*2+i)*0.02,q.z); a.m.rotation.y=q.h; });
     // 요트·제트스키
     (window.__amb||[]).forEach(function(a,i){ var u=(clock*a.sp+a.ph); var tri=Math.abs(((u%2)+2)%2-1); var z=a.z0+(a.z1-a.z0)*tri, dir=(((u%2)+2)%2)<1?1:-1; var x=a.x+Math.sin(u*PI)*(a.t==='jet'?1.6:0.8);
       a.m.position.set(x,(a.t==='yacht'?0.05:0.0)+Math.sin(clock*(a.t==='jet'?7:1.7)+i)*(a.t==='jet'?0.05:0.04),z); a.m.rotation.y=dir>0?0:PI; a.m.rotation.z=a.t==='yacht'?Math.sin(clock*1.2+i)*0.08:0; });

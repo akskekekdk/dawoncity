@@ -46,8 +46,9 @@ function levelUp(v,l){ var d=vd(v); if(d.rw[l]) return; d.rw[l]=1; var msg='';
   else if(l===4){ gain(1500); addBag('furn_photo'); msg='🔔 1,500벨 + 🖼️ 우정 액자'; T2.stamp&&T2.stamp('bff'); }
   save(); setTimeout(function(){ toast('💖 '+v.n+'와(과) 친밀도 ♥'+l+'! 선물: '+msg); T2.confetti&&T2.confetti(26); },700); }
 function lineFor(v){ var d=vd(v), l=lvOf(d.fr), tier=l<=0?0:l<=2?1:2, P=PERS[v.pers]||PERS['활발'], hr=T2.hour(), w=window.WEATHER&&WEATHER.kind, pool=[];
+  var VT=T2.VTALK; if(!d.met&&d.fr>0) d.met=1; if(VT&&d.met&&RND()<.72){ var vt=VT.pick(v,tier,VIL.filter(function(o){ return o!==v&&!o.gone; }).map(function(o){ return o.n; })); if(vt) return vt; } if(!d.met){ d.met=1; return (P[0].filter(function(t){ return t.indexOf('{n}')>=0; })[0]||P[0][0]).replace(/\{n\}/g,v.n); }
   if(RND()<0.4){ if(w==='rain'||w==='storm') pool=SIT.rain; else if(w==='snow') pool=SIT.snow; else if(hr>=20||hr<5) pool=SIT.night; else if(hr>=5&&hr<9) pool=SIT.morning; }
-  var arr=pool.length?pool:P[tier]; return arr[Math.floor(RND()*arr.length)].replace(/\{n\}/g,v.n); }
+  var arr=pool.length?pool:P[tier]; if(tier) arr=arr.concat(P[tier-1].slice(1)); if(VT) arr=VT.fresh(v,arr); var ln=arr[Math.floor(RND()*arr.length)]; if(VT) VT.keep(v,ln); return ln.replace(/\{n\}/g,v.n); }
 
 /* ═══════════ 요리 ═══════════ */
 var DISHES=[['grill','생선구이','🍢',[['kind:fish',1]],400,'luck',10],['salad','과일 샐러드','🥗',[['fruit',2]],350,'forage',10],['stew','버섯 스튜','🍲',[['mush',2],['weed',1]],600,'rich',10],['tea','꽃차','🍵',[['kind:flower',1]],300,'calm',15],['ramen','해물 라면','🍜',[['shell',2],['kind:fish',1]],900,'luck',20],['toast','꿀 토스트','🍯',[['bug_bee',1],['fruit',1]],700,'sweet',15],['sushi','모둠 초밥','🍣',[['kind:fish',2],['shell',1]],1200,'rich',20],['pie','사과 파이','🥧',[['fruit',3]],800,'calm',20]];

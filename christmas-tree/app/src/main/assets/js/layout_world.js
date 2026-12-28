@@ -22,7 +22,15 @@ G3.register('layout',{ build:function(G){
   var land=[], zc=-15; BANDS.forEach(function(b){ land.push([zc,b[0]]); zc=b[1]; }); land.push([zc,1066]);
   land.forEach(function(b){ var m=new T.Mesh(new T.PlaneGeometry(x1-x0,b[1]-b[0],Math.ceil((x1-x0)/11),Math.ceil((b[1]-b[0])/11)) /* 칸이 40m 이면 둥근 지평선 셰이더에서 가운데가 처져 아래 물·바닥이 비쳤다 */,G.mat(GR,{roughness:1})); m.rotation.x=-Math.PI/2; m.position.set((x0+x1)/2,0.13,(b[0]+b[1])/2); m.material.polygonOffset=true; m.material.polygonOffsetFactor=-1; m.material.polygonOffsetUnits=-1; root.add(m); });
   BANDS.forEach(function(b){ var m=new T.Mesh(new T.PlaneGeometry(x1-x0,b[1]-b[0],Math.ceil((x1-x0)/14),Math.ceil((b[1]-b[0])/14)),G.mat(0x4a8ac8,{roughness:.2})); m.rotation.x=-Math.PI/2; m.position.set((x0+x1)/2,0.06,(b[0]+b[1])/2); root.add(m); });
-  COL.water(function(x,z){ if(x<300) return false; for(var q=0;q<BANDS.length;q++) if(z>BANDS[q][0]+1&&z<BANDS[q][1]-1) return true; return false; });
+  /* 강둑: 물띠 안에서만 굽이치고 폭이 변한다(띠 밖의 건물·길은 그대로). x=300 에서는 서쪽 강(waterround.js)의 폭과 맞춰 이어진다 */
+  var WEST=[[459,471],[605,621],[743,761],[801,837],[901,917],[961,971]];
+  function shore(q,x){ var b=BANDS[q], M=(b[1]-b[0])*.36, u=.5+.31*Math.sin(x/43+q*1.9)+.19*Math.sin(x/19+q*3.1), lo=b[0]+1+M*u+.35*Math.sin(x/6.7+q), hi=b[1]-1-M*(1-u)+.35*Math.sin(x/7.9+q*2), t=Math.max(0,Math.min(1,(x-301)/45)); t=t*t*(3-2*t); return [WEST[q][0]+(lo-WEST[q][0])*t,WEST[q][1]+(hi-WEST[q][1])*t]; }
+  A.shore=shore;
+  COL.water(function(x,z){ if(x<300) return false; for(var q=0;q<BANDS.length;q++) if(z>BANDS[q][0]&&z<BANDS[q][1]){ var e=shore(q,x); return z>e[0]&&z<e[1]; } return false; });
+  (function(){ var LB={p:[],i:[]}, SB={p:[],i:[]}, dxs=3; /* 물(0.06) 위에 얹는 둑: 풀밭 → 물가 흙 띠. 다리 상판(0.11)보다는 낮게 */
+    BANDS.forEach(function(b,q){ for(var sd=0;sd<2;sd++){ var o=LB.p.length/3, o2=SB.p.length/3, n2=0; for(var x=x0;x<=x1+.01;x+=dxs){ var e=shore(q,Math.max(301,x))[sd], g=sd?1:-1, far=b[sd]+g*.05, rp=Math.max(0,Math.min(1,(x-301)/24)), wd=(.55+.25*Math.sin(x/5.3+q*2+sd))*rp /* 서쪽 강둑에는 흙 띠가 없어 0 에서 서서히 넓어진다 */, mid=e+g*wd; LB.p.push(x,.104,far, x,.102,(far+mid)/2, x,.098,mid); SB.p.push(x,.098,mid, x,.035,e-g*.35*rp); n2++; }
+      for(var j=0;j<n2-1;j++){ for(var c=0;c<2;c++){ var a=o+j*3+c, d=a+3; if(!sd) LB.i.push(a,a+1,d,d,a+1,d+1); else LB.i.push(a,d,a+1,d,d+1,a+1); } var a2=o2+j*2, d2=a2+2; if(!sd) SB.i.push(a2,a2+1,d2,d2,a2+1,d2+1); else SB.i.push(a2,d2,a2+1,d2,d2+1,a2+1); } } });
+    mk(T,LB,G.mat(GR,{roughness:1}),'annex_bank',root); mk(T,SB,G.mat(0xb09a72,{roughness:1}),'annex_bank',root); })();
   /* 다리(대로 4줄 × 물띠 6개): 건널 수 있는 사각 + 상판 + 난간 */
   var DK={p:[],i:[]};
   NET.bridges.forEach(function(b){ COL.bridge(b.x,b.z,b.hw,b.hd); boxAdd(DK,b.x,-0.06,b.z,2*b.hw-6,0.34,2*(b.hd-3)); /* 윗면 0.11: 물(0.06)보다 높고 노면보다 낮게 — 예전 높이에서는 판 테두리가 아스팔트 위로 가는 선처럼 비쳤다 */ }); /* 난간은 실제 도로 가장자리를 따라 roadsmooth ④가 세운다(여기서 곧은 벽을 세우면 땅 위 인도까지 가로지른다) */

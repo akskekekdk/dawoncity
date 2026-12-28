@@ -9,7 +9,7 @@ var C=24, X0=-420, Z0=-168, NX=82, NZ=59, NC=NX*NZ, YL=-7, YH=140, MG=9;   /* �
 var CLS=[8,20,48,110];   /* 물체가 칸 밖으로 삐져나오는 크기 등급 */
 var N=window.NEARCULL={on:true,ready:false,n:0,cells:0,ms:0,tri:[0,0],upd:0,re:0,pass:0,mov:0,recs:[],bad:[],views:null}, R=N.recs, byObj=new Map(), views=[], F=CLS.map(function(){ return new Uint8Array(NC+1); }), PF=CLS.map(function(){ return new Uint8Array(NC+1); }), INV=CLS.map(function(){ return []; }), all=true, rr=0, queue=null, fresh=[], sw=false, v=new T.Vector3(), m4=new T.Matrix4(), stamp=0, wait=0;
 var use=null; /* 모양 데이터를 같이 쓰는 메시가 있으면 번호표를 바꿔 끼울 수 없다 */
-N.views=views; N.rec=function(o){ var r=byObj.get(o); return r&&!r.dead&&!r.inst?r:null; }; N.cfg={C:C,X0:X0,Z0:Z0,NX:NX,NC:NC,CLS:CLS};
+N.views=views; N.rec=function(o){ var r=byObj.get(o); return r&&!r.dead&&!r.inst?r:null; }; /* 지금 고른 칸 가운데 fn(칸 가운데 x,z,반지름)에 걸리는 것이 있나. 묶음이 아니면 null */ N.touch=function(o,fn){ var r=byObj.get(o); if(!r||r.dead) return null; var a=r.b.ids, f=F[r.c], R0=C*.7072+CLS[r.c]; for(var i=0;i<a.length;i++){ var d=a[i]; if(!f[d]) continue; if(d===NC||fn(X0+(d%NX+.5)*C,Z0+(Math.floor(d/NX)+.5)*C,R0)) return true; } return false; }; N.cfg={C:C,X0:X0,Z0:Z0,NX:NX,NC:NC,CLS:CLS};
 var SKIP=/^(traffic|bus|fpv|skyfx|player|car|characters|roomsRoot|weather|_ground|act_|balloon|taxi|cave3d|ig_)/;
 function cell(x,z){ var i=Math.floor((x-X0)/C), j=Math.floor((z-Z0)/C); return i<0||j<0||i>=NX||j>=NZ?NC:j*NX+i; }   /* NC = 범위 밖(항상 그림) */
 function cls(r){ for(var i=0;i<CLS.length;i++) if(r<=CLS[i]) return i; return -1; }

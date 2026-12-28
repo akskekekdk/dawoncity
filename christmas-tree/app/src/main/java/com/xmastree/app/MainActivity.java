@@ -143,6 +143,44 @@ public class MainActivity extends Activity {
             });
         }
 
+        /**
+         * 게임에서 찍은 사진을 휴대폰 갤러리(사진/다윤마을)에 저장한다.
+         * 웹뷰는 a[download] 로 받기를 하지 못하므로 앱이 직접 써 준다. 안드로이드 10 이상은 따로 권한이 필요 없다.
+         * 돌려주는 값: "ok" 저장됨 · "old" 안드로이드 9 이하라 지원하지 않음 · 그 밖은 실패
+         */
+        @JavascriptInterface
+        public String saveImage(String dataUrl, String name) {
+            if (android.os.Build.VERSION.SDK_INT < 29) return "old";
+            if (dataUrl == null || !dataUrl.startsWith("data:image/")) return "bad";
+            int c = dataUrl.indexOf(',');
+            if (c < 0) return "bad";
+            android.content.ContentResolver cr = getContentResolver();
+            android.net.Uri uri = null;
+            try {
+                byte[] b = android.util.Base64.decode(dataUrl.substring(c + 1), android.util.Base64.DEFAULT);
+                boolean png = dataUrl.startsWith("data:image/png");
+                String n = (name == null ? "" : name).replaceAll("[^0-9A-Za-z_-]", "");
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, (n.isEmpty() ? "town_" + System.currentTimeMillis() : n) + (png ? ".png" : ".jpg"));
+                v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, png ? "image/png" : "image/jpeg");
+                v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_PICTURES + "/다윤마을");
+                v.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1);
+                uri = cr.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) return "fail";
+                try (java.io.OutputStream o = cr.openOutputStream(uri)) {
+                    if (o == null) throw new java.io.IOException("no stream");
+                    o.write(b);
+                }
+                v.clear();
+                v.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0);
+                cr.update(uri, v, null, null);
+                return "ok";
+            } catch (Exception e) {
+                if (uri != null) try { cr.delete(uri, null, null); } catch (Exception ignore) {}
+                return "fail";
+            }
+        }
+
         @JavascriptInterface
         public void checkUpdate() {
             ui.post(() -> {
