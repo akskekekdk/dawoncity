@@ -154,9 +154,31 @@ function mkAnimal(v){
 function jit(id,k){ return (T2.hash(id.length*977+id.charCodeAt(0)*31+k)-0.5)*3.2; }
 function tgtOf(v,slot){ var rt=RT[v.id]; if(slot==='yard') return [rt.home[0]+jit(v.id,1)*0.6,rt.home[1]-3.2+jit(v.id,2)*0.5]; if(slot==='fav') return PL[v.fav]||PL.plaza; if(slot==='eve') return PL[v.eve]||PL.plaza; return PL.plaza; }
 function slotAt(v,hr){ var w=window.WEATHER&&WEATHER.kind, rain=(w==='rain'||w==='storm'); if(hr<8||hr>=22) return 'sleep'; if(hr<11) return 'yard'; if(rain) return 'yard'; if(hr<15) return 'fav'; if(hr<19) return 'plaza'; return 'eve'; }
-function walk(r,tx,tz,dt,P){ var dx=tx-r.x, dz=tz-r.z, d=Math.hypot(dx,dz); if(d<0.35) return false; var dp=Math.hypot(r.x-P.px,r.z-P.pz); if(d>40&&dp>12){ r.x=tx; r.z=tz; return false; }
-  var sp2=1.45*dt, nx=r.x+dx/d*sp2, nz=r.z+dz/d*sp2; if(!X.water(nx,nz)&&!X.solid(nx,nz,0.3)){ r.x=nx; r.z=nz; r.stuck=0; } else if(!X.water(r.x+dx/d*sp2,r.z)&&!X.solid(r.x+dx/d*sp2,r.z,0.3)) r.x+=dx/d*sp2; else if(!X.water(r.x,r.z+dz/d*sp2)&&!X.solid(r.x,r.z+dz/d*sp2,0.3)) r.z+=dz/d*sp2; else { r.stuck=(r.stuck||0)+dt; if(r.stuck>4){ r.x=tx; r.z=tz; r.stuck=0; } }
-  r.ry=Math.atan2(dx,dz); return true; }
+/* 설 자리: 물·벽·찻길이면 가장 가까운 빈 땅으로(시간대마다 한 번만 찾아 둔다) */
+var SPOTC={}; function standAt(v,slot,x,z){ var k=v.id+slot+Math.round(x*4)+'_'+Math.round(z*4), c=SPOTC[k]; if(c) return c; function ok(a,b){ return !X.water(a,b)&&!X.solid(a,b,.32)&&!(T2.pave&&T2.pave(a,b)===1); } if(!ok(x,z)) for(var q=.6;q<9;q+=.6){ var hit=null; for(var i=0;i<14&&!hit;i++){ var a=i*.4488+q, nx=x+Math.cos(a)*q, nz=z+Math.sin(a)*q; if(ok(nx,nz)) hit=[nx,nz]; } if(hit){ x=hit[0]; z=hit[1]; break; } } if(window.__loadDone&&(!window.STREETFILL||STREETFILL.done||STREETFILL.bad)) SPOTC[k]=[x,z]; return [x,z]; }
+/* 걸어갈 길 찾기: 1m 칸 A*. 찻길은 비싸고 보도는 싸다. 한 프레임에 조금씩만 계산해 화면이 끊기지 않는다 */
+var WAY=null; function wayNew(r,tx,tz){ var ox=Math.round(r.x), oz=Math.round(r.z), H=[], G0=new Map(), F=new Map(), C=new Map(), gx=Math.round(tx), gz=Math.round(tz), n=0;
+  function K(x,z){ return (x+4000)*10000+z+4000; }
+  function cost(x,z){ var k=K(x,z), c=C.get(k); if(c===undefined){ c=X.water(x,z)||X.solid(x,z,.34)?0:(T2.pave?[1,3,.85][T2.pave(x,z)]||1:1); C.set(k,c); } return c; }
+  function push(f,x,z){ H.push([f,x,z]); for(var i=H.length-1;i>0;){ var p=(i-1)>>1; if(H[p][0]<=H[i][0]) break; var t=H[p]; H[p]=H[i]; H[i]=t; i=p; } }
+  function pop(){ var t=H[0], e=H.pop(); if(H.length){ H[0]=e; for(var i=0;;){ var l=2*i+1, m=i; if(l<H.length&&H[l][0]<H[m][0]) m=l; if(l+1<H.length&&H[l+1][0]<H[m][0]) m=l+1; if(m===i) break; var q=H[m]; H[m]=H[i]; H[i]=q; i=m; } } return t; }
+  G0.set(K(ox,oz),0); push(0,ox,oz); var DN=new Set(), best=[1e9,ox,oz];
+  return {r:r,tx:tx,tz:tz,step:function(ms){ var T0=performance.now(), b=0; while(++b%8||performance.now()-T0<ms){ if(!H.length||n>45000) return this.end(best[1],best[2],true); var c=pop(), x=c[1], z=c[2], k=K(x,z); if(DN.has(k)) continue; DN.add(k); n++; var h=Math.hypot(gx-x,gz-z); if(h<best[0]) best=[h,x,z]; if(h<1.1) return this.end(x,z,false); var g=G0.get(k);
+      for(var dx=-1;dx<2;dx++) for(var dz=-1;dz<2;dz++){ if(!dx&&!dz) continue; var nx=x+dx, nz=z+dz, w=cost(nx,nz); if(!w||dx&&dz&&(!cost(x+dx,z)||!cost(x,z+dz))) continue; var nk=K(nx,nz); if(DN.has(nk)) continue; var ng=g+w*(dx&&dz?1.414:1), o=G0.get(nk); if(o===undefined||ng<o){ G0.set(nk,ng); F.set(nk,[x,z]); push(ng+Math.hypot(gx-nx,gz-nz)*1.9,nx,nz); } } } return false; },
+    end:function(x,z,cut){ var P=[[x,z]], q; while(q=F.get(K(x,z))){ P.push(q); x=q[0]; z=q[1]; } P.reverse(); /* 한 줄로 이어지는 점은 뺀다 */ var out=[]; for(var i=1;i<P.length;i++){ var a=P[i-1], b=P[i], c=P[i+1]; if(!c||(b[0]-a[0])!==(c[0]-b[0])||(b[1]-a[1])!==(c[1]-b[1])) out.push(b); } if(!cut) out.push([tx,tz]); r.way={p:out,i:0,tx:tx,tz:tz,cut:cut}; return true; }}; }
+function walk(r,gx,gz,dt,P){ var tx=gx, tz=gz, D=Math.hypot(gx-r.x,gz-r.z);
+  if(D>1.4&&Math.hypot(r.x-P.px,r.z-P.pz)<=46){ if(!r.way||Math.hypot(r.way.tx-gx,r.way.tz-gz)>1){ var nw=performance.now(); if(!WAY||WAY.r!==r&&nw-WAY.t>1500) WAY=wayNew(r,gx,gz); if(WAY.r===r){ WAY.t=nw; if(Math.hypot(WAY.tx-gx,WAY.tz-gz)>1) WAY=null; else if(WAY.step(2.5)) WAY=null; } if(!r.way||Math.hypot(r.way.tx-gx,r.way.tz-gz)>1) return false; }
+    var w=r.way; while(w.i<w.p.length&&Math.hypot(w.p[w.i][0]-r.x,w.p[w.i][1]-r.z)<.55){ w.i++; r.best=null; r.stuck=0; } if(w.i<w.p.length){ tx=w.p[w.i][0]; tz=w.p[w.i][1]; } else if(w.cut) return false; return walk1(r,tx,tz,dt,P,1); }
+  if(WAY&&WAY.r===r) WAY=null; if(D>46) r.way=null; return walk1(r,gx,gz,dt,P); }
+function walk1(r,tx,tz,dt,P,on){ var dx=tx-r.x, dz=tz-r.z, d=Math.hypot(dx,dz); if(d<0.35) return false; var dp=Math.hypot(r.x-P.px,r.z-P.pz), dq=Math.hypot(tx-P.px,tz-P.pz);
+  function ok(x,z){ return !X.water(x,z)&&!X.solid(x,z,.3); }
+  if(r.rest>0){ r.rest-=dt; return false; }   /* 길이 막히면 잠깐 쉬었다 다시 */
+  /* 먼 곳으로는 주인공 눈에 띄지 않을 때만 옮긴다. 갈 곳이 주인공 곁이면 저만치서 걸어 들어온다 */
+  if(!on&&d>40&&dp>45){ r.stuck=0; if(dq>32){ r.x=tx; r.z=tz; return false; } var k=dq>.5?18/dq:0, ax=tx+(tx-P.px)*k, az=tz+(tz-P.pz)*k; if(k&&ok(ax,az)){ r.x=ax; r.z=az; return true; } r.x=tx; r.z=tz; return false; }
+  var sp2=1.45*dt, h0=Math.atan2(dx,dz), sd=r.side||1, O=[0,.45,.9,1.35,1.8,2.3], go=null; r.sdT=Math.max(0,(r.sdT||0)-dt);
+  for(var i=0;i<O.length&&go==null;i++) for(var q=0;q<(i?2:1);q++){ if(q&&r.sdT>0) break; var h=h0+O[i]*(q?-sd:sd); if(ok(r.x+Math.sin(h)*sp2,r.z+Math.cos(h)*sp2)&&ok(r.x+Math.sin(h)*Math.min(d,.45),r.z+Math.cos(h)*Math.min(d,.45))){ go=h; if(i){ r.side=q?-sd:sd; r.sdT=1.6; } break; } }
+  if(go!=null){ r.x+=Math.sin(go)*sp2; r.z+=Math.cos(go)*sp2; r.ry=go; } r.best=Math.min(r.best==null?1e9:r.best,d); if(go==null||d>r.best+.4) r.stuck=(r.stuck||0)+dt; else if(d<=r.best) r.stuck=0;
+  if(on&&r.stuck>6){ r.way=null; r.stuck=0; r.best=null; return false; } if(r.stuck>8&&dp>25&&dq>25){ r.x=tx; r.z=tz; r.stuck=0; r.best=null; return false; } if(r.stuck>12){ r.rest=5; r.stuck=0; r.best=null; } return go!=null; }
 function nearVil(P){ var best=null, bd=2.4; VIL.forEach(function(v){ var r=RT[v.id]; if(!r||r.sleep||!r.g.visible) return; var d=Math.hypot(r.x-P.px,r.z-P.pz); if(d<bd){ bd=d; best=v; } }); return best; }
 dynHook();
 function dynHook(){ X.dynHooks.push(function(P){ var v=nearVil(P); if(!v) return null; var r=RT[v.id]; return {x:r.x,z:r.z,l:JOSA('💬 '+v.n+'와(과) 이야기하기'),a:function(){ openVil(v); }}; }); }
@@ -186,7 +208,7 @@ G3.register('villagers',{
     VIL.forEach(function(v){ var r=RT[v.id]; if(!r) return; var slot=slotAt(v,hr), g=r.g;
       if(slot==='sleep'){ var door=[r.home[0],r.home[1]-2.0]; if(!r.sleep){ var arrived=!walk(r,door[0],door[1],dt,P); if(arrived||Math.hypot(r.x-P.px,r.z-P.pz)>40){ r.sleep=true; g.visible=false; r.place='sleep'; } } else g.visible=false; }
       else { if(r.sleep){ r.sleep=false; r.x=r.home[0]; r.z=r.home[1]-2.0; g.visible=true; }
-        r.place=slot; var tg=tgtOf(v,slot), tx=tg[0]+(slot==='yard'?0:jit(v.id,3)), tz=tg[1]+(slot==='yard'?0:jit(v.id,4)); if(X.water(tx,tz)){ tx=tg[0]; tz=tg[1]; }
+        r.place=slot; var tg=tgtOf(v,slot), tx=tg[0]+(slot==='yard'?0:jit(v.id,3)), tz=tg[1]+(slot==='yard'?0:jit(v.id,4)); if(X.water(tx,tz)){ tx=tg[0]; tz=tg[1]; } { var sa=standAt(v,slot,tx,tz); tx=sa[0]; tz=sa[1]; } if(r._sl!==slot){ r._sl=slot; r.best=null; r.stuck=0; }
         var dp=Math.hypot(r.x-P.px,r.z-P.pz), moving=false; if(dp<2.8) { r.ry=Math.atan2(P.px-r.x,P.pz-r.z); } else moving=walk(r,tx,tz,dt,P);
         r.t+=dt; g.visible=true; g.position.set(r.x,GH(r.x,r.z)+(moving?Math.abs(Math.sin(r.t*9))*0.06:Math.sin(r.t*2)*0.012),r.z);
         var dy=((r.ry-g.rotation.y+PI*3)%(PI*2))-PI; g.rotation.y+=dy*Math.min(1,dt*7);

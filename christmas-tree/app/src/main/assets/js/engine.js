@@ -152,11 +152,16 @@
 
   // 방 카메라(고정, 실내를 비스듬히 내려다봄)
   var roomCamPos=new THREE.Vector3(0,3.6,-5.9), roomCamLook=new THREE.Vector3(0,1.25,0.85);
+  /* 가구·점원 뒤에 서서 주인공이 안 보이면 방 카메라가 올라가 내려다본다(움직였을 때만, 0.2초에 한 번 잰다) */
+  var rUp=0, rWant=0, rT=0, rX=9, rZ=9, rId=null, RRY=null, rA=new THREE.Vector3(), rB=new THREE.Vector3();
+  function roomBlocked(wide){ var root=window.ROOM_ROOT&&ROOM_ROOT(roomId); if(!root) return false; if(!RRY) RRY=new THREE.Raycaster(); RRY.camera=camera; rA.set(0,wide?4.7:3.6,wide?-8.5:-5.9);
+    for(var y=.6;y<1;y+=.3){ rB.set(P.px,y,P.pz).sub(rA); var d=rB.length(); RRY.set(rA,rB.normalize()); RRY.far=d-.24; var h=RRY.intersectObject(root,true); for(var i=0;i<h.length;i++){ var o=h[i].object, m=o.material; if(o.isSprite||!m||!Array.isArray(m)&&(m.transparent&&m.opacity<.6||m.visible===false)) continue; return true; } } return false; }
+  function roomUp(wide,dt){ dt=Math.min(dt||.016,.1); rT-=dt; if(rId!==roomId){ rId=roomId; rUp=rWant=0; rT=0; rX=99; } if(rT<=0&&Math.hypot(P.px-rX,P.pz-rZ)>.05){ rT=.2; rX=P.px; rZ=P.pz; try{ rWant=roomBlocked(wide)?1:0; }catch(e){ rWant=0; } } rUp+=(rWant-rUp)*(1-Math.exp(-dt*3.2)); return rUp; }
   function render(ts,dt){
     var igc=window.IG&&IG.cur&&IG.cur.c; if(igc&&igc._v3&&!igc.dead) return; /* 실내 3D 게임 중에는 바깥 마을을 그리지 않는다 */
     buildOnce();
     if(mode==='room'){
-      { var wide=window.ROOM_WIDE&&window.ROOM_WIDE[roomId]; roomCamPos.y+=((wide?4.7:3.6)-roomCamPos.y)*0.15; roomCamPos.z+=((wide?-8.5:-5.9)-roomCamPos.z)*0.15; roomCamLook.y+=((wide?1.05:1.25)-roomCamLook.y)*0.15; }   // 넓은 방(앞 라운지 포함)은 카메라를 뒤로
+      { var wide=window.ROOM_WIDE&&window.ROOM_WIDE[roomId]; var ru=roomUp(wide,dt); roomCamPos.y+=((wide?4.7+ru*2.7:3.6+ru*1.9)-roomCamPos.y)*0.15; roomCamPos.z+=((wide?-8.5+ru*1.7:-5.9+ru*1.1)-roomCamPos.z)*0.15; roomCamLook.y+=((wide?1.05:1.25)-roomCamLook.y)*0.15; }   // 넓은 방(앞 라운지 포함)은 카메라를 뒤로
       camera.position.lerp(roomCamPos, 0.2); camera.lookAt(roomCamLook);
       applyDayNight();
       // 캐릭터 모듈만 갱신(마을 소품은 숨김), 방 모듈 갱신

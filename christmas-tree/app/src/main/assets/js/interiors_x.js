@@ -146,7 +146,7 @@ XK.PRE=PRE;
 XK.crowd=function(parent,actors,B){
   var t=0;
   actors.forEach(function(a,i){
-    a.P=a.g.userData.P;a.root=grp(parent,0,0,0);a.root.add(a.g);
+    a.P=a.g.userData.P;a.root=grp(parent,0,0,0);a.root.add(a.g);if(!a.still)a.root.userData.npc=1; /* 걸어 다니는 사람은 가구로 치지 않는다: 처음 섰던 자리가 보이지 않는 벽으로 남지 않게 */
     var hs=a.g.userData.hs||1;
     a.tagS=XK.tag(a.label,a.sub,a.col);a.tagS.position.set(0,1.2*hs+.14,0);a.root.add(a.tagS);
     a.bub=(a.lines||[]).map(function(l){var s=XK.bubble(l);s.position.set(0,1.2*hs+.62,0);s.visible=false;a.root.add(s);return s;});
@@ -160,9 +160,16 @@ XK.crowd=function(parent,actors,B){
         var sx=x-a.x,sz=z-a.z,sl=sx*sx+sz*sz||1e-6,u=Math.max(0,Math.min(1,((o[0]-a.x)*sx+(o[1]-a.z)*sz)/sl));
         if(Math.hypot(a.x+sx*u-o[0],a.z+sz*u-o[1])<o[2]+.45&&k<7){ok=false;break;}}}
       if(ok){a.tx=x;a.tz=z;return;}}}
+  /* 주인공 일행과 겹치지 않게 물러서고, 주인공 바로 앞(카메라 쪽)을 가리고 서면 옆으로 비켜 준다 */
+  /* 이름표·말풍선이 주인공 얼굴을 덮으면 흐려진다 */
+  function veil(a,P,dt){ var cam=window.G3&&G3.camera; if(!P||!cam) return; var c=cam.position, fz=P.pz-a.z, hs=a.g.userData.hs||1, near=fz>-.05&&fz<2.6, k=near?(P.pz-c.z)/Math.max(.5,a.z-c.z):0;
+    function one(s,h,w){ if(!s) return; var over=false; if(near){ var x=c.x+(a.x-c.x)*k, y=c.y+(h-c.y)*k; over=Math.abs(x-P.px)<w&&y>-.1&&y<1.35; } var m=s.material, o=m.opacity, t=over?.16:1; if(o!==t) m.opacity=Math.abs(o-t)<.03?t:o+(t-o)*Math.min(1,dt*7); }
+    one(a.tagS,1.2*hs+.14,.72); if(a.show>=0) one(a.bub[a.show],1.2*hs+.62,.85); }
+  function yieldTo(a,ps,dt){ for(var j=0;j<ps.length;j++){ var p=ps[j]; if(!p||!isFinite(p.px)) continue; var ex=a.x-p.px, ez=a.z-p.pz, d=Math.hypot(ex,ez), m=j===2?.3:.44; if(d<m){ if(d<1e-3){ ex=.01; d=.01; } var k=Math.min(1.4*dt,(m-d)); a.x+=ex/d*k; a.z+=ez/d*k; a.wait=Math.max(a.wait,.25); } }
+    var P=ps[0]; if(!P) return; var fz=P.pz-a.z; if(fz>.12&&fz<1.35){ var lx=P.px*(a.z+8.5)/(P.pz+8.5), dx=a.x-lx; if(Math.abs(dx)<.64){ var sd=dx>=0?1:-1; if(lx+sd*.64>B.x1+.05||lx+sd*.64<B.x0-.05) sd=-sd; a.x+=sd*Math.min(.95*dt,.5); a.tx=a.x+sd*.15; a.tz=a.z; } } }
   return function(dt){
-    dt=Math.min(dt||.016,.05);t+=dt;
-    for(var i=0;i<actors.length;i++){var a=actors[i],moving=false,hx=0,hz=0;
+    dt=Math.min(dt||.016,.05);t+=dt; var st0=window.G3&&G3.state?G3.state():null, ps=st0?[st0.P,st0.M3,st0.D3]:[], SI=window.SOLIDFILL&&SOLIDFILL.inside;
+    for(var i=0;i<actors.length;i++){var a=actors[i],moving=false,hx=0,hz=0,xs=a.x,zs=a.z;
       if(!a.still){
         if(a.wait>0){a.wait-=dt;}
         else{var dx=a.tx-a.x,dz=a.tz-a.z,d=Math.hypot(dx,dz);
@@ -171,10 +178,14 @@ XK.crowd=function(parent,actors,B){
         for(var j=0;j<actors.length;j++){if(j===i)continue;var b=actors[j],ex=a.x-b.x,ez=a.z-b.z,dd=Math.hypot(ex,ez);
           if(dd<.62&&dd>1e-4){var k=(.62-dd)*.5/dd;a.x+=ex*k;a.z+=ez*k;}}
         if(B.obs)for(j=0;j<B.obs.length;j++){var o=B.obs[j],ox=a.x-o[0],oz=a.z-o[1],od=Math.hypot(ox,oz),m=o[2]+.25;if(od<m&&od>1e-4){a.x=o[0]+ox/od*m;a.z=o[1]+oz/od*m;}}
+        yieldTo(a,ps,dt);
         a.x=Math.max(B.x0,Math.min(B.x1,a.x));a.z=Math.max(B.z0,Math.min(B.z1,a.z));
+        if(SI&&SI(a.x,a.z,.13)&&!SI(xs,zs,.13)){ if(!SI(a.x,zs,.13)) a.z=zs; else if(!SI(xs,a.z,.13)) a.x=xs; else { a.x=xs; a.z=zs; } }   /* 가구 속으로 걷지 않는다 */
+        if(!moving&&Math.hypot(a.x-xs,a.z-zs)>.25*dt){moving=true;hx=a.x-xs;hz=a.z-zs;a._st=0;}
         if(moving&&a._st>0){if(Math.hypot(a.x-a._o0,a.z-a._z0)<a._st*.4){a.sk=(a.sk||0)+dt;if(a.sk>.5){a.sk=0;a.wait=.3;pick(a);moving=false;}}else a.sk=0;}
       }
       a.root.position.set(a.x,a.y||0,a.z);
+      veil(a,ps[0],dt);
       var want=moving?Math.atan2(hx,hz):(a.face==null?PI:a.face);a.ry=turn(a.ry,want,dt*7);a.g.rotation.y=a.ry;
       if(moving)walkP(a.P,t,a.sp*1.7);else idleP(a.P,t,a.ph);
       if(a.fx)a.fx(a,t,moving,dt);

@@ -1430,12 +1430,13 @@ function updateRoom3(dt){
   P.moving=Math.hypot(P.vx,P.vz)>0.08;
   if(P.vx<-0.05)P.dir=-1; else if(P.vx>0.05)P.dir=1;
   if(P.moving)P.bob+=dt*10; else P.bob*=0.7;
-  { const tx=P.px-0.5, tz=P.pz-0.05, mdx=tx-M3.px, mdz=tz-M3.pz, md=Math.hypot(mdx,mdz);
-    M3.moving=md>0.12; if(M3.moving){ const k=Math.min(1,dt*5); M3.px+=mdx*k; M3.pz+=mdz*k; if(mdx<-0.02)M3.dir=-1; else if(mdx>0.02)M3.dir=1; M3.bob+=dt*10;} else M3.bob*=0.7;
-    M3.px=Math.max(-_lim,Math.min(_lim,M3.px)); }
-  { const tgx=P.px+0.45, tgz=P.pz-0.35, dx=tgx-D3.px, dz=tgz-D3.pz, dd=Math.hypot(dx,dz);
-    D3.moving=dd>0.18; if(D3.moving){ const k=Math.min(1,dt*4.5); D3.px+=dx*k; D3.pz+=dz*k; if(dx<-0.02)D3.dir=-1; else if(dx>0.02)D3.dir=1; D3.bob+=dt*12;} else D3.bob*=0.7;
-    D3.px=Math.max(-_lim,Math.min(_lim,D3.px)); }
+  const SM=window.SOLIDFILL&&SOLIDFILL.mate?SOLIDFILL:null; if(SM) SM.mark(MODE,P);   // 일행도 가구를 피해 따라온다
+  { const T0=SM?SM.mate(MODE,M3,P,-0.5,-0.05,0.5,0.12):[P.px-0.5,P.pz-0.05], mdx=T0[0]-M3.px, mdz=T0[1]-M3.pz, md=Math.hypot(mdx,mdz);
+    M3.moving=md>0.12; if(M3.moving){ const k=Math.min(1,dt*5), q=SM?SM.step(MODE,M3,M3.px+mdx*k,M3.pz+mdz*k,0.12):[M3.px+mdx*k,M3.pz+mdz*k]; M3.px=q[0]; M3.pz=q[1]; if(mdx<-0.02)M3.dir=-1; else if(mdx>0.02)M3.dir=1; M3.bob+=dt*10;} else M3.bob*=0.7;
+    if(SM) SM.apart(MODE,M3,P,0.34,0.12); M3.px=Math.max(-_lim,Math.min(_lim,M3.px)); }
+  { const T0=SM?SM.mate(MODE,D3,P,0.45,-0.35,0.35,0.1):[P.px+0.45,P.pz-0.35], dx=T0[0]-D3.px, dz=T0[1]-D3.pz, dd=Math.hypot(dx,dz);
+    D3.moving=dd>0.18; if(D3.moving){ const k=Math.min(1,dt*4.5), q=SM?SM.step(MODE,D3,D3.px+dx*k,D3.pz+dz*k,0.1):[D3.px+dx*k,D3.pz+dz*k]; D3.px=q[0]; D3.pz=q[1]; if(dx<-0.02)D3.dir=-1; else if(dx>0.02)D3.dir=1; D3.bob+=dt*12;} else D3.bob*=0.7;
+    if(SM) SM.apart(MODE,D3,P,0.26,0.1); D3.px=Math.max(-_lim,Math.min(_lim,D3.px)); }
 }
 
 // ── 캐릭터(여자) + 강아지 ──
