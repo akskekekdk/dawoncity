@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 if(!window.G3||!window.COL) return;
-var CS=window.CARSOLID={hits:0,max:0,extra:[]}, cd=0, tcd=0, COLR=window.COL;
+var CS=window.CARSOLID={hits:0,mine:0,max:0,extra:[]}, cd=0, tcd=0, COLR=window.COL;
 /* 반폭·반길이·밀리는 정도 */
 var DIM={car:[.75,1.45,.22],bike:[.3,.8,.8],kick:[.3,.56,.85],bus:[1.05,2.66,0],shuttle:[1.13,3.06,0]};
 function clamp(v,a,b){ return v<a?a:v>b?b:v; }
@@ -35,11 +35,12 @@ function step(dt){ var M=meNow(); if(!M) return; var o=M.o, L=list(M); if(!L.len
       if(mine>0){ var t=free(o.x-nx*dp*mine,o.z-nz*dp*mine,M.r,o.x,o.z); o.x=t[0]; o.z=t[1]; }
       if(it===0){ hit=1; /* 부딪힌 방향 속력을 잃고 아주 조금 튕긴다 */ var lim=Math.max(0,vn); if(a>lim&&Math.abs(hn)>.3){ var keep=D[2]>.5?.55:0, ns=lim/hn+(o.speed-lim/hn)*keep; if(keep===0&&a-lim>1.5) ns-=Math.sign(o.speed)*Math.min(.9,(a-lim)*.13); o.speed=ns; } else if(rel>.2) o.speed*=Math.max(0,1-1.5*dt);
         if(v.stopT!==undefined||v.mesh){ v.stopT=Math.max(v.stopT||0,rel>2?1.4:.6); if(b>0) v.speed=0; } else if(e.k==='bus'&&b>0) v.v=0;
-        if(rel>1.2&&cd<=0){ cd=.5; CS.hits++; if(window.FPV&&FPV.on&&FPV.jolt&&a<1) FPV.jolt(.5); if(TRAFFIC.crash) TRAFFIC.crash(rel); if(tcd<=0&&window.showToast){ tcd=2.5; showToast(e.k==='bus'||e.k==='shuttle'?'💥 쾅! 버스와 부딪혔어요':e.k==='car'||e.k==='my'?'💥 쾅! 차끼리 부딪혔어요':'💥 쿵! 부딪혔어요'); } } } } if(!any) break; }
+        if(rel>1.2&&cd<=0){ cd=.5; CS.hits++; /* 내가 들이받은 것만 따로 센다(뒤에서 받힌 것은 내 잘못이 아니다) */ if(a>b*.8) CS.mine++; CS.last={k:e.k,a:+a.toFixed(1),b:+b.toFixed(1),f:+((v.x-o.x)*Math.sin(o.h)+(v.z-o.z)*Math.cos(o.h)).toFixed(1),r:+((v.z-o.z)*Math.sin(o.h)-(v.x-o.x)*Math.cos(o.h)).toFixed(1)}; if(window.FPV&&FPV.on&&FPV.jolt&&a<1) FPV.jolt(.5); if(TRAFFIC.crash) TRAFFIC.crash(rel); if(tcd<=0&&window.showToast){ tcd=2.5; showToast(e.k==='bus'||e.k==='shuttle'?'💥 쾅! 버스와 부딪혔어요':e.k==='car'||e.k==='my'?'💥 쾅! 차끼리 부딪혔어요':'💥 쿵! 부딪혔어요'); } } } } if(!any) break; }
   /* 그래도 벽과 차 사이에 끼면 직전 자리로 */ var still=!auto&&L.some(function(e){ var D=DIM[e.k], q=sat(box(o.x,o.z,o.h,M.w,M.l),box(e.v.x,e.v.z,e.v.h,D[0],D[1])); return q&&q[0]>.12; }); if(still&&CS._p&&CS._p.o===o&&Math.hypot(CS._p.x-x0,CS._p.z-z0)<2){ o.x=CS._p.x; o.z=CS._p.z; if(!hit||Math.abs(o.speed)<2) o.h=CS._p.h; o.speed*=.3; }
   if(o.x!==x0||o.z!==z0){ var rt=o._root||o.root; if(rt&&rt.position){ rt.position.x=o.x; rt.position.z=o.z; rt.rotation.y=o.h; } var S=G3.state(); [S.P,S.M3,S.D3].forEach(function(p){ if(p&&p.seat&&Math.hypot(p.px-x0,p.pz-z0)<4){ p.px+=o.x-x0; p.pz+=o.z-z0; p.seat.x+=o.x-x0; p.seat.z+=o.z-z0; } }); } if(!still) CS._p={o:o,x:o.x,z:o.z,h:o.h}; }
 /* 벽·난간·나무: 차 가운데 원만으로는 보닛이 벽에 파고든다 → 앞뒤 끝도 막는다 */
 function moveTo(o,x,z){ var dx=x-o.x, dz=z-o.z, x0=o.x, z0=o.z; o.x=x; o.z=z; var rt=o._root||o.root; if(rt&&rt.position){ rt.position.x=x; rt.position.z=z; } var S=G3.state(); [S.P,S.M3,S.D3].forEach(function(p){ if(p&&p.seat&&Math.hypot(p.px-x0,p.pz-z0)<4){ p.px+=dx; p.pz+=dz; p.seat.x+=dx; p.seat.z+=dz; } }); }
+/* 마주 선 버스가 내 차를 옆으로 비켜 세운다. 벽·물에 막히면 false */ CS.nudge=function(dx,dz){ var M=meNow(); if(!M) return false; var o=M.o, x=o.x+dx, z=o.z+dz, q=COLR.resolve(x,z,M.r+.12); if(COLR.inWater(x,z)||Math.abs(q[0]-x)+Math.abs(q[1]-z)>.02) return false; moveTo(o,x,z); return true; };
 CS.nose=function(){ var C=window.CAR; if(!C||!C.driving||C.kind&&C.kind!=='car'||window.AVM&&AVM.auto) return; var x=C.x, z=C.z, s=Math.sin(C.h), c=Math.cos(C.h), L=.42, r=.42, px=0, pz=0; for(var it=0;it<4;it++){ var any=false; for(var k=-1;k<2;k++){ var ax=x+s*L*k, az=z+c*L*k, rr=k?r:(C.RAD||.555)-.01, q=COLR.resolve(ax,az,rr), dx=q[0]-ax, dz=q[1]-az; if(Math.abs(dx)+Math.abs(dz)<.004) continue; any=true; x+=dx; z+=dz; px+=dx; pz+=dz; } if(!any) break; }
   var l=Math.hypot(px,pz); if(l<.004){ CS._n=[C.x,C.z,C.h]; return; } if(any||l>.6||COLR.inWater(x,z)){ /* 양쪽에 끼면 직전 자리·방향으로 */ if(CS._n&&Math.hypot(CS._n[0]-C.x,CS._n[1]-C.z)<1.2){ C.h=CS._n[2]; moveTo(C,CS._n[0],CS._n[1]); C.speed*=.4; } return; }
   moveTo(C,x,z); var into=-(s*px+c*pz)/l*Math.sign(C.speed||1); if(into>.25){ var v=Math.abs(C.speed); C.speed*=1-Math.min(.95,into*into); if(v*into>2&&cd<=0){ cd=.5; if(TRAFFIC.crash) TRAFFIC.crash(v*into*.7); if(window.FPV&&FPV.on&&FPV.jolt) FPV.jolt(.4); } } CS.noseN=(CS.noseN||0)+1; };

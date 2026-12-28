@@ -57,11 +57,8 @@ G3.register('terrain_more',{ build:function(G){
     T2.spot({id:'tm_glass_'+Math.round(cx)+'_'+Math.round(cz),x:cx,z:cz-0.3,r:2.2,label:'🐠 수중 터널 구경하기',act:function(){ openExp('aquarium'); }}); });
 
   /* 🪨 징검다리 개울 */
-  site('stones',8,9,7,40,function(cx,cz){ var g=grp(cx,cz), w=new T.Mesh(new T.PlaneGeometry(20,3.6),M(0x5aaee0,{roughness:0.2,transparent:true,opacity:0.8})); w.rotation.x=-PI/2; w.position.y=0.06; g.add(w);
-    COL.water(function(x,z){ return Math.abs(x-cx)<10&&Math.abs(z-cz)<1.8; }); COL.bridge(cx,cz,1.4,1.9);
-    for(var i=0;i<5;i++){ var st=new T.Mesh(new T.CylinderGeometry(0.62,0.7,0.35,9),M(0x9a9aa0)); st.position.set(((i*47)%5-2)*0.18,0.18,-1.5+i*0.75); g.add(st); }
-    for(i=0;i<10;i++) box(g,1.2+(i%3)*0.4,0.35,1.0,0x8a8a90,-9.5+i*2.1,0.17,(i%2?-1:1)*2.2);
-    plate(g,'🪨 징검다리','첨벙 조심!','#5a7a6a',0,1.7,-3.8); });
+  /* 나중에 난 찻길이 개울을 통째로 덮어 간판과 바위 토막만 차도 위에 떠 있었다 → 그림은 놓지 않고, 다른 건물 자리가 흔들리지 않게 물·다리 자리만 남긴다 */
+  site('stones',8,9,7,40,function(cx,cz){ COL.water(function(x,z){ return Math.abs(x-cx)<10&&Math.abs(z-cz)<1.8; }); COL.bridge(cx,cz,1.4,1.9); });
 
   /* 🎋 대나무 숲 */
   site('bamboo',8,9,9,44,function(cx,cz){ var g=grp(cx,cz); var BM=M(0x7ab85a,{roughness:0.7}), BM2=M(0x5a9a46,{roughness:0.7});

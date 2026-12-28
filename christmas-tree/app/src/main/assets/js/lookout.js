@@ -14,14 +14,16 @@ var DIM={car:[.72,1.42],bike:[.3,.8],kick:[.3,.56],bus:[1.05,2.66],taxi:[.6,1.3]
 function clamp(v,a,b){ return v<a?a:v>b?b:v; }
 function pv(x,z){ return T2&&T2.pave?T2.pave(x,z):0; }
 function onRoad(x,z){ return pv(x,z)===1||pv(x+.8,z)===1||pv(x-.8,z)===1||pv(x,z+.8)===1||pv(x,z-.8)===1; }
-var info=new WeakMap();
+var info=new WeakMap(), MINE={o:'mine',mine:1,x:0,z:0,h:0,w:.6,l:1.2,v:0,bt:0,pt:-99,ph:0,t:0,sd:1,sk:0};
+/* 내가 모는 차도 크기를 가진 차로 본다: 굽은 길에서 긴 버스의 꽁무니를 못 보고 들이받지 않게. 서 있으면 마주 온 차가 비켜 간다 */
+function mine(dt){ var M=window.CARSOLID&&CARSOLID.me&&CARSOLID.me(), C=M&&M.own&&M.o; if(!C||!isFinite(C.x)){ MINE.t=0; MINE.bt=0; return; } MINE.x=C.x; MINE.z=C.z; MINE.h=C.h||0; MINE.w=M.w; MINE.l=M.l; MINE.v=Math.abs(C.speed||0); mov.push(MINE); if(MINE.v<.35) MINE.t+=dt; else { MINE.t=0; MINE.bt=0; } if(MINE.t>1) obs.push(MINE); }
 function parked(o,w,l){ var q=info.get(o); if(!q||q.x!==o.x||q.z!==o.z){ q={o:o,x:o.x,z:o.z,h:o.h||0,w:w,l:l,road:onRoad(o.x,o.z)&&!COL.inWater(o.x,o.z),bt:0,pt:-99,ph:0}; info.set(o,q); } q.h=o.h||0; return q; }
 /* 매 프레임 한 번: 서 있는 것과 움직이는 것 모으기 */
 function gather(dt){ T2=window.T2; obs.length=0; mov.length=0; var i, q, C=window.CAR0; if(C&&!C.driving&&isFinite(C.x)){ q=parked(C,.57,1.15); if(q.road) obs.push(q); }
   var M=window.MOTOS||[]; for(i=0;i<M.length;i++){ if(M[i].driving||M[i].gone) continue; q=parked(M[i],.34,.88); if(q.road) obs.push(q); }
   var B=window.BUS&&BUS.buses||[]; for(i=0;i<B.length;i++){ var b=B[i]; if(b.off||b.x==null) continue; if(b.state==='dwell'){ q=info.get(b)||{o:b,bus:1,w:1.05,l:2.66,bt:0,pt:-99,ph:0}; info.set(b,q); q.x=b.x; q.z=b.z; q.h=b.h; obs.push(q); } mov.push({o:b,x:b.x,z:b.z,h:b.h,w:1.05,l:2.66,v:b.v||0,dw:b.state==='dwell'}); }
   var E=window.CARSOLID&&CARSOLID.extra||[]; for(i=0;i<E.length;i++){ var p=E[i](); if(p&&isFinite(p.x)&&isFinite(p.h)) mov.push({o:p,x:p.x,z:p.z,h:p.h,w:1.13,l:3.06,v:p.wait>0?0:p.v||0}); }
-  var t=window.TAXI&&TAXI.car&&TAXI.car(); if(t) mov.push({o:'taxi',x:t.x,z:t.z,h:t.h,w:.6,l:1.3,v:t.v||0}); walkers(dt); }
+  var t=window.TAXI&&TAXI.car&&TAXI.car(); if(t) mov.push({o:'taxi',x:t.x,z:t.z,h:t.h,w:.6,l:1.3,v:t.v||0}); mine(dt); walkers(dt); }
 /* 걸어 다니는 우리 셋. 찻길에 가만히 서 있으면 비켜 갈 대상(WHO)으로도 넣는다 */
 function walkers(dt){ PP.length=0; var S=G3.state(), P=S.P; if(S.MODE!=='hub'||window.rideNow&&rideNow()||!isFinite(P.px)){ still=0; return; } PP.push(P); if(Math.hypot(S.M3.px-P.px,S.M3.pz-P.pz)<4) PP.push(S.M3); if(Math.hypot(S.D3.px-P.px,S.D3.pz-P.pz)<4) PP.push(S.D3);
   if(Math.hypot(P.px-ax,P.pz-az)>.3){ ax=P.px; az=P.pz; still=0; return; } still+=dt; if(still<1.4||!PP.some(function(p){ return pv(p.px,p.pz)===1; })) return; var x=0, z=0, r=0; PP.forEach(function(p){ x+=p.px/PP.length; z+=p.pz/PP.length; }); PP.forEach(function(p){ r=Math.max(r,Math.hypot(p.px-x,p.pz-z)); }); WHO.x=x; WHO.z=z; WHO.w=WHO.l=r+.42; obs.push(WHO); }
@@ -34,24 +36,24 @@ function man(o,x,z,h,hw,hl,at,dt,sp,big){ if(!PP.length) return Infinity; var be
 function honk(o,t,big){ if(t<.9||hk>0) return; hk=4+Math.random()*3; LK.st.honk++; if(o.type==='bike'||o.type==='kick'){ try{ T2.beep(1500,.12); T2.beep(1900,.14); }catch(e){} if(bell<=0){ bell=14; T2.toast('🔔 따르릉! 잠시만 비켜 주세요'); } return; } if(window.TRAFFIC&&TRAFFIC.beep) TRAFFIC.beep(); if(bell<=0){ bell=14; T2.toast(big?'🚌 빵빵! 버스가 지나가요. 길가로 비켜 주세요':'🚗 빵빵! 찻길이에요. 길가로 비켜 주세요'); } }
 /* 사람 몸이 차를 통과하지 않게: 겹치면 가까운 옆으로 밀어낸다. 움직이는 차에 닿으면 치인다. 걷기 처리 직후(index.html)와 매 프레임 부른다 */
 var BOX=[]; function boxes(P){ BOX.length=0; var V=window.TRAFFIC&&TRAFFIC.V||[], i, v; function add(o,x,z,h,w,l,sp,big){ if(Math.abs(x-P.px)<6&&Math.abs(z-P.pz)<6) BOX.push({o:o,x:x,z:z,h:h,w:w,l:l,v:sp,big:big}); }
-  for(i=0;i<V.length;i++){ v=V[i]; if(v.taken||v.ridden||v.parked||v.hiddenCar||v.x==null||!v.mesh.g.visible) continue; if(v.type==='car') add(v,v.x,v.z,v.h,.62,1.32,v.speed||0); else add(v,v.x,v.z,v.h,.2,.62,v.speed||0); } for(i=0;i<mov.length;i++){ v=mov[i]; if(v.o==='taxi'||v.o.rider) continue; add(v.o,v.x,v.z,v.h,v.w,v.l,v.v,1); } return BOX; }
+  for(i=0;i<V.length;i++){ v=V[i]; if(v.taken||v.ridden||v.parked||v.hiddenCar||v.x==null||!v.mesh.g.visible) continue; if(v.type==='car') add(v,v.x,v.z,v.h,.62,1.32,v.speed||0); else add(v,v.x,v.z,v.h,.2,.62,v.speed||0); } for(i=0;i<mov.length;i++){ v=mov[i]; if(v===MINE||v.o==='taxi'||v.o.rider) continue; add(v.o,v.x,v.z,v.h,v.w,v.l,v.v,1); } return BOX; }
 LK.body=function(p,r,me){ if(!p||p.seat||p.carried||!isFinite(p.px)) return; if(me) boxes(p); for(var i=0;i<BOX.length;i++){ var b=BOX[i], s=Math.sin(b.h), c=Math.cos(b.h), dx=p.px-b.x, dz=p.pz-b.z, f=dx*s+dz*c, l=dx*c-dz*s, pl=b.w+r-Math.abs(l), pf=b.l+r-Math.abs(f); if(pl<=0||pf<=0) continue;
     if(me&&b.v>=1.2&&window.TRAFFIC&&TRAFFIC.hit&&!TRAFFIC.flying){ /* 앞머리에 제대로 부딪힐 때만. 옆을 스치면 밀려나기만 한다 */ if(f>b.l*.4&&pl>(b.w<.4?.08:.16)){ TRAFFIC.hit(b.o,b.h,b.v,b.big); return; } }
     var side=l<0?-1:1, nx=p.px, nz=p.pz; if(pf<pl&&b.v<.15){ var e=f<0?-1:1; nx+=s*pf*e; nz+=c*pf*e; } else { nx+=c*pl*side; nz-=s*pl*side; } var q=COL.move(p.px,p.pz,nx,nz,r*.8); p.px=q[0]; p.pz=q[1]; } };
 /* 앞에 있는 움직이는 것 → 낼 수 있는 속력. 마주 오는 것은 보지 않고, 가로지르는 것은 바로 앞일 때만 */
-function follow(o,x,z,h,hw,hl,dt,D,L,own){ var s=Math.sin(h), c=Math.cos(h), best=Infinity, bs=0, who=null, same=false; function see(q,w,l,v,ref){ if(ref===own) return; var dx=q.x-x, dz=q.z-z; if(dx>D+4||dx<-D-4||dz>D+4||dz<-D-4) return; var f=dx*s+dz*c; if(f<=.3) return; var a=q.h-h, ca=Math.cos(a), sa=Math.abs(Math.sin(a)); if(ca<-.5) return; if(Math.abs(dx*c-dz*s)>hw+w*Math.abs(ca)+l*sa+.05) return; var g=f-hl-(l*Math.abs(ca)+w*sa); if(g>D||ca<.5&&g>3) return; if(g<-hl&&ca<.5) return; if(g<best){ best=g; bs=ca>.5?v:0; who=ref; same=ca>.5; } }
+function follow(o,x,z,h,hw,hl,dt,D,L,own){ var s=Math.sin(h), c=Math.cos(h), best=Infinity, bs=0, who=null, same=false; function see(q,w,l,v,ref){ if(ref===own) return; var dx=q.x-x, dz=q.z-z; if(dx>D+4||dx<-D-4||dz>D+4||dz<-D-4) return; var f=dx*s+dz*c; if(f<=.3) return; var a=q.h-h, ca=Math.cos(a), sa=Math.abs(Math.sin(a)); /* 마주 오는 것은 내가 모는 차와 정면으로 겹칠 때만 선다(내가 서 있으면 pass() 가 비켜 간다) */ if(ca<-.5&&(ref!=='mine'||MINE.t>1||Math.abs(dx*c-dz*s)>hw+w-.05)) return; if(Math.abs(dx*c-dz*s)>hw+w*Math.abs(ca)+l*sa+.05) return; var g=f-hl-(l*Math.abs(ca)+w*sa); if(g>D||ca<.5&&g>(ca<-.5?6:3)) return; if(g<-hl&&ca<.5) return; if(g<best){ best=g; bs=ca>.5?v:0; who=ref; same=ca>.5; } }
   for(var i=0;i<mov.length;i++) see(mov[i],mov[i].w,mov[i].l,mov[i].v,mov[i].o); if(L) for(i=0;i<L.length;i++){ var v=L[i]; if(v.taken||v.parked||v.x==null||v.type==='car'&&v.hiddenCar||!v.mesh.g.visible) continue; var d=DIM[v.type]; see(v,d[0],d[1],v.speed||0,v); }
   if(best===Infinity){ o.lkw=Math.max(0,(o.lkw||0)-dt*2); return best; }
   /* 서로 양보하다 굳지 않게: 오래 서 있었으면 잠깐 그냥 간다 */
-  if(o.lkg>0){ o.lkg-=dt; return Infinity; } var lim=best<.7?0:Math.min(bs*.95+Math.max(0,best-.9)*1.1,bs+Math.sqrt(2*2.6*(best-.7))); if(lim<.4){ o.lkw=(o.lkw||0)+dt; if(o.lkw>(same?34:9)){ o.lkw=0; o.lkg=3.5; } } return lim; }
+  if(o.lkg>0){ o.lkg-=dt; return Infinity; } var lim=best<.7?0:Math.min(bs*.95+Math.max(0,best-.9)*1.1,bs+Math.sqrt(2*2.6*(best-.7))); if(lim<.4&&!(who==='mine'&&same)){ o.lkw=(o.lkw||0)+dt; if(o.lkw>(same?34:9)){ o.lkw=0; o.lkg=3.5; } } return lim; }
 /* 비켜 갈 자리: 차 폭만큼 찻길이고 아무것도 안 걸리는가 */
 function free(p,off,hw){ var s=Math.sin(p.h), c=Math.cos(p.h); for(var d=-1.6;d<=1.7;d+=1.6) for(var k=-1;k<=1;k+=2){ var l=off+k*hw*.8, x=p.x+s*d-c*l, z=p.z+c*d+s*l; if(pv(x,z)!==1||COL.inWater(x,z)) return false; } var X=p.x-c*off, Z=p.z+s*off, q=COL.resolve(X,Z,hw*.85); return Math.abs(q[0]-X)+Math.abs(q[1]-Z)<.06; }
 /* 맞은편에서 오는 차가 있나(또는 옆 차로에 나란히) */
-function coming(v,p,off,x,z,h){ var s=Math.sin(h), c=Math.cos(h), V=window.TRAFFIC&&TRAFFIC.V||[], i, hit=false; function see(q,sp){ var dx=q.x-x, dz=q.z-z; if(dx>26||dx<-26||dz>26||dz<-26) return; var f=dx*s+dz*c, l=-dx*c+dz*s, a=Math.cos(q.h-h); if(Math.abs(l-off)>2.1) return; if(a<-.4&&f>-2&&f<24&&sp>.15) hit=true; if(a>.4&&f>-6&&f<3.5&&Math.abs(l)>.9) hit=true; }
-  for(i=0;i<V.length&&!hit;i++) if(V[i]!==v&&!V[i].taken&&V[i].x!=null&&V[i].type==='car') see(V[i],V[i].speed||0); for(i=0;i<mov.length&&!hit;i++) if(mov[i].o!==v) see(mov[i],mov[i].v); var C=window.CAR; if(!hit&&C&&C.driving) see(C,Math.abs(C.speed||0)+.2); return hit; }
+function coming(v,p,off,x,z,h,me){ var s=Math.sin(h), c=Math.cos(h), V=window.TRAFFIC&&TRAFFIC.V||[], i, hit=false; function see(q,sp){ var dx=q.x-x, dz=q.z-z; if(dx>26||dx<-26||dz>26||dz<-26) return; var f=dx*s+dz*c, l=-dx*c+dz*s, a=Math.cos(q.h-h); if(Math.abs(l-off)>2.1) return; if(a<-.4&&f>-2&&f<24&&sp>.15) hit=true; if(a>.4&&f>-6&&f<3.5&&Math.abs(l)>.9) hit=true; }
+  for(i=0;i<V.length&&!hit;i++) if(V[i]!==v&&!V[i].taken&&V[i].x!=null&&V[i].type==='car') see(V[i],V[i].speed||0); for(i=0;i<mov.length&&!hit;i++) if(mov[i].o!==v&&mov[i]!==MINE) see(mov[i],mov[i].v); var C=window.CAR; if(!hit&&!me&&C&&C.driving) see(C,Math.abs(C.speed||0)+.2); return hit; }
 /* 서 있는 것 비켜 가기. o.by = 지금 옆으로 비킨 만큼(+오른쪽). 돌려주는 값은 낼 수 있는 속력 */
 function pass(o,x,z,h,hw,hl,dt,at,lo,hi,sp,noBus){ var tgt=0, lim=Infinity, i; o.lkb=0;
-  for(i=0;i<obs.length;i++){ var q=obs[i]; if(q.o===o||noBus&&q.bus) continue; var ex=q.x-x, ez=q.z-z; if(ex>24||ex<-24||ez>24||ez<-24) continue; if(q.bus&&Math.cos(q.h-h)<.3&&!(now-q.pt<.4)) continue;
+  for(i=0;i<obs.length;i++){ var q=obs[i]; if(q.o===o||noBus&&q.bus||q.mine&&Math.cos(q.h-h)>-.3) continue; /* 신호를 기다리는 내 차를 뒤에서 앞지르지 않는다 */ var ex=q.x-x, ez=q.z-z; if(ex>24||ex<-24||ez>24||ez<-24) continue; if(q.bus&&Math.cos(q.h-h)<.3&&!(now-q.pt<.4)) continue;
     var bd=1e9, bp=null, bv=0, d; for(d=-6;d<=18;d+=1.5){ var p=at(d); if(!p) continue; var r=(q.x-p.x)*(q.x-p.x)+(q.z-p.z)*(q.z-p.z); if(r<bd){ bd=r; bp={x:p.x,z:p.z,h:p.h}; bv=d; } } if(!bp||bd>40) continue;
     var s=Math.sin(bp.h), c=Math.cos(bp.h), al=(q.x-bp.x)*s+(q.z-bp.z)*c, lat=-(q.x-bp.x)*c+(q.z-bp.z)*s; if(Math.abs(al)>2.5) continue; bv+=al; bp.x+=s*al; bp.z+=c*al;
     var a=q.h-bp.h, ca=Math.abs(Math.cos(a)), sa=Math.abs(Math.sin(a)), ew=q.w*ca+q.l*sa, el=q.l*ca+q.w*sa, need=ew+hw+.18, gap=bv-el-hl;
@@ -59,7 +61,7 @@ function pass(o,x,z,h,hw,hl,dt,at,lo,hi,sp,noBus){ var tgt=0, lim=Infinity, i; o
     if(Math.abs(lat)>=need||bv<-(el+hl+.5)||bv>17) continue;
     /* 한번 고른 쪽은 지나갈 때까지 */ var off=o.lko===q&&o.lkt>now?o.lkc:null; if(off===null||off===undefined){ var A=lat-need, B=lat+need, c1=Math.abs(A)<Math.abs(B)?[A,B]:[B,A]; off=NaN; for(var k=0;k<2;k++) if(c1[k]>=lo&&c1[k]<=hi&&free(bp,c1[k],hw)){ off=c1[k]; break; } o.lko=q; o.lkc=off; o.lkt=now+1.5; }
     if(!isFinite(off)){ if(q.man) continue; /* 사람 앞에서는 man() 이 멈춘다 */ var gw=gap-.9; if(gw<12) lim=Math.min(lim,gw<.15?0:Math.sqrt(2*2.6*gw)); if(gw<1.5&&sp<.6&&!q.bus&&!q.man){ q.bt+=dt; o.lkb=1; } continue; }
-    var begun=Math.abs(o.by||0)>.35||gap<1; if(!begun&&Math.abs(off)>.5&&gap<11&&coming(o,bp,off,x,z,h)){ var ge=gap-3.6; lim=Math.min(lim,ge<.15?0:Math.sqrt(2*2.6*ge)); o.lkb=1; LK.st.wait++; continue; }
+    var begun=Math.abs(o.by||0)>.35||gap<1; if(!begun&&Math.abs(off)>.5&&gap<11&&coming(o,bp,off,x,z,h,q.mine)){ var ge=gap-3.6; lim=Math.min(lim,ge<.15?0:Math.sqrt(2*2.6*ge)); o.lkb=1; LK.st.wait++; if(q.mine&&sp<.6) q.bt+=dt; continue; }
     if(gap<10){ if(Math.abs(off)>Math.abs(tgt)) tgt=off; o.lkt=now+1.5; if(Math.abs(off)>.5){ if(q.pw!==o) LK.st.pass++; q.pt=now; q.pw=o; q.ph=bp.h; } lim=Math.min(lim,3.4); var rem=Math.abs(off-(o.by||0)); if(rem>.3&&gap>-.5) lim=Math.min(lim,Math.max(gap<.6?0.5:1.3,Math.sqrt(2*2.2*Math.max(0,gap-rem*.8)))); } }
   var by=o.by||0, rt=(tgt===0?.9:1.5)*dt*Math.min(1,.12+sp/2.2); o.by=by+clamp(tgt-by,-rt,rt); if(Math.abs(o.by)<.004&&tgt===0) o.by=0; return lim; }
 /* 모퉁이를 크게 도는 버스가 곧 내 앞을 쓸고 지나가면 그 전에 멈춘다. 버스끼리는 뒤 번호가 양보 */
@@ -71,10 +73,14 @@ LK.bus=function(b,dt,at){ if(!b.rider&&(Math.abs(b.x-px)>170||Math.abs(b.z-pz)>1
 /* 누가 이 버스를 비켜 지나가는 중인가 */ LK.passing=function(b){ var q=info.get(b); return !!(q&&now-q.pt<.5); };
 LK.shuttle=function(a,dt,at){ if(Math.abs(a.x-px)>170||Math.abs(a.z-pz)>170){ a.by=0; return Infinity; } var l=obs.length||a.by?pass(a,a.x,a.z,a.h,1.08,3.0,dt,at,-3.6,3.6,a.v||0,true):Infinity; return Math.min(l,PP.length?man(a,a.x,a.z,a.h,1.1,3.06,at,dt,a.v||0,1):Infinity,follow(a,a.x,a.z,a.h,1.0,3.06,dt,11,window.TRAFFIC&&TRAFFIC.V,a)); };
 LK.taxi=function(st,dt,D){ return follow(st,st.x,st.z,st.h,.5,1.3,dt,D||8,window.TRAFFIC&&TRAFFIC.V,'taxi'); };
+/* 모서리가 맞닿은 채 서로 못 움직이면(같은 방향으로 기다리는 줄은 빼고) 비켜 세우기를 시작한다 */
+function jam(){ var V=window.TRAFFIC&&TRAFFIC.V||[], s=Math.sin(MINE.h), c=Math.cos(MINE.h); for(var i=0;i<V.length;i++){ var v=V[i]; if(v.type!=='car'||v.taken||v.parked||v.hiddenCar||v.x==null||(v.speed||0)>.3) continue; var dx=v.x-MINE.x, dz=v.z-MINE.z; if(dx*dx+dz*dz>30) continue; var a=v.h-MINE.h, ca=Math.cos(a), sa=Math.abs(Math.sin(a)), f=dx*s+dz*c, r=dz*s-dx*c; if(ca>.3||f<0||f-MINE.l-1.42*Math.abs(ca)-.72*sa>.6||Math.abs(r)>MINE.w+.72*Math.abs(ca)+1.42*sa+.05) continue; if(!(MINE.bt>6)) MINE.sd=r>.25?-1:1; MINE.bt=Math.max(MINE.bt,6.5); return; } }
 /* 길을 막은 내 차: 경적 → 길가로 */
 function tow(q){ var o=q.o, R, a, n; for(R=1.5;R<30;R+=.8) for(a=0,n=Math.ceil(8+R*3);a<n;a++){ var x=o.x+Math.cos(a/n*6.2832)*R, z=o.z+Math.sin(a/n*6.2832)*R, i, bad=COL.inWater(x,z)||Math.abs(GH(x+.8,z)-GH(x-.8,z))>.3; for(i=0;i<8&&!bad;i++){ var x2=x+Math.cos(i*.785)*1.4, z2=z+Math.sin(i*.785)*1.4; bad=pv(x2,z2)===1||COL.inWater(x2,z2); } if(bad||T2.nearDoor&&T2.nearDoor(x,z,2.6)) continue; var ox=o.x, oz=o.z; o.x=o.z=1e5; var r=COL.resolve(x,z,1.3); o.x=ox; o.z=oz; if(Math.abs(r[0]-x)+Math.abs(r[1]-z)>.03) continue; o.x=x; o.z=z; LK.st.tow++; return true; } return false; }
 G3.register('lookout',{ update:function(dt,G){ if(dt>.1) dt=.1; now+=dt; gather(dt); var S=G.state(); if(S.MODE!=='hub') return; var P=S.P; px=P.px; pz=P.pz; hk-=dt; says-=dt; bell-=dt; if(PP.length&&!(window.TRAFFIC&&TRAFFIC.flying)){ LK.body(PP[0],.24,true); for(var j=1;j<PP.length;j++) LK.body(PP[j],.2); }
+  if(MINE.t>5) jam();
   for(var i=0;i<obs.length;i++){ var q=obs[i]; if(q.bus||q.man||!(q.bt>0)) continue; q.dec=(q.lb===q.bt?(q.dec||0)+dt:0); q.lb=q.bt; if(q.dec>3){ q.bt=0; continue; } var d=Math.hypot(P.px-q.x,P.pz-q.z);
+    if(q.mine&&q.bt>6&&window.CARSOLID&&CARSOLID.nudge){ /* 마주 선 채 굳으면 내 차를 제 차로 쪽으로 조금씩 비켜 세운다 */ if(!CARSOLID.nudge(-Math.cos(q.h)*q.sd*dt,Math.sin(q.h)*q.sd*dt)&&(q.sk+=dt)>1){ q.sd=-q.sd; q.sk=0; } }
     if(d<16&&q.bt>1.5&&hk<=0){ hk=5+Math.random()*3; LK.st.honk++; if(window.TRAFFIC&&TRAFFIC.beep) TRAFFIC.beep(); if(says<=0){ says=25; T2.toast('🚗 빵빵! 길을 막고 있어요. 차를 길가로 옮겨 주세요'); } }
     if(d>14&&q.bt>22&&!(window.JOB&&JOB.cur)){ q.bt=0; if(tow(q)) T2.toast('🚨 길을 막고 있던 '+(q.o===window.CAR0?'내 차를':'오토바이를')+' 가까운 길가로 옮겨 두었어요'); } } } });
 })();

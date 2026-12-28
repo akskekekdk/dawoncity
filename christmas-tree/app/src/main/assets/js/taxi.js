@@ -293,8 +293,10 @@ TX.openList=openList; TX.car=function(){ return (ST&&ST.root&&ST.root.visible&&J
 TX.call=function(dest){ if(!canCall()) return; build(); if(J){ J=null; TX.state='idle'; ST.root.scale.setScalar(SC); }   /* 내린 차가 떠나는 중이면 그 차를 다시 부른다 */ if(ST.adopted){ try{ TRAFFIC.release(ST.adopted); }catch(e){} ST.adopted=null; } var P=G3.state().P;
   // 5초 안에 도착하는 택시: 플레이어 근처의 도달 가능한 길 위에서 출발
   var G=mkGrid(2,0.9), s=nearestOpen(G,P.px,P.pz,12); if(!s){ toast('🚕 이 자리는 택시가 들어올 수 없어요. 길 근처에서 불러주세요'); return; }
-  var back=searchV(G,s,null,function(i,j,gc){ return gc>=26&&G.z0+j*G.step>P.pz+6; },40000)||searchV(G,s,null,function(i,j,gc){ return gc>=26; },20000), approach=null;   // 화면 앞쪽(+z)에서 오는 길을 우선
-  if(back&&back.length>3){ back.reverse(); back[back.length-1]=[P.px,P.pz]; approach=smooth(back,0.84);
+  var back=searchV(G,s,null,function(i,j,gc){ return gc>=26&&G.z0+j*G.step>P.pz+6; },40000)||searchV(G,s,null,function(i,j,gc){ return gc>=26; },20000), approach=null, pe=[P.px,P.pz];   // 화면 앞쪽(+z)에서 오는 길을 우선
+  if(!(back&&back.length>3)&&window.TRAFFIC&&TRAFFIC.nearestRoad){ var nr=TRAFFIC.nearestRoad(P.px,P.pz,null,16), ns=nr?nearestOpen(G,nr.x,nr.z,5):null;   // 선 자리가 좁은 틈이면 가까운 찻길로 온다
+    if(ns){ back=searchV(G,ns,null,function(i,j,gc){ return gc>=26; },20000); pe=[G.x0+ns[0]*G.step,G.z0+ns[1]*G.step]; } }
+  if(back&&back.length>3){ back.reverse(); back[back.length-1]=pe; approach=smooth(back,0.84);
     // 플레이어가 좁은 둑·부두 위라 마지막 구간이 물을 건너면, 건너기 전의 마지막 마른 점에서 멈춘다
     for(var ai=1;ai<approach.length;ai++){ if(segWet(approach[ai-1],approach[ai])){ approach=approach.slice(0,ai); break; } }
     if(approach.length<2){ toast('🚕 이 자리는 택시가 들어올 수 없어요. 길 근처에서 불러주세요'); return; } }

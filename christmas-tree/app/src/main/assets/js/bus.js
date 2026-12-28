@@ -26,6 +26,7 @@ var DEFS=[
  {name:'셔틀 1',col:0xf2b01e,cx:330,cz:150,a:300,b:70,n:6,shuttle:true,fs:1},
  {name:'셔틀 2',col:0x1ec2c8,cx:330,cz:420,a:300,b:90,n:6,shuttle:true,fs:1}
 ];
+BUS.DEFS=DEFS;
 /* ───────── 급회전 방지: 되접힘(U턴) → U턴 곡선, 곡률 제한 평활 ───────── */
 var BKM=0.14;   // 버스 최대 곡률(1/m) ≈ 최소 회전반경 7m
 var NU=0;
@@ -88,7 +89,13 @@ function keepRight(path){ var P=path.pts, n=P.length-1, R=keepRight.R, i, j, k; 
   for(var it=0;it<6;it++){ var Q=resample(P,1.5); n=Q.length-1; if(n>4&&Math.hypot(Q[n][0]-Q[0][0],Q[n][1]-Q[0][1])<.9){ Q.pop(); n--; } var bad=0; for(var ps=0;ps<30;ps++){ bad=0; for(i=0;i<=n;i++){ var A=Q[(i+n)%(n+1)], B=Q[i], C=Q[(i+1)%(n+1)]; if(Math.abs(wrap(Math.atan2(C[0]-B[0],C[1]-B[1])-Math.atan2(B[0]-A[0],B[1]-A[1])))<.27) continue; bad++; for(j=-2;j<=2;j++){ var t=(i+j+n+1)%(n+1), q0=Q[(t+n)%(n+1)], q1=Q[(t+1)%(n+1)], X2=Q[t][0]+((q0[0]+q1[0])/2-Q[t][0])*.5, Z2=Q[t][1]+((q0[1]+q1[1])/2-Q[t][1])*.5; if(!COL.inWater(X2,Z2)||COL.inWater(Q[t][0],Q[t][1])) Q[t]=[X2,Z2]; } } if(!bad) break; } P.length=0; for(i=0;i<=n;i++) P.push(Q[i]); P.push([Q[0][0],Q[0][1]]); if(!bad) break; }
   n=P.length-1; var cum=[0], L=0; for(i=1;i<=n;i++){ L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]); cum.push(L); } path.cum=cum; path.L=L; path.kept=any; }
 function legOK(rp){ return rp&&rp.length>1; }
+/* 미리 계산해 둔 노선(tools/make_buslines.js → busline_data.js): 연석·벽·기둥에 닿지 않고 모퉁이를 크게 돈다. 버스를 만드는 때에는 도로망이 아직 다 자라지 않아(뒤에 모퉁이·샛길이 붙는다) 그 자리에서 이으면 틀린 길이 나온다. 자료가 없을 때만 아래 방식으로 잇는다 */
+BUS.sig=function(){ var s=0, n=0; TRAFFIC.routes.forEach(function(r){ if(r.isUT||r.types.indexOf('car')<0) return; for(var i=0;i<r.pts.length;i+=3){ s+=r.pts[i][0]*7+r.pts[i][1]*13; n++; } }); return Math.round(s)+n*1e7; };
+function baked(def){ var D=window.BUSLINE_DATA; if(!D||window.__noBusline) return null; var e=D.L.filter(function(l){ return l.n===def.name; })[0]; if(!e) return null;
+  var s=e.p[1], x=e.p[0][0], z=e.p[0][1], P=[[x/20,z/20]], cum=[0], L=0, i; function c(i){ var k=s.charCodeAt(i); return (k===126?92:k)-79; } for(i=0;i<s.length;i+=2){ x+=c(i); z+=c(i+1); P.push([x/20,z/20]); } P.push([P[0][0],P[0][1]]); for(i=1;i<P.length;i++){ L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]); cum.push(L); }
+  return {def:def,name:def.name,col:def.col,pts:P,cum:cum,L:L,stopS:e.s.map(function(q){ return q[0]; }),sign:e.s,seq:null,stops:[],buses:[],uturns:0,kept:0,baked:true}; }
 function buildLine(def,idx){
+  var bk=baked(def); if(bk) return bk;
   var cands=[], n=def.n||10, i, A;
   for(i=0;i<n;i++){ var an=i/n*PI*2+idx*0.3, x=def.cx+Math.cos(an)*def.a, z=def.cz+Math.sin(an)*def.b;
     A=TR.nearestRoad(x,z,null,42); if(!A) continue; var ok=true; for(var k=0;k<cands.length;k++){ if(Math.hypot(cands[k].x-A.x,cands[k].z-A.z)<45){ ok=false; break; } } if(ok) cands.push(A); }
@@ -163,18 +170,18 @@ function nearestBldName(x,z){ var L=window.BLD_REG||[], best=null, bd=1e9; for(v
 function offRoad(x,z,m){ var R=window.ROADS2||[]; for(var i=0;i<R.length;i++){ var p=R[i].pts; if(!p) continue; var hw=(R[i].w||4)/2+m; for(var k=0;k+1<p.length;k++){ var ax=p[k][0], az=p[k][1], dx=p[k+1][0]-ax, dz=p[k+1][1]-az, u=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))), ex=x-ax-dx*u, ez=z-az-dz*u; if(ex*ex+ez*ez<hw*hw) return false; } } return true; }
 function makeLine(def,idx){ var ln=buildLine(def,idx); if(!ln) return; BUS.lines.push(ln);
   var o={x:0,z:0,h:0}, used={};
-  ln.stopS.forEach(function(s,k){ var A=ln.seq[k], rt=A.rt, lane=rt.nl?rt.med+1.45:1.0, curb=rt.nl?(rt.med+rt.nl*2.9+1.1):(rt.w/2+0.9), off=curb-lane, sx=0, sz=0, okp=false, ds, DSL=[-1.5,-3.5,-6,2.5,-9,5,-12,8,-16];
+  ln.stopS.forEach(function(s,k){ if(ln.baked){ atLine(ln,s,o); return add(s,k,ln.sign[k][1],ln.sign[k][2],0); } var A=ln.seq[k], rt=A.rt, lane=rt.nl?rt.med+1.45:1.0, curb=rt.nl?(rt.med+rt.nl*2.9+1.1):(rt.w/2+0.9), off=curb-lane, sx=0, sz=0, okp=false, ds, DSL=[-1.5,-3.5,-6,2.5,-9,5,-12,8,-16];
     for(var di=0;di<DSL.length*3&&!okp;di++){ ds=DSL[di%DSL.length]; var of2=off+Math.floor(di/DSL.length)*1.6; atLine(ln,s+ds,o); var rx=-Math.cos(o.h), rz=Math.sin(o.h); sx=o.x+rx*of2; sz=o.z+rz*of2;
       var R=TR.nearestRoad(sx,sz,null,12); var q=COL.resolve(sx,sz,0.3); if(R&&R.d>=curb-1.2&&!COL.inWater(sx,sz)&&Math.abs(q[0]-sx)+Math.abs(q[1]-sz)<0.05&&offRoad(sx,sz,0.55)) okp=true; }
     /* 강가라 세울 땅이 없으면 앞뒤로 60m 까지 더 찾아 정차 위치째 옮긴다 */
     if(!okp) for(var far=20;far<=60&&!okp;far+=2) for(var sg=-1;sg<=1&&!okp;sg+=2) for(var o3=0;o3<4&&!okp;o3++){ ds=sg*far; var pv=ln.stopS[k-1], nxs=ln.stopS[k+1]; if(pv!=null&&s+ds<pv+18||nxs!=null&&s+ds>nxs-18||s+ds<2||s+ds>ln.L-2) continue; atLine(ln,s+ds,o); sx=o.x-Math.cos(o.h)*(off+o3*1.2); sz=o.z+Math.sin(o.h)*(off+o3*1.2); var R3=TR.nearestRoad(sx,sz,null,12), q3=COL.resolve(sx,sz,0.3); if(R3&&R3.d>=curb-1.2&&!COL.inWater(sx,sz)&&!(window.WATERMASK&&WATERMASK(sx,sz))&&Math.abs(q3[0]-sx)+Math.abs(q3[1]-sz)<0.05&&offRoad(sx,sz,0.55)){ okp=true; s=ln.stopS[k]=s+ds; ds=0; } }
     if(!okp){ atLine(ln,s-1.5,o); sx=o.x+(-Math.cos(o.h))*off; sz=o.z+Math.sin(o.h)*off; }
-    var key=Math.round(sx/6)+','+Math.round(sz/6);
-    var nm=nearestBldName(sx,sz), st={line:ln,idx:k,s:s+(ds||0),x:sx,z:sz,bx:o.x,bz:o.z,h:o.h,name:nm,lines:[ln]};
+    add(s,k,sx,sz,ds); });
+  function add(s,k,sx,sz,ds){ var nm=nearestBldName(sx,sz), st={line:ln,idx:k,s:s+(ds||0),x:sx,z:sz,bx:o.x,bz:o.z,h:o.h,name:nm,lines:[ln]};
     // 근처에 다른 노선 정류장이 이미 있으면 표지판 공유(번호 칩 추가)
     var shared=null; BUS.stops.forEach(function(q){ if(!shared&&Math.hypot(q.x-sx,q.z-sz)<14) shared=q; });
     if(shared){ shared.lines.push(ln); st.shared=shared; st.name=shared.name; } else { st.mesh=null; }
-    var p0=atLine(ln,s,{x:0,z:0,h:0}); st.bx=p0.x; st.bz=p0.z; ln.stops.push(st); BUS.stops.push(st); });
+    var p0=atLine(ln,s,{x:0,z:0,h:0}); st.bx=p0.x; st.bz=p0.z; ln.stops.push(st); BUS.stops.push(st); }
   // 표지판 메시(공유 안 한 정류장만; 번호 칩은 나중에 모인 노선까지 반영)
   ln.stops.forEach(function(st){ if(st.shared||st.mesh) return; });
   // 버스 2대: 서로 반대편 정류장에서 정차 중으로 시작
@@ -199,7 +206,7 @@ function stepBus(b,dt){ var ln=b.line, L=ln.L, o={x:0,z:0,h:0}, n=ln.stops.lengt
   var p1=atLine(ln,b.s,o), h1=p1.h, p2=atLine(ln,b.s+7,{x:0,z:0,h:0}), turn=Math.abs(wrap(p2.h-h1));
   var vmax=7.0*(1-0.55*Math.min(1,turn/1.0)), brake=Math.sqrt(2*2.0*d)+0.12, target=Math.min(vmax,brake);
   var sgl=window.SIGNALS&&SIGNALS.ready&&b.x!=null?SIGNALS.limit(b.x,b.z,b.h||0,3.2):Infinity; if(sgl<target) target=sgl;
-  if(!b.rider&&window.CARSOLID&&b.x!=null){ var pl=CARSOLID.limit(b.x,b.z,b.h||0,2.66,1.05); if(pl<target) target=sgl=pl; } /* 내 차가 앞에 있으면 선다 */
+  if(!b.rider&&window.CARSOLID&&b.x!=null){ var pl=CARSOLID.limit(b.x,b.z,b.h||0,2.66,1.05); if(pl<target) target=sgl=pl; b.fo=b.fo||0; /* 마주 선 채 굳지 않게: 3초 뒤 경적, 7초 뒤엔 내 차를 옆으로 조금씩 비켜 세우고 지나간다(같은 방향으로 신호를 기다리는 차는 밀지 않는다) */ if(pl<.3&&window.CAR&&CAR.driving&&Math.abs(CAR.speed||0)<.35&&Math.cos((CAR.h||0)-b.h)<.5){ var f0=b.fo; b.fo+=dt; if(f0<3&&b.fo>=3){ if(TRAFFIC.beep) TRAFFIC.beep(); if(window.T2&&T2.toast) T2.toast('🚌 빵빵! 버스와 마주 섰어요. 조금 물러나거나 옆으로 비켜 주세요'); } if(b.fo>7){ var bs=Math.sin(b.h), bc=Math.cos(b.h), rl=(CAR.x-b.x)*bc-(CAR.z-b.z)*bs; if(!b.fs) b.fs=rl>-.5?1:-1; /* + 가 버스의 왼쪽 = 마주 온 차의 제 차로 */ if(!CARSOLID.nudge(bc*b.fs*dt,-bs*b.fs*dt)&&(b.fk=(b.fk||0)+dt)>1){ b.fs=-b.fs; b.fk=0; } } } else if(b.fo) { b.fo=Math.max(0,b.fo-dt*3); if(!b.fo) b.fs=b.fk=0; } } /* 내 차가 앞에 있으면 선다 */
   if(window.LOOKOUT&&b.x!=null){ var fu=b.fut||(b.fut=[]); for(var fi=0;fi<8;fi++){ var fp=fu[fi]||(fu[fi]={x:0,z:0,h:0}); atLine(ln,b.s+1.5+fi*1.5,fp); } var lk=LOOKOUT.bus(b,dt,function(q){ return atLine(ln,b.s+q,LKO); }); if(lk<target) target=lk; if(lk<sgl) sgl=lk; }   /* 앞차·앞 버스 뒤에 서고, 세워 둔 차는 비켜 간다 */
   b.v+=clamp(target-b.v,-6*dt,2.0*dt); if(b.v<0.35&&d>0.05&&sgl>.6) b.v=0.35;
   b.s=(b.s+Math.min(b.v*dt,d>0?d:b.v*dt))%L;   // 정류장을 지나치거나 건너뛰지 않게 딱 맞춰 선다
@@ -241,6 +248,7 @@ G3.register('bus',{
       return; }
     root.visible=st.MODE==='hub'; if(st.MODE!=='hub'){ if(BUS.riding&&CUR){ CUR.rider=false; BUS.riding=false; CUR=null; P.seat=null; st.M3.seat=null; st.D3.seat=null; } return; }
     for(var i=0;i<BUS.buses.length;i++){ var b=BUS.buses[i]; if(b.off){ b.m.root.visible=false; continue; } /* 내가 기사일 때 같은 노선 버스는 쉰다 */ stepBus(b,dt); place(b,dt,P); }
+    if(BUS.stale===undefined&&BUS.ready&&window.GROUNDMAP&&GROUNDMAP.stops2){ var BD=window.BUSLINE_DATA, sg=BD?BUS.sig():0; BUS.stale=BD&&Math.abs(sg-BD.sig)>2?[sg,BD.sig]:null; if(BUS.stale) console.warn('[bus] 도로망이 바뀜: tools/make_buslines.js 를 다시 돌려야 함'); }
     if(!BUS.dried&&BUS.ready&&window.GROUNDMAP&&GROUNDMAP.stops2){ try{ dryStops(); }catch(e){ BUS.dried=[]; console.warn('[bus]',e); } }
     for(var j=0;j<BUS.stops.length;j++){ var sp=BUS.stops[j]; if(sp.mesh) sp.mesh.visible=Math.abs(sp.x-P.px)<140&&Math.abs(sp.z-P.pz)<140; } }
 });

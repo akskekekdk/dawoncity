@@ -277,15 +277,13 @@ G3.register('citynet',{ build:function(G){
     for(i=0;i<n;i++){ var a=P[Math.max(0,i-1)], c=P[Math.min(n-1,i+1)], dx=c[0]-a[0], dz=c[1]-a[1], l=Math.hypot(dx,dz)||1, x=P[i][0]-dz/l*RAILOFF, z=P[i][1]+dx/l*RAILOFF;
       ok.push(!COL.inWater(x,z)&&!COL.inWater(x,z+4)&&!COL.inWater(x,z-4)&&!solid(x,z,3.2)&&!bigReserved(x,z,3)); }
     var s0=-1; for(i=0;i<=n;i++){ if(i<n&&ok[i]){ if(s0<0) s0=i; } else if(s0>=0){ var e0=i-1; if(e0-s0>=4){
-        for(var s=s0;s<e0;s+=SUB2()){ var e=Math.min(e0,s+20), key=Math.floor(P[s][0]/CH)+','+Math.floor(P[s][1]/CH);
-          strip(acc(key,'ball'),P,RAILOFF,3.4,0.02,s,e); strip(acc(key,'rail'),P,RAILOFF-0.75,0.09,0.05,s,e); strip(acc(key,'rail'),P,RAILOFF+0.75,0.09,0.05,s,e);
-          for(var q=s;q+1<=e;q+=2) strip(acc(key,'slp'),P,RAILOFF,1.5,0.035,q,q+1); }
         for(var r=s0;r<=e0;r+=1){ var a2=P[Math.max(0,r-1)], c2=P[Math.min(n-1,r+1)], dx2=c2[0]-a2[0], dz2=c2[1]-a2[1], l2=Math.hypot(dx2,dz2)||1; if(r%2===0) WORLD_RESERVE.push([P[r][0]-dz2/l2*RAILOFF,P[r][1]+dx2/l2*RAILOFF,5.2]); }
         var mid=Math.floor((s0+e0)/2); if(!stationInfo||Math.abs(P[mid][1]-560)<Math.abs(stationInfo.z-560)&&e0-s0>=14){ var a3=P[Math.max(0,mid-1)], c3=P[Math.min(n-1,mid+1)], dx3=c3[0]-a3[0], dz3=c3[1]-a3[1], l3=Math.hypot(dx3,dz3)||1; stationInfo={x:P[mid][0]-dz3/l3*RAILOFF,z:P[mid][1]+dx3/l3*RAILOFF,P:P,s0:Math.max(s0,mid-7),e0:Math.min(e0,mid+7)}; } }
       s0=-1; } } });
-  function SUB2(){ return 20; }
+  /* 길·호수·건물에 잘린 다른 토막은 그리지 않고 역 앞 한 구간(찻길에 닿지 않는 만큼)만 남긴다. 자갈·침목·레일·열차는 streetfill.js track() */
+  if(stationInfo){ var tk=[], ta=-1, tb=0, tq; for(tq=stationInfo.s0-12;tq<=stationInfo.e0+12;tq++){ var tp=stationInfo.P[tq]; if(!tp) continue; var t0=stationInfo.P[Math.max(0,tq-1)], t1=stationInfo.P[Math.min(stationInfo.P.length-1,tq+1)], tl=Math.hypot(t1[0]-t0[0],t1[1]-t0[1])||1, tx=tp[0]-(t1[1]-t0[1])/tl*RAILOFF, tz=tp[1]+(t1[0]-t0[0])/tl*RAILOFF; if(tz<stationInfo.z-19.6||tz>stationInfo.z+15.4) continue; if(ta<0) ta=tq; tb=tq; tk.push([tx,tz]); } }
   if(stationInfo){ var st=stationInfo, skey=Math.floor(st.P[st.s0][0]/CH)+','+Math.floor(st.P[st.s0][1]/CH);
-    strip(acc(skey,'walk'),st.P,RAILOFF-5.4,1.6,0.07,st.s0,st.e0); strip(acc(skey,'walk'),st.P,RAILOFF+5.4,1.6,0.07,st.s0,st.e0); var sa=st.P[Math.max(0,Math.round((st.s0+st.e0)/2)-2)], sb=st.P[Math.min(st.P.length-1,Math.round((st.s0+st.e0)/2)+2)], sl0=Math.hypot(sb[0]-sa[0],sb[1]-sa[1])||1; window.__station={x:st.x,z:st.z,dx:(sb[0]-sa[0])/sl0,dz:(sb[1]-sa[1])/sl0}; }
+    strip(acc(skey,'walk'),st.P,RAILOFF-5.4,1.6,0.07,st.s0,st.e0); strip(acc(skey,'walk'),st.P,RAILOFF+5.4,1.6,0.07,st.s0,st.e0); var sa=st.P[Math.max(0,Math.round((st.s0+st.e0)/2)-2)], sb=st.P[Math.min(st.P.length-1,Math.round((st.s0+st.e0)/2)+2)], sl0=Math.hypot(sb[0]-sa[0],sb[1]-sa[1])||1; window.__station={x:st.x,z:st.z,dx:(sb[0]-sa[0])/sl0,dz:(sb[1]-sa[1])/sl0,track:tk}; }
 
   /* ── 큰 녹지(숲·공원·골프장): 가장 넓게 비어 있는 곳을 골라 건물 배치를 비우고 숲을 심는다 ── */
   var RS=WORLD_RESERVE, RHs={}, RC=12, BR=window.BLD_REG||[];

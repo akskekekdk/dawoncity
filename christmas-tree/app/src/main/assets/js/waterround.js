@@ -56,7 +56,7 @@ function compute(){
     for(var z=0;z<bh;z++) for(var x=0;x<bw;x++){ var xw2=X0+x*ST; if(Math.abs(xw2)>290) continue; var gi=idx(x,bz0+z), iso=0.5+0.18*taper(xw2,z0,z1)*Math.sin(xw2/41+ph*1.7), v=S2[z*bw+x]; if(owned[gi]) continue; var av=Math.max(0,Math.min(255,Math.round(128+(v-iso)*500))); if(av>0){ A[gi]=Math.max(A[gi],av); MOD[gi]=1; } }
     cells.forEach(function(c){ MOD[c]=1; if(W[c]&&!owned[c]) F[c]=0; }); info.rivers++; });
   for(i=0;i<NX*NZ;i++){ if(A[i]>128) F[i]=1; }
-  COL.overrideWater(function(x,z){ var ix=Math.round((x-X0)/ST), iz=Math.round((z-Z0)/ST); if(ix<0||iz<0||ix>=NX||iz>=NZ) return undefined; var k=iz*NX+ix; if(!MOD[k]) return undefined; return F[k]===1; });
+  COL.overrideWater(function(x,z){ if(x>7&&x<69&&z>326&&z<340&&window.YEOSEA&&YEOSEA(x,z)) return true; /* 여수 앞바다 끝자락: 물은 보이는데 걸어졌다 */ var ix=Math.round((x-X0)/ST), iz=Math.round((z-Z0)/ST); if(ix<0||iz<0||ix>=NX||iz>=NZ) return undefined; var k=iz*NX+ix; if(!MOD[k]) return undefined; return F[k]===1; });
   window.__water=info; window.WATERMASK=function(x,z){ var ix=Math.round((x-X0)/ST), iz=Math.round((z-Z0)/ST); return ix>=0&&iz>=0&&ix<NX&&iz<NZ&&A[iz*NX+ix]>128; };   // 화면에 물로 보이는 곳(다리 밑 포함)
 }
 

@@ -164,8 +164,10 @@ L.lateRotate=function(id,th1,opt){ opt=opt||{}; if(!th1) th1=1e-9; var d=findDef
   return {ok:true,path:!!path,geom:G}; };
 function violation(d,G){ return !!L.violator(G.x,G.z,G.ehw,G.ehd,d.id); }
 L._dbg={geomOf:geomOf,violation:violation,frontClear:frontClear,findDef:findDef};
+/* 다른 곳을 조금 고쳐도 자리가 흔들리던 건물은 정한 자리에 못 박는다: [처음 x, 처음 z, 방향, 옮길 dx, dz] */ L.PIN={town_arcade:[-16.975,70.676,Math.PI,-10,0]};
 L.faceFix=function(filter){ var D=(window.T2&&window.T2.bld&&window.T2.bld.defs)||[], log=L.faceLog=L.faceLog||[], n=0, fail=[], viol=0; MH=null;
   D.slice().forEach(function(d){ if(!d._g||d.interior||d.exists||d.door||d.preview||!isFinite(d.x)) return; if(filter&&!filter(d)) return; var rg=findReg(d.id); if(!rg||!rg.door) return;
+    var pn=L.PIN[d.id]; if(pn&&Math.hypot(d.x-pn[0],d.z-pn[1])<.5){ var rp=L.lateRotate(d.id,pn[2],{dx:pn[3],dz:pn[4]}); if(rp.ok&&rp.path){ n++; log.push({id:d.id,th:pn[2],shift:[pn[3],pn[4]],pin:1}); return; } }
     var th0=d._yaw||0, cur=geomOf(d,th0), al=L.doorAlign(rg.door.x,rg.door.z,cur.fx,cur.fz); (L.faceAl=L.faceAl||{})[d.id]=[+al.toFixed(2),(L.mainRoadNear(rg.door.x,rg.door.z)||{q:[0,0]}).q.map(Math.round)]; if(al>=0.76){ if(!d._yaw) d._yaw=1e-9; return; }   /* 방향이 맞는 건물은 미세 yaw 표식(1e-9)으로 layout_roads 의 옛 회전 코드가 다시 건드리지 않게 한다 */
     var cands=[0,Math.PI/2,-Math.PI/2,Math.PI].map(function(th){ var G=geomOf(d,th), a=L.doorAlign(G.dx,G.dz,G.fx,G.fz), dth=Math.abs(Math.atan2(Math.sin(th-th0),Math.cos(th-th0))); return {G:G,a:a,dth:dth}; }).filter(function(q){ return q.a>=0.76&&q.dth>0.1; });
     cands.forEach(function(q){ q.v=violation(d,q.G)?1:0; q.fc=frontClear(q.G.dx,q.G.dz,q.G.fx,q.G.fz)?0:1; });

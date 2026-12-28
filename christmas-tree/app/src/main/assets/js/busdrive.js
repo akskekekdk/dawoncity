@@ -14,7 +14,7 @@ function open(){ if(J.busy()||T2.anyModal()) return; T2.modal('🚌 버스 기�
 function seg(ln,s0,s1){ var L=ln.L, d=((s1-s0)%L+L)%L, o=[], q; for(var s=0;s<d;s+=2.5){ q=BUS.at(ln,(s0+s)%L,{x:0,z:0,h:0}); o.push([q.x,q.z]); } q=BUS.at(ln,s1,{x:0,z:0,h:0}); o.push([q.x,q.z]); return o; }
 /* 기다리는 손님 */
 function folk(n,st){ var g=J.root('job_folk'), rx=-Math.cos(st.h), rz=Math.sin(st.h); for(var i=0;i<n;i++){ var f=new T.Group(), c=[0xe8705a,0x4a8ad0,0x5aa66a,0xe8b040,0x9a6ac8,0xe88ab0][Math.floor(Math.random()*6)], sk=[0xf5cfa8,0xe8b888,0xffdcc0][i%3], hr=[0x3a2a1e,0x8a5a30,0xc8c8cc,0x20242a][Math.floor(Math.random()*4)]; ACT.cy(f,c,0,.42,0,.15,.23,.56,12); ACT.sp(f,sk,0,.9,0,.24); ACT.sp(f,hr,0,.97,-.03,.25,1,.86,1); ACT.cy(f,0x3a4458,-.08,.1,0,.05,.05,.2,8); ACT.cy(f,0x3a4458,.08,.1,0,.05,.05,.2,8); var X=st.x+Math.sin(st.h)*(i-n/2)*.75, Z=st.z+Math.cos(st.h)*(i-n/2)*.75, q=COL.resolve(X,Z,.2); f.position.set(q[0],J.gh(q[0],q[1]),q[1]); f.rotation.y=Math.atan2(-rx,-rz); g.add(f); } g._home=st; return g; }
-function hits(){ return (window.DRIVEREAL?DRIVEREAL.hits:0)+(window.CARSOLID?CARSOLID.hits:0); }
+function hits(){ return (window.DRIVEREAL?DRIVEREAL.hits:0)+(window.CARSOLID?CARSOLID.mine:0); }
 function start(li){ var ln=BUS.lines[li]; if(!ln) return null; B._ln=ln; var st=G3.state(), k0=0, n=ln.stops.length, home=[st.P.px,st.P.pz]; if(window.CAR&&CAR.driving) return null;
   ln.buses.forEach(function(b){ b.off=true; }); var p0=BUS.at(ln,(ln.stopS[k0]-9+ln.L)%ln.L,{x:0,z:0,h:0}); if(COL.inWater(p0.x,p0.z)) p0=BUS.at(ln,ln.stopS[k0],{x:0,z:0,h:0});
   var M=MKMOTO(p0.x,p0.z,p0.h,ln.col,G3,V); M.gear=3; st.P.px=p0.x; st.P.pz=p0.z; window.CAR=M; M.board(st.P,st.M3,st.D3); try{ setCarUI(); refreshGear(); }catch(e){}

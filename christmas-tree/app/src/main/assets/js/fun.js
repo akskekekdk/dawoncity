@@ -123,7 +123,7 @@ G3.register('fun',{
       bx(g,0x9c7a4e,p[0],gy+0.1,p[1],5.4,0.2,4.2); bx(g,0xe8453f,p[0],gy+2.4,p[1]+1.6,5.0,0.12,1.2); [-1,1].forEach(function(s){ bx(g,0x6a4a30,p[0]+s*2.4,gy+1.2,p[1]+1.6,0.1,2.4,0.1); }); plate(g,'놀이마당 콩주머니','🎯 5번 던져 점수 대결','#3a8ac0',4.2,0.7,p[0],gy+2.15,p[1]+1.0,PI);
       cy(g,M(0xf4e4c4),p[0],gy+0.9,p[1]+1.2,0.9,0.12,PI/2).rotation.x=-0.5; var tg=new T.Mesh(new T.CircleGeometry(0.85,24),EM(0xe8453f,0.2)); tg.position.set(p[0],gy+1.2,p[1]+1.12); tg.rotation.x=-0.45; g.add(tg); [0.55,0.3,0.12].forEach(function(r,k){ var rg=new T.Mesh(new T.CircleGeometry(r,20),M([0xf0c040,0x3fa0e8,0x5aa66a][k])); rg.position.set(p[0],gy+1.2,p[1]+1.1-k*0.01); rg.rotation.x=-0.45; g.add(rg); });
       spotAt('toss',p[0],p[1]-3.4,1.9,'🎯 콩주머니 던지기 (놀이마당)',tossGame,0x3fa0e8); })();
-    (function(){ var p=freeSpot(42,136,3.5,26), gy=GH(p[0],p[1]), g=new T.Group(); root.add(g); T2.reserve(p[0],p[1],5);
+    (function(){ var p=freeSpot(42,136,3.5,26), g=new T.Group(), gy; root.add(g); T2.reserve(p[0],p[1],5); /* 자리 계산은 그대로, 무대만 버스 길에서 떨어뜨린다 */ p=[p[0]+1.3,p[1]]; gy=GH(p[0],p[1]);
       bx(g,0x3a2a4a,p[0],gy+0.2,p[1],5.0,0.4,3.6); bx(g,0x2a1a3a,p[0],gy+2.6,p[1]+1.6,5.0,0.2,0.8); [-1,1].forEach(function(s){ bx(g,0x2a1a3a,p[0]+s*2.4,gy+1.4,p[1]+1.6,0.12,2.6,0.12); }); for(var i=0;i<10;i++) sp(g,EM([0xff5a8a,0xffd24a,0x5ad0ff][i%3],0.9),p[0]-2.2+i*0.5,gy+2.4,p[1]+1.2,0.08);
       cy(g,M(0x2a2a32),p[0]-1.0,gy+0.9,p[1],0.03,1.0); sp(g,M(0x2a2a32),p[0]-1.0,gy+1.5,p[1],0.14); bx(g,0x6a3a20,p[0]+0.6,gy+0.95,p[1],0.5,0.6,0.16); bx(g,0xcfcfcf,p[0]+0.6,gy+0.9,p[1]-0.1,0.08,0.7,0.06); plate(g,'호숫가 버스킹','🎵 리듬 게임','#6a3a9a',3.6,0.7,p[0],gy+3.0,p[1]+1.5,PI);
       spotAt('rhythm',p[0],p[1]-3.2,1.9,'🎵 버스킹 리듬 게임',rhythmGame,0xb06aff); })();

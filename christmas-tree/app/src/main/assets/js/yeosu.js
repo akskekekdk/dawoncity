@@ -21,14 +21,18 @@ function clamp(v,a,b){ return v<a?a:(v>b?b:v); } function wrap(a){ while(a>PI)a-
 function shoreX(z){ return 50+3*Math.sin(z/17); }          // 동쪽 해안선
 function coastZ(x){ return 298+3*Math.sin(x/9); }          // 북쪽 해안선
 var ISL={x:36,z:322,r:7.2};                                 // 오동도
-var PIER={x0:20.3,x1:23.7,z0:296.5,z1:308.6};               // 부두(보트 충돌용)
-var DOCK={x:22,z:306.6,r:2.7};
+var OLDP={x0:20.3,x1:23.7,z0:296.5,z1:308.6};               // 옛 부두 자리: 이제 찻길이 지난다
+var PIER={x0:41.3,x1:44.7,z0:295.4,z1:304.4}, PY=.52;       // 부두(보트 충돌용)와 상판 높이
+var DOCK={x:43,z:302.4,r:2.7};
 var XMIN=8, XMAX=67.4, ZMAX=337;
 function onIsland(x,z,m){ var dx=x-ISL.x, dz=z-ISL.z; return dx*dx+dz*dz<(ISL.r+(m||0))*(ISL.r+(m||0)); }
 function inPier(x,z,m){ m=m||0; return x>PIER.x0-m&&x<PIER.x1+m&&z>PIER.z0-m&&z<PIER.z1+m; }
-function isSea(x,z){ if(onIsland(x,z)) return false; if(inPier(x,z)) return false; return z>180 && x>=XMIN-1 && x<=XMAX+1.6 && (x>shoreX(z) || z>coastZ(x)); }
+/* 바다를 가로지르는 찻길(둑길): 물도 고래도 부표도 두지 않는다 */ var CAUSE=[[19.7,25,296.5,341],[6,31.6,303.4,311]]; function inCause(x,z,m){ m=m||0; for(var i=0;i<2;i++){ var c=CAUSE[i]; if(x>c[0]-m&&x<c[1]+m&&z>c[2]-m&&z<c[3]+m) return true; } return false; }
+function isSea(x,z){ if(inCause(x,z)) return false; if(onIsland(x,z)) return false; if(inPier(x,z)||x>OLDP.x0&&x<OLDP.x1&&z>OLDP.z0&&z<OLDP.z1) return false; return z>180 && x>=XMIN-1 && x<=XMAX+1.6 && (x>shoreX(z) || z>coastZ(x)); }
+window.YEOSEA=isSea; /* 보이는 바다(waterround.js 가 물 판정에 쓴다) */
+/* 나무다리는 가운데 도개교(worldfix.js)로만, 방파제·찻길은 못 지난다 */ function open(x,z){ if(COL.inWater(x,z)) return true; var L=window.__worldfix&&__worldfix.gates||[]; for(var i=0;i<L.length;i++) if(Math.abs(z-L[i].z)<2.4&&Math.abs(x-L[i].x)<2.5) return true; return false; }
 function boatOK(x,z){ if(x>XMAX||x<XMIN+1||z>ZMAX||z<190) return false;
-  var r=0.9, a=[[0,0],[r,0],[-r,0],[0,r],[0,-r]]; for(var i=0;i<5;i++){ var px=x+a[i][0], pz=z+a[i][1]; if(!isSea(px,pz)||inPier(px,pz,0.2)) return false; } return true; }
+  var r=0.9, a=[[0,0],[r,0],[-r,0],[0,r],[0,-r]]; for(var i=0;i<5;i++){ var px=x+a[i][0], pz=z+a[i][1]; if(!isSea(px,pz)||inPier(px,pz,0.2)||!open(px,pz)) return false; } return true; }
 
 /* ═════════════ 정점색 병합 빌더 ═════════════ */
 var _o=new T.Object3D(), _m3=new T.Matrix3(), _v=new T.Vector3(), _cl=new T.Color(), _mt=new T.Matrix4();
@@ -103,9 +107,9 @@ window.VENDOR_SPOTS=POCHA_POS.map(function(pc){ var nm=POCHA[pc.i]; return {x:pc
 function registerLand(){
   for(var z=181;z<=295;z+=2){ var x0=37.5, x1=shoreX(z)-0.5; if(x1>x0+0.2) COL.bridge((x0+x1)/2,z,(x1-x0)/2+0.1,1.05); }
   COL.water(function(x,z){ return isSea(x,z); });
-  COL.bridge((PIER.x0+PIER.x1)/2,(PIER.z0+PIER.z1)/2,(PIER.x1-PIER.x0)/2,(PIER.z1-PIER.z0)/2);          // 부두
+  [PIER,OLDP].forEach(function(p){ COL.bridge((p.x0+p.x1)/2,(p.z0+p.z1)/2,(p.x1-p.x0)/2,(p.z1-p.z0)/2); });          // 부두 · 옛 부두(찻길)
   for(var z2=coastZ(36)-1;z2<ISL.z-ISL.r+1;z2+=1.8) COL.bridge(36,z2,1.2,1.1);                           // 오동도 방파제 길
-  /* 방파제 길과 섬은 바다 표면(.30)보다 높다: 걷는 높이도 보이는 바닥에 맞춘다 */ if(window.GH&&!window.GH.__odo){ var g0=window.GH, zA=coastZ(36)-.7, zB=ISL.z-ISL.r, g1=function(x,z){ var h=g0(x,z); if(x<ISL.x-8||x>ISL.x+8||z<zA-2||z>ISL.z+8) return h; if(Math.abs(x-36)<1.35&&z<zB+1.6){ var k=z<zA?1+(z-zA)/1.6:z>zB-.2?1-(z-zB+.2)/1.8:1, lo=z<zA?h:.31, v=lo+(.44-lo)*k; if(k>0&&v>h) h=v; } var d=Math.hypot(x-ISL.x,z-ISL.z); if(d<ISL.r){ var u=d<ISL.r-.8?.34:.31; if(u>h) h=u; } return h; }; Object.keys(g0).forEach(function(q){ g1[q]=g0[q]; }); g1.__odo=1; window.GH=g1; window.DECKS=(window.DECKS||[]).concat([[34.5,37.5,zA-1.8,zB+.6]]); /* 갈대·유목이 상판을 뚫고 나오지 않게(roadclear 가 치운다) */ }
+  /* 방파제 길과 섬은 바다 표면(.30)보다 높다: 걷는 높이도 보이는 바닥에 맞춘다 */ if(window.GH&&!window.GH.__odo){ var g0=window.GH, zA=coastZ(36)-.7, zB=ISL.z-ISL.r, g1=function(x,z){ var h=g0(x,z); if(x>PIER.x0&&x<PIER.x1&&z>PIER.z0-1.2&&z<PIER.z1){ var pv=h+(PY-h)*Math.min(1,(z-PIER.z0+1.2)/1.8); return pv>h?pv:h; } if(x<ISL.x-8||x>ISL.x+8||z<zA-2||z>ISL.z+8) return h; if(Math.abs(x-36)<1.35&&z<zB+1.6){ var k=z<zA?1+(z-zA)/1.6:z>zB-.2?1-(z-zB+.2)/1.8:1, lo=z<zA?h:.31, v=lo+(.44-lo)*k; if(k>0&&v>h) h=v; } var d=Math.hypot(x-ISL.x,z-ISL.z); if(d<ISL.r){ var u=d<ISL.r-.8?.34:.31; if(u>h) h=u; } return h; }; Object.keys(g0).forEach(function(q){ g1[q]=g0[q]; }); g1.__odo=1; window.GH=g1; window.DECKS=(window.DECKS||[]).concat([[34.5,37.5,zA-1.8,zB+.6],[41,45,294,304.6]]); /* 갈대·유목이 상판을 뚫고 나오지 않게(roadclear 가 치운다) */ }
   for(var ix=-ISL.r;ix<=ISL.r;ix+=2.2) for(var iz=-ISL.r;iz<=ISL.r;iz+=2.2){ if(ix*ix+iz*iz<=(ISL.r+.6)*(ISL.r+.6)) COL.bridge(ISL.x+ix,ISL.z+iz,1.3,1.3); }
 }
 
@@ -194,9 +198,10 @@ function decorMesh(){
   for(var x=14;x<=44;x+=6) lamp(x,215.8);
   for(var z3=226;z3<=290;z3+=8){ lamp(33,z3+1); lamp(39.5,z3+1); }
   [[18,216.5,0],[26,216.5,0],[24,284,0],[16,268,0],[34,276,0]].forEach(function(q){ bench(q[0],q[1],q[2]); });
-  [[16,214],[28,252],[8.5,256],[44,214],[8.5,230],[44,288],[18,296],[8.5,300]].forEach(function(q){ if(isSea(q[0],q[1])) return; b.cy(0x7a5a3a,q[0],.7,q[1],.14,1.4); b.cone(0x3a8a4a,q[0],2.2,q[1],.9,2); b.cone(0x4a9a5a,q[0],3,q[1],.65,1.4); COL.circle(q[0],q[1],.3); });
+  [[16,214],[28,252],[8.5,256],[44,214],[44,288],[18,296],[8.5,300]].forEach(function(q){ if(isSea(q[0],q[1])) return; b.cy(0x7a5a3a,q[0],.7,q[1],.14,1.4); b.cone(0x3a8a4a,q[0],2.2,q[1],.9,2); b.cone(0x4a9a5a,q[0],3,q[1],.65,1.4); COL.circle(q[0],q[1],.3); });
   // 부두 + 방파제 길 + 오동도 동백숲
-  b.bx(0x9a7a50,22,.2,302.5,3.4,.2,12.2); for(var pz=297;pz<=308;pz+=1.6){ b.cy(0x5a4028,20.5,.0,pz,.1,1.6); b.cy(0x5a4028,23.5,.0,pz,.1,1.6); } b.cy(0xe8e8e8,22,.9,308.4,.08,1.8); gl.sp(0xffe08a,22,1.9,308.4,.14);
+  /* ⚓ 요트 부두: 널판 상판 + 기둥 + 계선줄 기둥(볼라드) + 방현재 + 끝 등불 */ var pL=PIER.z1-PIER.z0, pC=(PIER.z0+PIER.z1)/2, px0=(PIER.x0+PIER.x1)/2; b.bx(0x7a5a3a,px0,PY-.12,pC,3.3,.14,pL); for(var pk=0;pk<pL/.36;pk++) b.bx([0xb08a5e,0xa67f54,0xb8946a][pk%3],px0,PY-.025,PIER.z0+.18+pk*.36,3.4,.05,.33); b.bx(0xa88456,px0,(PY+.16)/2,PIER.z0-.5,3.2,.06,1.35,0,-.26);
+  for(var pz=PIER.z0+.6;pz<=PIER.z1;pz+=2){ [-1.72,1.72].forEach(function(e){ b.cy(0x5a4028,px0+e,.25,pz,.1,1.5); b.cy(0xe8e2d4,px0+e,1.01,pz,.11,.05); }); } [[1.45,301.2],[1.45,303.6],[-1.45,302.4]].forEach(function(q){ b.cy(0x3a3f48,px0+q[0],PY+.12,q[1],.08,.26); b.cy(0x3a3f48,px0+q[0],PY+.26,q[1],.13,.05); }); b.cy(0xe8e8e8,px0-1.3,1.4,304,.05,1.8); gl.sp(0xffe08a,px0-1.3,2.4,304,.15); COL.circle(px0-1.3,304,.12);
   /* 물결(.30)에 잠기지 않는 콘크리트 방파제: 상판 + 양쪽 턱 + 볼라드 + 양 끝 비탈 + 물에 잠긴 테트라포드 */ var dA=coastZ(36)-.7, dB=ISL.z-ISL.r-.2, dL=dB-dA, dC=(dA+dB)/2; b.bx(0xc6beae,36,.16,dC,2.6,.56,dL); b.bx(0xc6beae,36,.24,dA-.78,2.6,.2,1.62,0,-.124); b.bx(0xc6beae,36,.29,dB+.78,2.6,.2,1.62,0,.075);
   [-1.24,1.24].forEach(function(ex){ var e0=dA+.4, e1=309.4; b.bx(0xe4ddcf,36+ex,.49,(e0+e1)/2,.14,.12,e1-e0); for(var ez=e0+1;ez<e1;ez+=2.8){ b.cy(0xf2efe6,36+ex,.7,ez,.075,.46); b.cy(0xd8402f,36+ex,.84,ez,.08,.1); } for(ez=e0+2.6;ez<e1-1;ez+=1.25){ var tq=((ez*37)%5)/5; b.bx(0xa9a396,36+ex*1.36,.2+tq*.08,ez,.62,.22,.24,tq*3,.5,.4); b.bx(0x9c968a,36+ex*1.36,.22,ez+.1,.22,.6,.22,tq*2,.4,.7); } }); for(var jz=dA+2.2;jz<dB;jz+=2.2) b.bx(0xaea696,36,.442,jz,2.4,.006,.05);
   b.cy(0xd8c898,ISL.x,.16,ISL.z,ISL.r,.3); b.cy(0x7aaa5a,ISL.x,.19,ISL.z,ISL.r-.8,.3);
@@ -258,19 +263,20 @@ function fishB(){ var b=new Bld(); b.sp(0xffffff,0,0,0,.07,.08,.2); b.cone(0xddd
 function rayB(){ var b=new Bld(); b.sp(0x3a4a5a,0,0,0,.35,.05,.35); b.bx(0x3a4a5a,-.55,0,-.05,.7,.04,.5,.3); b.bx(0x3a4a5a,.55,0,-.05,.7,.04,.5,-.3); b.cy(0x3a4a5a,0,0,-.6,.015,.8,PI/2,0); b.sp(0xe8eef4,0,-.04,0,.25,.03,.25); return b; }
 function octoB(){ var b=new Bld(); b.sp(0xe0603a,0,.15,0,.16,.2,.16); for(var i=0;i<8;i++){ var a=i/8*PI*2; b.cone(0xd0502a,Math.cos(a)*.12,.03,Math.sin(a)*.12,.04,.3,Math.sin(a)*1.1,-Math.cos(a)*1.1); } b.sp(0xffffff,-.06,.2,-.12,.03); b.sp(0xffffff,.06,.2,-.12,.03); return b; }
 function gullB(){ var b=new Bld(); b.sp(0xffffff,0,0,0,.08,.07,.22); b.bx(0xffffff,-.3,.02,0,.5,.02,.2,0,0,.25); b.bx(0xffffff,.3,.02,0,.5,.02,.2,0,0,-.25); b.sp(0xe8b040,0,0,.26,.03); return b; }
+/* 나무다리(worldfix.js)·방파제·둑길·뭍까지 남은 거리 */ function room(x,z){ var d=99; [190,215,240,265,290,312].forEach(function(b){ d=Math.min(d,Math.abs(z-b)-2.7); }); for(var r=.5;r<d&&r<9;r+=.5) for(var a=0;a<12;a++){ var px=x+Math.cos(a*PI/6)*r, pz=z+Math.sin(a*PI/6)*r; if(!isSea(px,pz)||px>34&&px<38&&pz<316) return r-.8; } return d; }
 function seaPoint(margin){ for(var i=0;i<200;i++){ var x=rr(XMIN+4,XMAX-3), z=rr(194,ZMAX-3); if(isSea(x,z)&&isSea(x+margin,z)&&isSea(x-margin,z)&&isSea(x,z+margin)&&isSea(x,z-margin)&&!inPier(x,z,margin)) return [x,z]; } return [60,300]; }
 function buildLife(grp){
   var _d=new T.Object3D();
-  function mk(name,bld,n,opt,init){ var L=lifeMesh(bld,n,opt); life[name]=L; for(var i=0;i<n;i++){ var p=seaPoint(opt&&opt.m||5); L.d[i]={cx:p[0],cz:p[1],r:rr(2,(opt&&opt.m)||5),w:rr(.25,.6)*(rnd()<.5?1:-1),s:rnd()*20,sc:1}; if(init) init(L.d[i],i); }
+  function mk(name,bld,n,opt,init){ var L=lifeMesh(bld,n,opt); life[name]=L; for(var i=0;i<n;i++){ var p=seaPoint(opt&&opt.m||5), rm=rr(2,(opt&&opt.m)||5), lim=room(p[0],p[1]); for(var tr=0;tr<30&&lim<1.2;tr++){ p=seaPoint(opt&&opt.m||5); lim=room(p[0],p[1]); } L.d[i]={cx:p[0],cz:p[1],r:Math.min(rm,Math.max(.5,lim)),w:rr(.25,.6)*(rnd()<.5?1:-1),s:rnd()*20,sc:1}; if(init) init(L.d[i],i); }
     life[name]=L; grp.add(L.im); return L; }
   mk('dol',dolphinB(),8,{m:7},function(d){ d.sc=rr(.9,1.3); });
-  mk('wha',whaleB(),2,{m:12},function(d){ d.r=rr(4,9); d.w*=.35; d.sc=rr(1.2,1.6); });
+  mk('wha',whaleB(),2,{m:6},function(d,i){ var q=[[60,202.6,2.6],[59,321,2.4]][i]; d.cx=q[0]; d.cz=q[1]; d.r=q[2]; d.w*=.35; d.sc=rr(1.05,1.3); }); /* 몸집이 커서 다리 사이 넓은 칸에만 */
   mk('tur',turtleB(),9,{m:6},function(d){ d.sc=rr(1,1.8); d.w*=.5; });
-  mk('jel',jellyB(),26,{m:5,glow:0xff7ad8},function(d){ d.r=rr(.6,2.2); d.sc=rr(.8,1.6); });
-  mk('fis',fishB(),120,{m:6},function(d,i){ var f=Math.floor(i/12); var cc=life.fis.d[f*12]; if(i%12){ d.cx=cc.cx; d.cz=cc.cz; d.r=cc.r+rr(-.7,.7); d.w=cc.w; d.s=cc.s+rr(-.4,.4); } d.sc=rr(.8,1.3); d.col=[0xffb040,0xff6a6a,0x6ad0ff,0xffe66a,0x9affc0,0xffffff,0xc89aff,0x6affd8,0xff9ad0,0xa0d0ff][f%10]; });
+  mk('jel',jellyB(),26,{m:5,glow:0xff7ad8},function(d){ d.r=Math.min(d.r,rr(.6,2.2)); d.sc=rr(.8,1.6); });
+  mk('fis',fishB(),120,{m:6},function(d,i){ var f=Math.floor(i/12); var cc=life.fis.d[f*12]; if(i%12){ d.cx=cc.cx; d.cz=cc.cz; d.r=Math.max(.4,cc.r+rr(-1.2,.1)); d.w=cc.w; d.s=cc.s+rr(-.4,.4); } d.sc=rr(.8,1.3); d.col=[0xffb040,0xff6a6a,0x6ad0ff,0xffe66a,0x9affc0,0xffffff,0xc89aff,0x6affd8,0xff9ad0,0xa0d0ff][f%10]; });
   mk('ray',rayB(),6,{m:8},function(d){ d.sc=rr(1,1.8); d.w*=.5; });
-  mk('oct',octoB(),6,{m:4},function(d){ d.r=rr(.5,1.5); d.w*=.6; d.sc=rr(1,1.6); });
-  mk('gul',gullB(),16,{m:1},function(d,i){ var p=i<8?[22,302]:[40,270]; d.cx=p[0]+rr(-8,8); d.cz=p[1]+rr(-8,8); d.r=rr(3,9); d.w=rr(.4,.8); d.sc=rr(1,1.4); d.h=rr(4,8); });
+  mk('oct',octoB(),6,{m:4},function(d){ d.r=Math.min(d.r,rr(.5,1.5)); d.w*=.6; d.sc=rr(1,1.6); });
+  mk('gul',gullB(),16,{m:1},function(d,i){ var p=i<8?[43,304]:[40,270]; d.cx=p[0]+rr(-8,8); d.cz=p[1]+rr(-8,8); d.r=rr(3,9); d.w=rr(.4,.8); d.sc=rr(1,1.4); d.h=rr(4,8); });
   var cc=new T.Color(); life.fis.d.forEach(function(d,i){ life.fis.im.setColorAt(i,cc.setHex(d.col)); }); life.fis.im.instanceColor.needsUpdate=true;
   // 정적: 산호/불가사리/미역 + 부표 + 어선
   var sb=new Bld(), n=0; while(n<220){ var x=rr(XMIN+1,XMAX), z=rr(192,ZMAX); if(!isSea(x,z)||distLand(x,z)>10) continue; n++; var t=rnd();
@@ -278,8 +284,8 @@ function buildLife(grp){
     else if(t<.6){ var cs=0xff8a3a; for(var a=0;a<5;a++) sb.bx(cs,x+Math.cos(a*1.257)*.08,.08,z+Math.sin(a*1.257)*.08,.22,.03,.06,-a*1.257); sb.sp(cs,x,.09,z,.07,.03,.07); }
     else { sb.cy(0x2a8a4a,x,.3,z,.025,.5); sb.cy(0x3a9a5a,x+.06,.25,z+.03,.02,.4); } }
   var decor=sb.mesh(MV); decor.frustumCulled=false; grp.add(decor);
-  var bb=new Bld(); [[40,250],[54,290],[60,330],[30,310],[48,235],[22,318]].forEach(function(p){ if(!isSea(p[0],p[1])) return; bb.cy(0xe03a3a,p[0],.4,p[1],.2,.45); bb.cy(0xffffff,p[0],.8,p[1],.14,.3); bb.sp(0xffe040,p[0],1.0,p[1],.07); }); grp.add(bb.mesh(MV));
-  [[56,222,.6],[48,312,2.4],[24,330,4]].forEach(function(p,i){ if(!isSea(p[0],p[1])) return; var fb=boatModel([0xe8e8e8,0xd8e8f0,0xf0d8d0][i],[0x2a6aa0,0xc83a3a,0x3a8a5a][i]); fb.bx(0x8a6a44,0,1.1,-.2,.06,1.2,.06); fb.bx(0xffe08a,.4,1.2,-.2,.4,.3,.02); var m=fb.mesh(MV); m.position.set(p[0],.3,p[1]); m.rotation.y=p[2]; grp.add(m); ext.fleet.push({m:m,p:i}); });
+  var bb=new Bld(); [[40,250],[54,278],[60,330],[30,310],[48,235],[22,318]].forEach(function(p){ if(!isSea(p[0],p[1])) return; bb.cy(0xe03a3a,p[0],.4,p[1],.2,.45); bb.cy(0xffffff,p[0],.8,p[1],.14,.3); bb.sp(0xffe040,p[0],1.0,p[1],.07); }); grp.add(bb.mesh(MV));
+  [[56,222,.6],[52.5,304,2.4],[10.6,320,.2]].forEach(function(p,i){ if(!isSea(p[0],p[1])) return; var fb=boatModel([0xe8e8e8,0xd8e8f0,0xf0d8d0][i],[0x2a6aa0,0xc83a3a,0x3a8a5a][i]); fb.bx(0x8a6a44,0,1.1,-.2,.06,1.2,.06); fb.bx(0xffe08a,.4,1.2,-.2,.4,.3,.02); var m=fb.mesh(MV); m.position.set(p[0],.3,p[1]); m.rotation.y=p[2]; grp.add(m); ext.fleet.push({m:m,p:i}); });
   // 물보라/분수/항적 풀
   var sg=new T.SphereGeometry(.12,6,5), sm=G3.mat(0xffffff,{transparent:true,opacity:.8}); sm.depthWrite=false;
   life.spray=new T.InstancedMesh(sg,sm,60); life.spray.frustumCulled=false; life.sd=[]; for(var s=0;s<60;s++){ life.sd.push({t:-1,x:0,y:0,z:0,vx:0,vy:0,vz:0,sc:1}); } grp.add(life.spray);

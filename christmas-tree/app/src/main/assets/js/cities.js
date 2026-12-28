@@ -149,7 +149,7 @@ G3.register('cities_seoul',{ build:function(G){ var root=new T.Group(); root.nam
   spot('bus_seoul',0,z0+0.5,2.0,'🚌 마을버스 타기',function(){ T2.bus.open(); });
   /* 한강: z 604..620, 중앙(x=0) 한강대교 */
   var RV=new T.Mesh(new T.PlaneGeometry(140,15),G.mat(0x4a8ac8,{roughness:0.2,metalness:0.1})); RV.rotation.x=-PI/2; RV.position.set(0,0.05,z0+19.5); root.add(RV); self._rv=RV; COL.water(function(x,zq){ return zq>z0+12.2&&zq<z0+26.8&&Math.abs(x)>3.6; });
-  var BR=grp(root); bx(BR,0x9a9aa2,0,0.25,z0+19.5,7,0.5,17); bx(BR,0xc8c8d0,-3.4,1.0,z0+19.5,0.3,1.0,17); bx(BR,0xc8c8d0,3.4,1.0,z0+19.5,0.3,1.0,17); for(var bq=0;bq<6;bq++){ cy(BR,M(0xe8e8f0),-3.4,2.5,z0+13+bq*2.6,0.08,3.6); cy(BR,M(0xe8e8f0),3.4,2.5,z0+13+bq*2.6,0.08,3.6); } COL.bridge(0,z0+19.5,3.6,9);
+  var BR=grp(root); bx(BR,0x9a9aa2,0,0.25,z0+19.5,7,0.5,17); bx(BR,0xc8c8d0,-3.4,1.0,z0+19.5,0.3,1.0,14.4); bx(BR,0xc8c8d0,3.4,1.0,z0+19.5,0.3,1.0,14.4); for(var bq=0;bq<6;bq++){ cy(BR,M(0xe8e8f0),-3.4,2.5,z0+13+bq*2.56,0.08,3.6); cy(BR,M(0xe8e8f0),3.4,2.5,z0+13+bq*2.56,0.08,3.6); } COL.bridge(0,z0+19.5,3.6,9);
   plate(BR,'🌉 한강대교','한강 · 서울의 중심','#2a6ac8',3.0,0.7,0,5.0,z0+12,PI);
   /* 한강공원 (남쪽 강변): 라면 · 자전거 · 돗자리 */
   var HR=grp(root); [[-22,z0+5],[-12,z0+9],[18,z0+6],[28,z0+9]].forEach(function(q,i){ bx(HR,[0xe85a6a,0x5ab8e8,0xf0c040,0x8ad06a][i],q[0],0.07,q[1],3.4,0.06,3.4); sp(HR,M(0xffe4b8),q[0],0.3,q[1],0.35,0.3,0.35); }); bx(HR,0xf0e0d0,-30,0.6,z0+7,3,1.2,2.4); plate(HR,'🍜 한강 편의점','라면 · 치킨 배달','#2a8a4a',2.8,0.6,-30,2.2,z0+5.7,PI); COL.box(-30,z0+7,1.7,1.4);
