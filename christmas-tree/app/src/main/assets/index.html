@@ -246,10 +246,13 @@
 <script>
 /* 모든 AudioContext를 추적해 앱이 백그라운드/종료될 때 전부 멈춘다 */
 (function(){ var Orig=window.AudioContext||window.webkitAudioContext; if(!Orig) return; var all=window.__allAC=[], held=false;
+  /* 🔇 소리 끄기: 모든 소리가 이 마지막 문 하나를 지나게 해서 배경 음악뿐 아니라 엔진·비·효과음까지 한 번에 끈다 */ var gates=[], muted=false; try{ muted=localStorage.getItem('snd_off')==='1'; }catch(e){}
+  function gate(c){ try{ var real=c.destination, g=c.createGain(); g.gain.value=muted?0:1; g.connect(real); Object.defineProperty(c,'destination',{configurable:true,get:function(){ return g; }}); gates.push([c,g]); }catch(e){} return c; }
+  window.__muteAll=function(m){ muted=!!m; gates.forEach(function(q){ try{ q[1].gain.cancelScheduledValues(0); q[1].gain.setTargetAtTime(muted?0:1,q[0].currentTime,.03); }catch(e){} }); try{ localStorage.setItem('snd_off',muted?'1':'0'); }catch(e){} }; window.__muted=function(){ return muted; };
   /* 모듈마다 따로 만들면 소리 장치가 열 개 넘게 열려 배터리를 먹는다 → 하나를 같이 쓴다. 한 모듈의 suspend/close 가 다른 소리를 끄지 않게 막고, 앱 전체를 멈출 때만 진짜로 멈춘다. 따로 멈춰야 하는 것은 {own:true} */
   var one=null;
-  function W(a){ if(a&&a.own){ var c=new Orig(); all.push(c); if(held){ try{ c.suspend(); }catch(e){} } return c; }
-    if(!one||one.state==='closed'){ one=new Orig(); one._rs=one.suspend.bind(one); var rr=one.resume.bind(one); one.suspend=one.close=function(){ return Promise.resolve(); }; one.resume=function(){ return held?Promise.resolve():rr(); }; all.push(one); if(held){ try{ one._rs(); }catch(e){} } } return one; }
+  function W(a){ if(a&&a.own){ var c=gate(new Orig()); all.push(c); if(held){ try{ c.suspend(); }catch(e){} } return c; }
+    if(!one||one.state==='closed'){ one=gate(new Orig()); one._rs=one.suspend.bind(one); var rr=one.resume.bind(one); one.suspend=one.close=function(){ return Promise.resolve(); }; one.resume=function(){ return held?Promise.resolve():rr(); }; all.push(one); if(held){ try{ one._rs(); }catch(e){} } } return one; }
   W.prototype=Orig.prototype; window.AudioContext=W; window.webkitAudioContext=W;
   window.__suspendAllAudio=function(){ held=true; all.forEach(function(c){ try{ if(c.state!=='closed') (c._rs||c.suspend).call(c); }catch(e){} }); };
   window.__unsuspendAllAudio=function(){ held=false; all.forEach(function(c){ try{ if(c.state==='suspended') c.resume(); }catch(e){} }); };
@@ -1026,7 +1029,7 @@ const SONGS=[
    ['E4',0.75],['D4',0.25],['C4',1],['C4',2], [null,2] ]}
 ];
 const song = SONGS[(Math.random()*SONGS.length)|0];
-let actx=null, master=null, seqIdx=0, nextTime=0, schedTimer=null, soundOn=true;
+let actx=null, master=null, seqIdx=0, nextTime=0, schedTimer=null, soundOn=!(window.__muted&&window.__muted());
 function initAudio(){
   if(actx) return;
   try{
@@ -1074,7 +1077,7 @@ window.__resumeAudio=function(){ try{ window.__unsuspendAllAudio&&window.__unsus
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) window.__pauseAudio(); else window.__resumeAudio(); });
 window.addEventListener('pagehide',()=>window.__pauseAudio());
 function toggleSound(){
-  soundOn=!soundOn;
+  soundOn=!soundOn; window.__muteAll&&window.__muteAll(!soundOn);
   document.getElementById('btnSound').textContent=soundOn?'🔊':'🔇';
   if(!actx){ if(soundOn) tryResumeAudio(); return; }
   if(soundOn) actx.resume().then(()=>{nextTime=actx.currentTime+0.1;}).catch(()=>{});
@@ -1099,7 +1102,7 @@ function replay(){
   t0=performance.now();
   if(RM){ t0=performance.now()-ASSEMBLE-200; for(const p of parts){ if(p.kind!=='tree'){p.sx=p.tx;p.sy=p.ty;} } }
 }
-document.getElementById('btnSound').addEventListener('click',toggleSound);
+document.getElementById('btnSound').addEventListener('click',toggleSound); if(!soundOn) document.getElementById('btnSound').textContent='🔇';
 document.getElementById('btnReplay').addEventListener('click',replay);
 // 캔버스 탭 → 선물=열기 / 더블탭=폭죽 / 한 번 탭=부서졌다 재생성 (+ 브라우저에선 소리 켜기)
 let lastTapT=0, tapTimer=null;
@@ -1283,8 +1286,8 @@ function exitToHub(){ hideStory(); emoteOpen=false; speech=null; bubbles.length=
 
 // ── 조이스틱(플로팅): 모든 방에서 캐릭터 이동 ──
 // 🤏 두 손가락 확대/축소(허브 카메라 거리 배율 CAM_ZOOM: 작을수록 가까이)
-const PTRS=new Map(); let pinchD=0, pinching=false; window.CAM_ZOOM=1.2; try{ cv.style.touchAction='none'; }catch(_){}
-function zoomBy(f){ window.CAM_ZOOM=Math.max(0.45,Math.min(2.6,window.CAM_ZOOM*f)); }
+const PTRS=new Map(); let pinchD=0, pinching=false; window.CAM_ZOOM=1.2; try{ const z=+localStorage.getItem('cam_zoom'); if(z>=0.45&&z<=2.6) window.CAM_ZOOM=z; }catch(_){} let zoomT=0; try{ cv.style.touchAction='none'; }catch(_){}
+function zoomBy(f){ window.CAM_ZOOM=Math.max(0.45,Math.min(2.6,window.CAM_ZOOM*f)); clearTimeout(zoomT); zoomT=setTimeout(()=>{ try{ localStorage.setItem('cam_zoom',window.CAM_ZOOM.toFixed(3)); }catch(_){} },600); }
 cv.addEventListener('wheel',e=>{ if(MODE!=='hub') return; e.preventDefault(); zoomBy(Math.exp(e.deltaY*0.0012)); },{passive:false});
 function wPointerDown(e){
   PTRS.set(e.pointerId,[e.clientX,e.clientY]);
@@ -2265,7 +2268,8 @@ function updateNearest(){
 }
 // 🚗 타다 / 내리기
 function boardCar(){ if(!window.CAR || CAR.driving || !rideOK()) return; joy.active=false; joy.dx=joy.dy=0; CAR.board(P,M3,D3); nearest=null; chipRect=null; setCarUI(); popBubble('🚗','hero'); }
-function leaveCar(){ if(window.ACT && ACT.riding){ joy.active=false; joy.dx=joy.dy=0; ACT.leave(); setCarUI(); return; }
+function leaveCar(){ if(window.TAXI && TAXI.active && TAXI.state==='riding'){ TAXI.stopHere(); setCarUI(); return; }
+  if(window.ACT && ACT.riding){ joy.active=false; joy.dx=joy.dy=0; ACT.leave(); setCarUI(); return; }
   if(window.BUS && BUS.riding){ joy.active=false; joy.dx=joy.dy=0; BUS.off(P,M3,D3); setCarUI(); return; }
   if(window.TRAFFIC && TRAFFIC.riding){ joy.active=false; joy.dx=joy.dy=0; TRAFFIC.leave(P,M3,D3); setCarUI(); return; }
   if(window.RIDE && RIDE.riding){ joy.active=false; joy.dx=joy.dy=0; RIDE.leave(P,M3,D3); setCarUI(); return; }
@@ -2273,7 +2277,7 @@ function leaveCar(){ if(window.ACT && ACT.riding){ joy.active=false; joy.dx=joy.
   if(window.BOAT && BOAT.riding){ joy.active=false; joy.dx=joy.dy=0; BOAT.park(P,M3,D3); setCarUI(); return; }
   if(!window.CAR || !CAR.driving) return; joy.active=false; joy.dx=joy.dy=0; CAR.park(P,M3,D3); setCarUI(); }
 function setCarUI(){ const cb=document.getElementById('btnCruise'); if(cb){ cb.hidden=!(window.BOAT&&BOAT.riding&&MODE==='hub'); cb.textContent=(window.BOAT&&BOAT.tour)?'■ 여행 멈춤':'🌊 바다 여행'; }
-  const b=document.getElementById('btnCarExit'); const rb=!!(window.BOAT&&BOAT.riding), rl=!!(window.BALLOON&&BALLOON.riding), ra=!!(window.ACT&&ACT.riding), rr=ra||!!(window.RIDE&&RIDE.riding)||!!(window.TRAFFIC&&TRAFFIC.riding)||!!(window.BUS&&BUS.riding); if(b){ b.hidden=!(((window.CAR && CAR.driving)||rb||rl||rr) && MODE==='hub'); b.textContent=ra?ACT.btnText():rr?'⬇ 내리기':rl?'🛬 착륙하기':(rb?'⛵ 내리기':'🚗 내리기'); }
+  const b=document.getElementById('btnCarExit'); const rb=!!(window.BOAT&&BOAT.riding), rl=!!(window.BALLOON&&BALLOON.riding), ra=!!(window.ACT&&ACT.riding), rt=!!(window.TAXI&&TAXI.active&&TAXI.state==='riding'), rr=ra||rt||!!(window.RIDE&&RIDE.riding)||!!(window.TRAFFIC&&TRAFFIC.riding)||!!(window.BUS&&BUS.riding); if(b){ b.hidden=!(((window.CAR && CAR.driving)||rb||rl||rr) && MODE==='hub'); b.textContent=ra?ACT.btnText():rt?'🚕 여기서 내리기':rr?'⬇ 내리기':rl?'🛬 착륙하기':(rb?'⛵ 내리기':'🚗 내리기'); }
   const gb=document.getElementById('gearBox'); if(gb){ gb.hidden=!(window.CAR && CAR.driving && !rb && MODE==='hub'); refreshGear(); } }
 function refreshGear(){ const gb=document.getElementById('gearBox'); if(!gb||!window.CAR) return; gb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.g===CAR.gear)); const l=document.getElementById('gearLbl'); if(l) l.textContent=CAR.gear+'단'; }
 (function(){ const gb=document.getElementById('gearBox'); if(!gb) return; gb.addEventListener('pointerdown',e=>e.stopPropagation());
@@ -2830,7 +2834,7 @@ var SCRIPTS=[
   ["js/waterfix.js",2],
   ["js/groundmap_data.js",3],
   ["js/groundmap.js",3],
-  ["js/cutaway.js",3],
+  ["js/cutaway.js",3],["js/signposts.js",3],
   ["js/solidmap.js",6],
   ["js/solidfill.js",4],
   ["js/lampglow.js",2],

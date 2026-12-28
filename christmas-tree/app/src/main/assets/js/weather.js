@@ -55,9 +55,11 @@ G3.register('weather',{
     var hub=G.state().MODE==='hub', k=W.k, isRain=(tgt==='rain'||tgt==='storm'), isSnow=tgt==='snow', isFog=tgt==='fog';
     var night=G.night();
     // 안개·하늘색·조명 보정(엔진 낮밤 계산 이후)
-    var grey=new T.Color(night>0.5?0x2a3040:0x9aa4b0), sc=G.scene, fogK=isFog?k:(isRain||isSnow?k*0.55:k*0.2);
+    W.fg=(W.fg||0)+((isFog?k:0)-(W.fg||0))*Math.min(1,dt*.6);   /* 안개가 걷힐 때도 서서히 */ var grey=new T.Color(0x9aa4b0).lerp(new T.Color(0xc3ccd3),W.fg).lerp(new T.Color(0x2a3040),Math.max(0,Math.min(1,(night-.15)/.6))), sc=G.scene, fogT=isFog?k:(isRain||isSnow?k*0.55:k*0.2), fogK=W.fk=W.fk==null?fogT:W.fk+(fogT-W.fk)*Math.min(1,dt*.8);
     if(hub){ var base=sc.fog.color.clone().lerp(grey,Math.min(1,fogK*0.9)); if(tgt==='snow') base.lerp(new T.Color(0xdfe6ee),k*0.5); sc.fog.color.copy(base); G.renderer.setClearColor(base,1);
-      sc.fog.near=70*(1-fogK*0.8); sc.fog.far=175*(1-fogK*(isFog?0.78:0.45));
+      sc.fog.near=70*(1-fogK*0.8); sc.fog.far=175*(1-fogK*(0.45+.33*W.fg));
+      /* 위에서 내려다보는 화면은 20~40m 안쪽만 보여서 위 거리로는 안개가 아예 안 보였다 → 카메라~우리 거리에 맞춰 당긴다(우리 둘레는 맑고 화면 위쪽부터 흐려진다) */
+      if(W.fg>.01&&!(window.FPV&&FPV.on)){ var fy=GHf(P.px,P.pz), fd=Math.hypot(G.camera.position.x-P.px,G.camera.position.y-fy,G.camera.position.z-P.pz); var fu=Math.min(1,W.fg/.68); sc.fog.near+=(Math.min(sc.fog.near,fd*.9)-sc.fog.near)*fu; sc.fog.far+=(Math.min(sc.fog.far,fd*2.5+3)-sc.fog.far)*fu; }
       if(lights) lights.forEach(function(o){ o.l.intensity*=(1-k*(tgt==='storm'?0.55:0.3)); }); }
     // 번개
     if(tgt==='storm'&&hub){ flashT-=dt; if(flashT<0){ flash=1; flashT=2+Math.random()*6; } } if(flash>0){ flash-=dt*4; if(lights) lights.forEach(function(o){ o.l.intensity+=Math.max(0,flash)*1.3; }); if(flash>0.9&&!W._thunder){ W._thunder=1; setTimeout(function(){ W._thunder=0; },3000); } }
@@ -66,9 +68,9 @@ G3.register('weather',{
     if(rainOn){ var pa=rainMesh.geometry.attributes.position.array, ps=rainMesh.userData.p, sp=(tgt==='storm'?30:22), wind=(tgt==='storm'?4:1.2); for(var i=0;i<N_R;i++){ var d=ps[i]; d[1]-=sp*dt; if(d[1]<0){ d[1]=14+Math.random()*3; d[0]=boxRand(30); d[2]=boxRand(30); } var x=px+d[0], z=pz+d[2]+6, y=d[1]+GHf(x,z); pa[i*6]=x; pa[i*6+1]=y; pa[i*6+2]=z; pa[i*6+3]=x-wind*0.045; pa[i*6+4]=y+0.62; pa[i*6+5]=z; } rainMesh.geometry.attributes.position.needsUpdate=true; rainMesh.material.opacity=0.25+0.4*k; }
     function GHf(x,z){ return window.GH?GH(x,z):0; }
     // 파문
-    ripple.visible=rainOn; if(rainOn){ var dm=new T.Object3D(); ripple.userData.t.forEach(function(r,i){ r.a+=dt*1.6; if(r.a>1){ r.a=0; r.x=boxRand(16); r.z=boxRand(16)+3; } var s=0.4+r.a*2.2; dm.position.set(px+r.x,0.07,pz+r.z); dm.scale.set(s,1,s); dm.updateMatrix(); ripple.setMatrixAt(i,dm.matrix); }); ripple.instanceMatrix.needsUpdate=true; ripple.material.opacity=0.35; }
+    ripple.visible=rainOn; if(rainOn){ var dm=new T.Object3D(); ripple.userData.t.forEach(function(r,i){ r.a+=dt*1.6; if(r.a>1){ r.a=0; r.x=boxRand(16); r.z=boxRand(16)+3; } var s=r.a<.7?0.25+r.a*1.15:1.05*(1-(r.a-.7)/.3*.999); if(r.y===undefined||r.a<dt*1.7) r.y=GHf(r.X=px+r.x,r.Z=pz+r.z)+.07; dm.position.set(r.X,r.y,r.Z); dm.scale.set(s,1,s); dm.updateMatrix(); ripple.setMatrixAt(i,dm.matrix); }); ripple.instanceMatrix.needsUpdate=true; ripple.material.opacity=0.35; }
     // 눈
-    var snowOn=hub&&isSnow&&k>0.05; snowMesh.visible=snowOn; if(snowOn){ var sa=snowMesh.geometry.attributes.position.array, ss=snowMesh.userData.p, t=T2.clock?T2.clock():performance.now()/1000; for(i=0;i<N_S;i++){ var q=ss[i]; q[1]-=(1.1+q[3]*0.12)*dt; if(q[1]<0){ q[1]=13+Math.random()*2; q[0]=boxRand(30); q[2]=boxRand(30); } sa[i*3]=px+q[0]+Math.sin(t*0.9+i)*0.6; sa[i*3+1]=q[1]; sa[i*3+2]=pz+q[2]+6; } snowMesh.geometry.attributes.position.needsUpdate=true; }
+    var snowOn=hub&&isSnow&&k>0.05; snowMesh.visible=snowOn; if(snowOn){ var sa=snowMesh.geometry.attributes.position.array, ss=snowMesh.userData.p, t=T2.clock?T2.clock():performance.now()/1000; for(i=0;i<N_S;i++){ var q=ss[i]; q[1]-=(1.1+q[3]*0.12)*dt; if(q[1]<0){ q[1]=13+Math.random()*2; q[0]=boxRand(30); q[2]=boxRand(30); } sa[i*3]=px+q[0]+Math.sin(t*0.9+i)*0.6; sa[i*3+2]=pz+q[2]+6; sa[i*3+1]=q[1]+GHf(sa[i*3],sa[i*3+2]); } snowMesh.geometry.attributes.position.needsUpdate=true; }
     // 무지개
     rbT=Math.max(0,rbT-dt); var rbOn=hub&&rbT>0&&night<0.3&&(tgt==='clear'||tgt==='cloudy'); if(T2.fakeWeather==='rainbow'){ rbOn=hub&&night<0.5; }
     W.rainbow+=((rbOn?1:0)-W.rainbow)*Math.min(1,dt*0.8); rbMesh.visible=W.rainbow>0.02; if(rbMesh.visible){ rbMesh.material.opacity=0.55*W.rainbow; rbMesh.position.set(px+14,0,pz+105); rbMesh.rotation.y=PI; }

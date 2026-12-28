@@ -17,9 +17,9 @@
       osc.connect(filt); osc2.connect(filt); filt.connect(gain); gain.connect(AC.destination); osc.start(); osc2.start();
     }catch(e){ AC=null; } }
   var gearN=1, cut=0;
-  function engineSet(speed,max,on){
+  function engineSet(speed,max,on,dt){
     if(!AC||!gain) return; var t=AC.currentTime, r=clamp(speed/Math.max(1,max),0,1);
-    /* 자동 변속: 단마다 회전수가 올랐다가 뚝 떨어진다 */ var ks=speed*11, G=[0,16,32,52,76,120], gi=1; while(gi<5&&ks>G[gi]*(gearN>=gi+1?.86:1)) gi++; if(gi!==gearN){ gearN=gi; cut=.16; } cut=Math.max(0,cut-.016); window.CAR_SHIFT=on?cut:0; var ld=window.FPV&&FPV.on?FPV.thr:.6; /* 가속 페달을 밟으면 굵고 크게, 떼면 조용히 */
+    /* 자동 변속: 단마다 회전수가 올랐다가 뚝 떨어진다 */ var ks=speed*11, G=[0,16,32,52,76,120], gi=1; while(gi<5&&ks>G[gi]*(gearN>=gi+1?.86:1)) gi++; if(gi!==gearN){ gearN=gi; cut=.16; } cut=Math.max(0,cut-Math.min(.1,dt||.016)); /* 장수로 세면 느린 폰에서 변속이 5~6배 길어져 차가 굼떴다 */ window.CAR_SHIFT=on?cut:0; var ld=window.FPV&&FPV.on?FPV.thr:.6; /* 가속 페달을 밟으면 굵고 크게, 떼면 조용히 */
     var rv=clamp((ks-G[gi-1]*.72)/(G[gi]-G[gi-1]*.72),0,1); var f=on&&ks<2?46+Math.sin(t*9)*.8:52+rv*66+gi*3; window.CAR_RPM=on?(ks<2?.8:1.1+rv*3.1):0;
     osc.frequency.setTargetAtTime(f,t,0.08); osc2.frequency.setTargetAtTime(f*0.5,t,0.08);
     filt.frequency.setTargetAtTime(230+r*620+ld*330,t,0.1);
@@ -56,10 +56,10 @@
     vig.style.opacity=on&&!(window.FPV&&FPV.on)?String(clamp((sp-5)/3.4,0,1)):'0';
     if(hud){ if(on&&!(window.FPV&&FPV.on)){ hud.style.display='block'; hud.innerHTML=Math.round(sp*11)+'<span style="font-size:11px;opacity:.75"> km/h</span><div style="font-size:11px;opacity:.8;margin-top:3px">'+(C.gear||3)+'단'+(brakeK>0.5?' 🛑':'')+'</div>'; } else hud.style.display='none'; }
     // ─ 엔진음 ─
-    if(on&&!AC) engineStart(); if(AC) engineSet(sp,8.4,on);
+    if(on&&!AC) engineStart(); if(AC) engineSet(sp,8.4,on,dt);
     // ─ 브레이크/후미등 ─
     var night=G3.night?G3.night():0, nk=clamp((night-0.25)/0.5,0,1);
-    if(on){ var dec=(C._dsp||0)-sp; C._dsp=sp; brakeK+=((dec>0.02||C.speed<0.3?1:0)-brakeK)*Math.min(1,dt*10); }
+    if(on){ var dec=(C._dsp||0)-sp; C._dsp=sp; brakeK+=((dec/Math.max(dt,.004)>2.4||C.speed<0.3?1:0)-brakeK)*Math.min(1,dt*10); }
     else brakeK=0;
     var glow=on?clamp(0.25*nk+0.85*brakeK,0,1):0;
     for(i=0;i<2;i++){ var t=tails[i]; t.visible=on&&glow>0.02; if(!t.visible) continue; var w=C.toWorld(i?0.37:-0.37,-0.95); t.position.set(w[0],(window.GH?GH(C.x,C.z):0)+0.42,w[1]); t.material.opacity=glow; t.scale.setScalar(0.35+0.35*brakeK); }

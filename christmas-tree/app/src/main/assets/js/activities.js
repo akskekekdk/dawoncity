@@ -42,7 +42,7 @@ function labelTex(l1,l2,bg,fg,w,h){ var c=document.createElement('canvas'); c.wi
   var t=new T.CanvasTexture(c); if(T.sRGBEncoding) t.encoding=T.sRGBEncoding; return t; }
 function plate(g,l1,l2,bg,w,h,x,y,z,ry){ var m=new T.Mesh(new T.PlaneGeometry(w,h),G3.curveMat(new T.MeshBasicMaterial({map:labelTex(l1,l2,bg,'#fff'),side:T.DoubleSide}))); m.position.set(x,y,z); m.rotation.y=ry||0; g.add(m); try{ (window.SIGN_REG=window.SIGN_REG||[]).push({m:m,g:g,w:w,h:h}); }catch(e){} return m; }   /* SIGN_REG: roadpolish 의 signfix 가 길·물·가림을 보고 자리·방향을 바로잡는다 */
 function signPost(g,l1,l2,bg,x,z,y0){ var gy=y0!=null?y0:GHf(x,z); var sg=new T.Group(); sg.position.set(x,0,z); g.add(sg); bx(sg,0x7a5a38,-0.8,gy+0.8,0,0.1,1.6,0.1); bx(sg,0x7a5a38,0.8,gy+0.8,0,0.1,1.6,0.1); bx(sg,0x6a4a30,0,gy+1.3,0.03,1.9,0.86,0.06); var pm=plate(sg,l1,l2,bg,1.8,0.76,0,gy+1.3,-0.02,PI); try{ pm.userData.post=1; pm.userData.pg=sg; }catch(e){} return pm; }   /* 기둥+판을 한 그룹(sg)에 묶어 signfix 가 통째로 옮기고 돌릴 수 있게 한다 */
-function padRing(g,x,z,col,y0){ var gy=y0!=null?y0:GHf(x,z); var d=new T.Mesh(new T.CylinderGeometry(2.0,2.0,0.06,24),EM(col,0.45)); d.position.set(x,gy+0.05,z); g.add(d); var r=new T.Mesh(new T.TorusGeometry(2.0,0.05,5,28),M(0xffffff)); r.rotation.x=PI/2; r.position.set(x,gy+0.08,z); g.add(r); return d; }
+function padRing(g,x,z,col,y0){ var gy=y0!=null?y0:GHf(x,z); var d=new T.Mesh(new T.CylinderGeometry(2.0,2.0,0.06,24),EM(col,0.1) /* 밤에 등처럼 빛나지 않게 */); d.position.set(x,gy+0.05,z); g.add(d); var r=new T.Mesh(new T.TorusGeometry(2.0,0.05,5,28),M(0xffffff)); r.rotation.x=PI/2; r.position.set(x,gy+0.08,z); g.add(r); return d; }
 
 /* ───────── 탈것 모델 ───────── */
 function mkShip(){ var g=new T.Group(), hull=M(0x24396a), wh=M(0xf6f4ee), red=M(0xd9453a), gl=EM(0x9adcff,0.5);

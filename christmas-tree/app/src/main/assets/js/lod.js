@@ -5,7 +5,7 @@
 window.NEARGRP=function(g,x,z,r){ var c=g._ng, now=performance.now(); if(!c||(c.k<4&&now-c.t>5000)){ c=g._ng={t:now+Math.random()*900,p:[],k:c?c.k+1:0}; var b=new THREE.Box3(), seen={}; g.updateMatrixWorld(true); g.children.forEach(function(o){ if(o.isLight||o.isPoints) return; if(!o.isInstancedMesh) b.setFromObject(o); else b.makeEmpty(); if(!isFinite(b.min.x)) return; var X=(b.min.x+b.max.x)/2, Z=(b.min.z+b.max.z)/2, k=Math.round(X/12)+','+Math.round(Z/12); if(!seen[k]){ seen[k]=1; c.p.push(X,Z,Math.max(b.max.x-b.min.x,b.max.z-b.min.z)/2); } }); } for(var i=0;i<c.p.length;i+=3) if(Math.hypot(c.p[i]-x,c.p[i+1]-z)<r+c.p[i+2]) return true; return false; };
 (function(){
 'use strict';
-var T=window.THREE; if(!T||!window.G3) return; var L=[], at=0, scan=0, cam=new T.Vector3(), c=new T.Vector3(), O=window.LOD={on:true,px:6,n:0,hid:0}, SKIP=/^(traffic|bus|fpv|skyfx|signals|player|car|characters|realtown)/;
+var T=window.THREE; if(!T||!window.G3) return; var L=[], at=0, scan=0, cam=new T.Vector3(), c=new T.Vector3(), O=window.LOD={on:true,px:6,n:0,hid:0}, SKIP=/^(traffic|bus|fpv|skyfx|signals|player|car|characters|realtown|roomsRoot|dx_dx|cave3d|ig_)/; /* 방은 빼야 한다: 방 안에서는 이 모듈이 돌지 않아, 마을에서 꺼 둔 가구가 다시 들어갔을 때 영영 안 보였다 */
 var ST=null, NL=null;
 /* 마을 전체를 한 번에 훑으면 프레임이 튀므로 프레임마다 900개씩 나눠 모은 뒤 바꿔 끼운다 */
 function start(G){ ST=[]; NL=[]; G.scene.children.forEach(function(t){ if(!SKIP.test(t.name||'')) ST.push(t); }); }

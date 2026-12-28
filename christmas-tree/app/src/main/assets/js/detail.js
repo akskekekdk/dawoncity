@@ -420,8 +420,8 @@ G3.register('detail',{
     solidMat=G3.mat(0xffffff,{roughness:0.92}); solidMat.vertexColors=true;
     Object.keys(GLOWS).forEach(function(k){ var m=G3.mat(GLOWS[k],{roughness:0.5}); m.emissive=new T.Color(GLOWS[k]); m.emissiveIntensity=0.2; GMATS[k]=m; });
     var verts=0;
-    Object.keys(CH).forEach(function(key){ var c=CH[key], o=c.mb.mesh(solidMat); if(o){ GR.add(o); verts+=c.mb.p.length/3; } c.obj=o; c.gobj={};
-      Object.keys(c.gl).forEach(function(k){ var q=c.gl[k].mesh(GMATS[k]); if(q){ GR.add(q); c.gobj[k]=q; } }); c.mb=c.gl=null; /* 다 구웠으니 원본 배열은 놓아 준다 */ });
+    Object.keys(CH).forEach(function(key){ var c=CH[key], o=c.mb.mesh(solidMat); if(o){ o.userData.spread=1; GR.add(o); verts+=c.mb.p.length/3; } c.obj=o; c.gobj={};
+      Object.keys(c.gl).forEach(function(k){ var q=c.gl[k].mesh(GMATS[k]); if(q){ q.userData.spread=1; /* 여러 소품을 묶은 것: 땅을 고를 때 한 덩어리로 옮기지 않게 */ GR.add(q); c.gobj[k]=q; } }); c.mb=c.gl=null; /* 다 구웠으니 원본 배열은 놓아 준다 */ });
     window.DETAIL_CLEAR=function(test,soft){ var n=0, dirty=[]; function kill(mesh,a,b){ if(!mesh) return; var pa=mesh.geometry.attributes.position, arr=pa.array; if(b*3>arr.length) return; var x0=arr[a*3],y0=arr[a*3+1],z0=arr[a*3+2]; for(var i=a;i<b;i++){ arr[i*3]=x0; arr[i*3+1]=y0; arr[i*3+2]=z0; } if(dirty.indexOf(pa)<0) dirty.push(pa); }
       PREC.forEach(function(r){ if(r[7]||soft&&r[8].length||!test(r[0],r[1],r[2])) return; r[7]=1; n++; r[8].forEach(function(q){ if(q) q.dead=true; }); var c=r[3]; kill(c.obj,r[4],r[5]); Object.keys(r[6]).forEach(function(k){ var m=c.gobj&&c.gobj[k]; if(m&&r[6][k][1]>r[6][k][0]) kill(m,r[6][k][0]/3,r[6][k][1]/3); }); });
       dirty.forEach(function(pa){ pa.needsUpdate=true; }); return n; };

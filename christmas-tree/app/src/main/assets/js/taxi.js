@@ -316,17 +316,22 @@ function disembark(P,M3,D3){ var tryS=[[1.25,0.15],[-1.25,0.15],[0,-1.9],[0,1.9]
 function camMove(v,h){ window.CAM_MOVE={vx:Math.sin(h)*v,vz:Math.cos(h)*v,ref:WALK_REF,extra:1}; }
 
 TX.drive=function(dt,P,M3,D3){ if(!J||J.state==='coming'||J.state==='waiting') return; if(dt>0.1) dt=0.1; stepJourney(dt,P,M3,D3); };
+/* 도중에 내리기: 멈출 수 있는 거리 앞에서 물·다리·교차로를 피해 내릴 자리가 있는 곳에 세운다 */
+TX.stopHere=function(){ if(!J||J.state!=='riding'||J.stop!=null) return false; var f=J.fol, v=J.v, s0=J.s+v*v/(2*Math.max(4,J.vbase*SPD[TX.mode].m*.6))+1.5, s, k; if(s0>=f.L-3) return false;
+  for(s=s0;s<f.L-1&&s<s0+90;s+=1){ var p=f.at(s), ok=false; if(COL.inWater(p[0],p[1])) continue; var g=window.SIGNALS&&SIGNALS.ready&&SIGNALS.state(p[0],p[1],p[2]); if(g&&g[1]<5) continue;
+    for(k=1;k>=-1&&!ok;k-=2){ var x=p[0]+Math.cos(p[2])*1.25*k, z=p[1]-Math.sin(p[2])*1.25*k, q=COL.resolve(x,z,.3); ok=!COL.inWater(q[0],q[1])&&Math.hypot(q[0]-x,q[1]-z)<.3&&!COL.doorAt(q[0],q[1]); } if(ok){ J.stop=s; break; } }
+  toast(J.stop!=null?'🚕 기사님: 네, 저 앞에 세워 드릴게요':'🚕 기사님: 여기는 세울 데가 없어요. 조금만 더 갈게요'); return J.stop!=null; };
 function stepJourney(dt,P,M3,D3){
   if(J.state==='boarding'){ J.t+=dt; setSeats(P,M3,D3); if(J.t>1.1){ J.state='riding'; TX.state='riding'; J.s=0; J.v=0; } return; }
-  if(J.state==='riding'){ var f=J.fol, L=f.L, dtA=Math.min(dt,0.05), moved=0;
+  if(J.state==='riding'){ var f=J.fol, L=J.stop!=null?J.stop:f.L, dtA=Math.min(dt,0.05), moved=0;
     var vmax=J.vbase*SPD[TX.mode].m, rem=L-J.s, look=f.at(Math.min(L,J.s+5)), cur=f.at(J.s), turn=Math.abs(wrap(look[2]-cur[2])), cap=vmax*(1-0.62*Math.min(1,turn/1.1));
     var brake=Math.sqrt(2*Math.max(4,vmax*0.6)*Math.max(0,rem))+1.0, target=Math.min(vmax,cap,brake), lk=window.LOOKOUT?LOOKOUT.taxi(ST,dt,4+vmax*.8):Infinity; if(lk<target) target=lk;
     J.v+=clamp(target-J.v,-Math.max(10,vmax*1.2)*dt,Math.max(5,vmax*0.45)*dt); if(J.v<0.6&&rem>0.6&&lk>.6) J.v=0.6; if(J.v<0) J.v=0;
     var ds=J.v*dt; J.s=Math.min(L,J.s+ds); moved=ds; var p=f.at(J.s), hh=ST.h+wrap(p[2]-ST.h)*Math.min(1,dt*7), steerT=wrap(p[2]-ST.h);
     place(p[0],p[1],hh); if(COL.inWater(p[0],p[1])) TX._viol++; ST.speed=J.v; animateCar(dt,moved,clamp(steerT*1.5,-0.5,0.5)); setSeats(P,M3,D3); camMove(J.v,hh); P.vx=Math.sin(hh)*J.v; P.vz=Math.cos(hh)*J.v; P.dir=P.vx>0.3?-1:(P.vx<-0.3?1:P.dir);
-    updateBadgeRide(rem);
+    if(J.stop!=null) showBadge('🚕 길가에 세우는 중…',false); else updateBadgeRide(rem);
     if(J.s>=L-0.05){ J.state='arrived'; J.t=0; ST.speed=0; J.v=0; } return; }
-  if(J.state==='arrived'){ J.t+=dt; setSeats(P,M3,D3); camMove(0,ST.h); animateCar(dt,0,0); if(J.t>0.9){ disembark(P,M3,D3); toast(J.dest.act?('🚕 도착! 여기서 타요 → '+(J.dest.emo||'')+' '+J.dest.name):('🚕 '+J.dest.name+' 도착! 안녕히 가세요 👋')); hideBadge(); J.state='leaving'; J.t=0; TX.active=false; TX.state='leaving'; window.CAM_MOVE={vx:0,vz:0,ref:WALK_REF,extra:0}; } return; } }
+  if(J.state==='arrived'){ J.t+=dt; setSeats(P,M3,D3); camMove(0,ST.h); animateCar(dt,0,0); if(J.t>0.9){ disembark(P,M3,D3); toast(J.stop!=null?'🚕 여기서 내려 드려요. 즐거운 하루 되세요 👋':J.dest.act?('🚕 도착! 여기서 타요 → '+(J.dest.emo||'')+' '+J.dest.name):('🚕 '+J.dest.name+' 도착! 안녕히 가세요 👋')); hideBadge(); J.state='leaving'; J.t=0; TX.active=false; TX.state='leaving'; window.CAM_MOVE={vx:0,vz:0,ref:WALK_REF,extra:0}; } return; } }
 function updateBadgeRide(rem){ showBadge('🚕 '+J.dest.name+' 가는 중 · 남은 거리 '+Math.max(0,Math.round(rem))+'m',false); }
 
 /* 모듈 업데이트: 호출 대기 연출(택시 접근) + 하차 후 떠나기 */

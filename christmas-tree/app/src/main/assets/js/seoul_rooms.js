@@ -153,14 +153,14 @@ room({id:'metro',f:0x9aa0a8,w:0xd0d8e0,b:0x4a5a78,r:0x2a8a4a,lc:0xf0f4ff,t:['서
   st:[{x:0,z:2.4,r:1.0,e:'🚇',l:'지하철 타기 (🔔120)',act:function(){ var items=DEST.map(function(d){ return {t:'🚇 '+d[0]+'역으로',f:function(){ if(!need(120)) return; CG.watch({title:'2호선 승차',emoji:'🚇',dur:7500,frames:[['🚇','열차가 들어옵니다'],['🚉','이번 역은 '+d[0]+'… 다음 역은 순환선'],['💨','터널을 달려요'],['🔔','내리실 문은 오른쪽입니다']]},function(){ T2.stamp('metro'); st('cityAct'); save(); if(window.__setLastDoor) window.__setLastDoor({x:d[1],z:d[2]+0.95,id:'metro',room:'metro'}); window.exitToHub(); setTimeout(function(){ toast('🚉 '+d[0]+'에 도착했어요!'); },900); }); }}; }); menu('지하철 2호선','🚇','가고 싶은 역을 골라요. 요금 120벨!',items); }}]});
 
 /* ═════════ 건물 외관 + 출입구 ═════════ */
-function door(def){ var dz=def.cz-def.hd-.75; COL.door({id:def.id,room:def.id,x:def.cx,z:dz,r:.6}); window.BLD_REG=window.BLD_REG||[]; window.BLD_REG.push({id:def.id,name:def.name,x:def.cx,z:def.cz,hw:def.hw,hd:def.hd,door:{x:def.cx,z:dz},theme:'landmark'}); return dz; }
+function door(def){ var dz=def.dz!=null?def.dz:def.cz-def.hd-.75; COL.door({id:def.id,room:def.id,x:def.cx,z:dz,r:.6}); window.BLD_REG=window.BLD_REG||[]; window.BLD_REG.push({id:def.id,name:def.name,x:def.cx,z:def.cz,hw:def.hw,hd:def.hd,door:{x:def.cx,z:dz},theme:'landmark'}); return dz; }
 G3.register('seoul_rooms',{ build:function(G){ var root=new T.Group(); root.name='seoul_rooms'; G.scene.add(root); this._r=root; var M=T2.M, bx=T2.bx, plate=T2.plate, padRing=T2.padRing;
   function SHX(id,x,z,hw,hd){ return (window.LAYOUT&&LAYOUT.shiftXY)?LAYOUT.shiftXY(id,x,z,hw,hd):[x,z]; }
-  function enter(def,sign,own){ var _p=SHX(def.id,def.cx,def.cz,def.hw,def.hd); def.cx=_p[0]; def.cz=_p[1]; var dz=door(def); padRing(root,def.cx,dz,0xffb84a,0.04); if(!own) plate(root,sign,def.name,'#a8501a',2.6,0.6,def.cx,2.3,dz+0.2,PI); }
+  function enter(def,sign,own){ var _p=SHX(def.id,def.cx,def.cz,def.hw,def.hd); def.cx=_p[0]; def.cz=_p[1]; var dz=door(def); if(!def.sy) padRing(root,def.cx,dz,0xffb84a,0.04); if(!own) plate(root,sign,def.name,'#a8501a',def.sy?3.4:2.6,def.sy?0.8:0.6,def.cx,def.sy||2.3,def.sy?def.sz:dz+0.2,PI); }
   /* 기존 외관에 출입구 */
   enter({id:'lotte',name:'롯데월드타워',cx:50,cz:Z0+44,hw:2.6,hd:2.6},'롯데월드타워');
   enter({id:'nseoul',name:'N서울타워',cx:-4,cz:Z0+66,hw:1.6,hd:.9},'N서울타워');
-  enter({id:'gyeongbok',name:'근정전 (경복궁)',cx:0,cz:Z0+120,hw:2.9,hd:.9},'경복궁');
+  /* 광화문 앞으로 찻길이 나면서 문만 길 건너 풀밭에 남아 있었다 → 문·바닥판·간판을 광화문 홍예문 앞으로 */ enter({id:'gyeongbok',name:'근정전 (경복궁)',cx:0,cz:Z0+120,hw:2.9,hd:.9,dz:Z0+128.55,sy:4.2,sz:Z0+128.4},'경복궁');
   enter({id:'ddp_hall',name:'DDP 전시관',cx:40,cz:Z0+78,hw:10,hd:5.5},'DDP');
   enter({id:'bukchon_hanok',name:'북촌 한옥',cx:-48,cz:Z0+78,hw:3.2,hd:2.4},'북촌 한옥');
   enter({id:'conv',name:'한강 편의점',cx:-30,cz:Z0+7,hw:1.7,hd:1.4},'한강 편의점');

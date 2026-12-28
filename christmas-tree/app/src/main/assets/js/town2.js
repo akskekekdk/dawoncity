@@ -49,7 +49,7 @@ var css=document.createElement('style'); css.textContent=
 '.t2card.off{filter:grayscale(1);opacity:.45}.t2card b{display:block;font-size:26px;margin-bottom:2px}'+
 '.t2tabs{display:flex;gap:4px;padding:8px 10px 0;background:#fff3dc;flex-wrap:wrap}'+
 '.t2tab{border:0;border-radius:12px 12px 0 0;padding:8px 12px;font:800 13px inherit;font-family:inherit;background:#f3dfb8;color:#6a5a44;cursor:pointer}.t2tab.on{background:#fffaf0;color:#d9602a}'+
-'#t2fab{position:fixed;left:12px;top:184px;z-index:55;width:46px;height:46px;border-radius:50%;border:0;background:#fffdf7;box-shadow:0 3px 10px rgba(0,0,0,.28);font-size:23px;cursor:pointer;display:none}'+
+'body.hedit #bedBtn,body.hedit #pnBtn,body.hedit #faBtn,body.hedit #t2fab,body.hedit #acFab,body.hedit #acChip,body.hedit #btnEmote,body.hedit #btnAct,body.hedit #btnTalk{display:none!important}'+'#t2fab{position:fixed;left:12px;top:184px;z-index:55;width:46px;height:46px;border-radius:50%;border:0;background:#fffdf7;box-shadow:0 3px 10px rgba(0,0,0,.28);font-size:23px;cursor:pointer;display:none}'+
 '#t2chip{position:fixed;right:12px;top:80px;z-index:55;background:rgba(255,253,247,.92);color:#45372a;border-radius:14px;padding:4px 10px;font:800 12px "Noto Sans KR",system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2);display:none;pointer-events:none;text-align:right;line-height:1.35}'+
 '.t2conf{position:fixed;z-index:130;pointer-events:none;font-size:24px;animation:t2f 1.6s ease-out forwards}'+
 '@keyframes t2f{0%{transform:translate(0,0) scale(.6);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(1.1);opacity:0}}'+
@@ -59,12 +59,13 @@ document.head.appendChild(css);
 
 /* ─────────── 모달 ─────────── */
 var openModals=[];
-T2.modal=function(title,build,opt){ opt=opt||{}; var m=document.createElement('div'); m.className='t2m'; var c=document.createElement('div'); c.className='t2c'+(opt.wide?' wide':'');
+T2.modal=function(title,build,opt){ opt=opt||{}; var t0=Date.now(), last=openModals[openModals.length-1]; if(last&&last.title===title&&t0-last.t0<450) last.close();   /* 단추를 빠르게 두 번 누르면 같은 창이 두 겹 열렸다 */
+  var m=document.createElement('div'); m.className='t2m'; var c=document.createElement('div'); c.className='t2c'+(opt.wide?' wide':'');
   var h=document.createElement('div'); h.className='t2h'; var ht=document.createElement('span'); ht.textContent=title; var x=document.createElement('button'); x.className='t2x'; x.textContent='✕'; h.appendChild(ht); h.appendChild(x);
   var b=document.createElement('div'); b.className='t2b'; c.appendChild(h); c.appendChild(b); m.appendChild(c); document.body.appendChild(m);
   ['pointerdown','touchstart','mousedown','click'].forEach(function(ev){ m.addEventListener(ev,function(e){ e.stopPropagation(); },false); });
-  var api={el:b,head:ht,card:c,closed:false,close:function(){ if(api.closed) return; api.closed=true; try{ if(opt.onClose) opt.onClose(); }catch(e){} m.remove(); var i=openModals.indexOf(api); if(i>=0) openModals.splice(i,1); try{ if(window.joy){ joy.active=false; joy.dx=joy.dy=0; } }catch(e){} }};
-  x.onclick=api.close; m.addEventListener('click',function(e){ if(e.target===m&&!opt.sticky) api.close(); });
+  var api={el:b,head:ht,card:c,title:title,t0:t0,closed:false,close:function(){ if(api.closed) return; api.closed=true; try{ if(opt.onClose) opt.onClose(); }catch(e){} m.remove(); var i=openModals.indexOf(api); if(i>=0) openModals.splice(i,1); try{ if(window.joy){ joy.active=false; joy.dx=joy.dy=0; } }catch(e){} }};
+  x.onclick=api.close; m.addEventListener('click',function(e){ if(e.target===m&&!opt.sticky&&Date.now()-t0>350) api.close(); /* 두 번째 누름이 방금 열린 창의 바깥을 눌러 바로 닫히지 않게 */ });
   openModals.push(api); build(b,api); return api; };
 /* 되물어 보기: 브라우저 기본 confirm 창은 앱에서 웹 주소가 제목으로 뜨고 음악·화면이 멈춘다 */
 /* 키보드가 올라와 화면이 줄면, 쓰고 있던 칸을 보이는 곳으로 데려온다 */ (function(){ var h0=innerHeight, t=null; function show(){ var e=document.activeElement; if(!e||!/^(INPUT|TEXTAREA)$/.test(e.tagName)||/^(range|checkbox|color|button)$/.test(e.type)) return; var r=e.getBoundingClientRect(); if(r.top<4||Math.min(r.bottom,r.top+60)>innerHeight-4) e.scrollIntoView({block:'center'}); } window.addEventListener('resize',function(){ var h=innerHeight; if(h<h0){ clearTimeout(t); show(); t=setTimeout(show,220); } h0=h; }); })();

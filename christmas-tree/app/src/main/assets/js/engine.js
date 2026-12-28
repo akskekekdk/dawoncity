@@ -90,6 +90,10 @@
     ambient.color.copy(lerpC(ambDay,ambNight,na)); ambient.intensity=0.16*(1-na)+0.13*na;
   }
 
+  /* 방 안 조명: 낮에는 바깥 햇빛 그대로라 흰 벽·깔개가 날아갔고, 밤에는 불 켠 가게도 어두웠다 → 낮은 조금 낮추고 밤은 따뜻한 등불빛으로. 동굴은 어둑하게 */
+  var rmW=new THREE.Color(0xfff1de), rmG=new THREE.Color(0xa58a72), rmS=new THREE.Color(0xffe6c8);
+  function roomLight(){ var na=night(), cv=/^cave_|^tunnel/.test(roomId||''), k=cv?.75:1; sun.intensity=(.34*(1-na)+(cv?.12:.26)*na)*k; hemi.intensity=(.36*(1-na)+(cv?.2:.34)*na)*k; ambient.intensity=(.13*(1-na)+(cv?.1:.15)*na)*k; if(!cv){ sun.color.lerp(rmS,.85*na); hemi.color.lerp(rmW,.9*na); hemi.groundColor.lerp(rmG,.9*na); ambient.color.lerp(rmW,.9*na); } }
+
   function toScreen(x,y,z){ camera.updateMatrixWorld(); var v=new THREE.Vector3(x,y||0,z).applyMatrix4(camera.matrixWorldInverse);
     v.y-=uCurveU.value*v.z*v.z;   // 곡면 셰이더와 동일하게 보정
     v.applyMatrix4(camera.projectionMatrix);
@@ -161,9 +165,9 @@
     var igc=window.IG&&IG.cur&&IG.cur.c; if(igc&&igc._v3&&!igc.dead) return; /* 실내 3D 게임 중에는 바깥 마을을 그리지 않는다 */
     buildOnce();
     if(mode==='room'){
-      { var wide=window.ROOM_WIDE&&window.ROOM_WIDE[roomId]; var ru=roomUp(wide,dt); roomCamPos.y+=((wide?4.7+ru*2.7:3.6+ru*1.9)-roomCamPos.y)*0.15; roomCamPos.z+=((wide?-8.5+ru*1.7:-5.9+ru*1.1)-roomCamPos.z)*0.15; roomCamLook.y+=((wide?1.05:1.25)-roomCamLook.y)*0.15; }   // 넓은 방(앞 라운지 포함)은 카메라를 뒤로
-      camera.position.lerp(roomCamPos, 0.2); camera.lookAt(roomCamLook);
-      applyDayNight();
+      { var rf=Math.min(dt||.033,.1)*30, rk=1-Math.pow(.85,rf); var wide=window.ROOM_WIDE&&window.ROOM_WIDE[roomId]; var ru=roomUp(wide,dt); roomCamPos.y+=((wide?4.7+ru*2.7:3.6+ru*1.9)-roomCamPos.y)*rk; roomCamPos.z+=((wide?-8.5+ru*1.7:-5.9+ru*1.1)-roomCamPos.z)*rk; roomCamLook.y+=((wide?1.05:1.25)-roomCamLook.y)*rk; }   // 넓은 방(앞 라운지 포함)은 카메라를 뒤로
+      camera.position.lerp(roomCamPos, 1-Math.pow(.8,Math.min(dt||.033,.1)*30)); camera.lookAt(roomCamLook);
+      applyDayNight(); roomLight();
       // 캐릭터 모듈만 갱신(마을 소품은 숨김), 방 모듈 갱신
       for(var j=0;j<modules.length;j++){ if(modules[j]._name==='characters' && modules[j].update){ try{modules[j].update(dt,G3);}catch(e){} } }
       if(roomsMod && roomsMod.update){ try{roomsMod.update(dt,G3,roomId);}catch(e){} }

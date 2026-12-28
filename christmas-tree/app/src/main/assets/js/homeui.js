@@ -130,8 +130,8 @@ function askReset(){ var r=HUI.cur; if(!r||T2.anyModal()) return; T2.modal('기�
 
 /* ───────── 꾸미기 모드 열기/닫기 ───────── */
 function hideChars(on){ var C=G3.chars; if(!C) return; ['P','M3','D3'].forEach(function(k){ var c=C[k]; if(!c||!c.group) return; if(on){ HUI['_v'+k]=c.group.visible; c.group.visible=false; } else if(HUI['_v'+k]!==undefined){ c.group.visible=HUI['_v'+k]; HUI['_v'+k]=undefined; } }); }
-function openEdit(){ var r=HUI.cur; if(!r||HUI.editing||(window.T2&&T2.anyModal&&T2.anyModal())) return; ensureUI(); HUI.editing=true; hideChars(true); try{ if(window.joy){ joy.active=false; joy.dx=joy.dy=0; } }catch(e){} ui.root.style.display='block'; ui.edit.style.display='none'; ui.act.style.display='none'; ui.chip.style.display='none'; renderCat(); refreshHold(); updateChip(); }
-function closeEdit(){ if(!HUI.editing) return; if(HUI.hold) holdCancel(); HUI.editing=false; hideChars(false); if(ui) ui.root.style.display='none'; poll(); }
+function openEdit(){ var r=HUI.cur; if(!r||HUI.editing||(window.T2&&T2.anyModal&&T2.anyModal())) return; ensureUI(); HUI.editing=true; document.body.classList.add('hedit'); hideChars(true); try{ if(window.joy){ joy.active=false; joy.dx=joy.dy=0; } }catch(e){} ui.root.style.display='block'; ui.edit.style.display='none'; ui.act.style.display='none'; ui.chip.style.display='none'; renderCat(); refreshHold(); updateChip(); }
+function closeEdit(){ if(!HUI.editing) return; document.body.classList.remove('hedit'); if(HUI.hold) holdCancel(); HUI.editing=false; hideChars(false); if(ui) ui.root.style.display='none'; poll(); }
 HUI.openEdit=openEdit; HUI.closeEdit=closeEdit;
 
 /* ───────── 상호작용 버튼·HUD 갱신 ───────── */

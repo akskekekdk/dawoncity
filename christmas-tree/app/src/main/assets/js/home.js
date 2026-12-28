@@ -98,7 +98,7 @@ function beamMat(){ if(BEAMTEX) return BEAMTEX; var cv=document.createElement('c
 /* opt: floor{tex,c}, wall{tex,c}, wain, trim, door{c,knob}, window:{back,side}, accent */
 function shell(G3b,opt){ var R=ROOM, g=new T.Group(), B=new HF.Builder(), b=function(){ B.b.apply(B,arguments); };
   var zc=(ZFRONT+3.7)/2, zl=3.7-ZFRONT, H=R.H, TR=opt.trim, WN=opt.wain;
-  var fl=new T.Mesh(tiledPlane(5.56,zl,1.2),texMat(G3b,opt.floor,.7)); fl.rotation.x=-PI/2; fl.position.set(0,0,zc); g.add(fl);
+  var fl=new T.Mesh(tiledPlane(5.56,zl,1.2),texMat(G3b,opt.floor,.7)); fl.rotation.x=-PI/2; fl.position.set(0,.005,zc); /* 아래 바닥 상자 윗면과 높이가 같아 뒤쪽 절반에서 마루 무늬가 사라졌다 */ g.add(fl);
   var bw=new T.Mesh(tiledPlane(5.4,H,.5),texMat(G3b,opt.wall,1)); bw.position.set(0,H/2,R.zB); bw.rotation.y=PI; g.add(bw);
   var lw=new T.Mesh(tiledPlane(zl-.08,H,.5),texMat(G3b,opt.wall,1)); lw.position.set(-R.hx,H/2,zc+.04+.0); lw.rotation.y=PI/2; g.add(lw);
   var rw=new T.Mesh(tiledPlane(zl-.08,H,.5),texMat(G3b,opt.wall,1)); rw.position.set(R.hx,H/2,zc+.04); rw.rotation.y=-PI/2; g.add(rw);
