@@ -1180,7 +1180,7 @@ function initWorld(){ hero.x=W*0.5; hero.y=H*0.72; dog.x=W*0.4; dog.y=H*0.77; ma
     P.px=sv.x; P.pz=sv.z; M3.px=sv.x-0.5; M3.pz=sv.z-0.12; D3.px=sv.x+0.42; D3.pz=sv.z-0.5;
     setTimeout(()=>{ try{ if(MODE==='hub'&&window.COL){ const q=COL.resolve(P.px,P.pz,0.3); if(Math.abs(q[0]-P.px)+Math.abs(q[1]-P.pz)>0.01){ P.px=q[0]; P.pz=q[1]; } } }catch(e){} },2500); } }catch(e){}
   setRoomUI(); }
-function savePos(){ try{ if(worldInit && MODE==='hub' && !transitioning && !(window.CAR&&CAR.driving) && !(window.BOAT&&BOAT.riding) && !['RIDE','ACT','BUS','BALLOON','TAXI','TRAFFIC','CABLE'].some(k=>window[k]&&(window[k].riding||k==='TAXI'&&window[k].active)) /* 타는 중에는 마지막으로 서 있던 땅을 기억한다 */) localStorage.setItem('lastPos',JSON.stringify({x:+P.px.toFixed(2),z:+P.pz.toFixed(2)})); }catch(e){} }
+function savePos(){ try{ if(worldInit && MODE==='hub' && !transitioning && !(window.CAR&&CAR.driving) && !(window.BOAT&&BOAT.riding) && !['RIDE','ACT','BUS','BALLOON','TAXI','TRAFFIC','CABLE','SIT'].some(k=>window[k]&&(window[k].riding||k==='TAXI'&&window[k].active)) /* 타는 중에는 마지막으로 서 있던 땅을 기억한다 */) localStorage.setItem('lastPos',JSON.stringify({x:+P.px.toFixed(2),z:+P.pz.toFixed(2)})); }catch(e){} }
 setInterval(savePos,1500); document.addEventListener('visibilitychange',()=>{ if(document.hidden) savePos(); }); window.addEventListener('pagehide',savePos);
 
 // 층 선택 패널: ROOM_META[방].floors={label,n,id:(층)=>방id} 가 있으면 엘리베이터 패널 표시
@@ -1347,6 +1347,7 @@ function updateHub3In(dt,joyW){
   if(window.TAXI && TAXI.active){ joy.active=false; joy.dx=joy.dy=0; TAXI.drive(dt,P,M3,D3); updateNearest(); return; }   // 🚕 택시 이동 중(기사님이 운전)
   if(window.BUS && BUS.riding){ joy.active=false; joy.dx=joy.dy=0; BUS.drive(dt,P,M3,D3); updateNearest(); return; }   // 🚌 마을버스 탑승 중
   if(window.ACT && ACT.riding){ ACT.drive(dt,joy,P,M3,D3); window.CAM_MOVE={vx:ACT.vx||0, vz:ACT.vz||0, ref:WALK, extra:0.7}; updateNearest(); return; }   // 🎫 액티비티(활공·헬기·보트·짚라인 등) 탑승 중 — act_core.js
+  if(window.SIT && SIT.on){ SIT.tick(dt,joy,P,M3,D3); updateNearest(); return; }   // 🪑 벤치에 앉아 쉬는 중 — sit.js
   if(window.TRAFFIC && TRAFFIC.hub(dt,joy,P,M3,D3)){ updateNearest(); return; }   // 🚲 NPC 탈것 충돌/탑승
   // ⛵ 보트 탑승 중(여수): 조이스틱이 배를 몬다
   if(PIGGY.on && ((window.ACT&&ACT.riding)||(window.BOAT&&BOAT.riding)||(window.BALLOON&&BALLOON.riding)||(window.CAR&&CAR.driving)||(window.RIDE&&RIDE.riding))) setPiggy(false);
@@ -2778,6 +2779,7 @@ var SCRIPTS=[
   ["js/bus.js",15],
   ["js/act_col.js",18],
   ["js/act_core.js",23],
+  ["js/sit.js",8],
   ["js/act_air.js",32],
   ["js/act_sea.js",32],
   ["js/act_track.js",21],

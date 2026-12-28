@@ -12,10 +12,10 @@ function water(x,z){ return COL.inWater&&COL.inWater(x,z); }
 function solid(x,z,r){ var q=COL.resolve(x,z,r||0.3); return Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.05; }
 function comma(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,','); }
 function ymd(d){ d=d||new Date(); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(); }
-function A(){ var D=T2.data(), a=D.ac=D.ac||{}; if(a.bells==null) a.bells=500; if(a.bells<99999) a.bells=99999;   /* 게임 안은 전부 무료: 벨이 모자랄 일이 없다 */ a.bag=a.bag||{}; a.bugs=a.bugs||{}; a.don=a.don||{}; a.placed=a.placed||[]; a.got=a.got||{}; a.tn=a.tn||{wk:-1,qty:0,paid:0}; a.mil=a.mil||{}; a.st=a.st||{}; a.rec=a.rec||{chair:1,pot:1,fence:1,campfire:1}; a.fseen=a.fseen||{}; return a; }
+function A(){ var D=T2.data(), a=D.ac=D.ac||{}; if(!(a.bells>=99999)) a.bells=99999;   /* 게임 안은 전부 무료: 벨이 모자랄 일이 없다 */ a.bag=a.bag||{}; a.bugs=a.bugs||{}; a.don=a.don||{}; a.placed=a.placed||[]; a.got=a.got||{}; a.tn=a.tn||{wk:-1,qty:0,paid:0}; a.mil=a.mil||{}; a.st=a.st||{}; a.rec=a.rec||{chair:1,pot:1,fence:1,campfire:1}; a.fseen=a.fseen||{}; return a; }
 function save(){ T2.persist(); }
 function st(k,n){ var s=A().st; s[k]=(s[k]||0)+(n==null?1:n); }
-function gain(n){ if(n<0) return; A().bells+=n; if(n>0) st('earned',n); save(); }
+function gain(n){ if(!(n>=0)||!isFinite(n)) return; A().bells+=n; if(n>0) st('earned',n); save(); }
 
 /* ═══════════ 아이템 도감 ═══════════ */
 var MATS={wood:['나뭇가지','🪵',60],stone:['돌','🪨',75],clay:['점토','🧱',100],iron:['철광석','⛏️',150],weed:['잡초','🌿',10],shell:['조개껍데기','🐚',80],mush:['버섯','🍄',200],fruit:['과일','🍎',100]};
@@ -40,16 +40,18 @@ var BUGS=[ // id,이름,이모지,가격,시간[시작,끝],계절(sp su au wi),
  ['cabbage','배추흰나비','🦋',160,[4,19],'sp su au',9,'air'],['swallow','호랑나비','🦋',240,[4,19],'sp su',5,'air'],['monarch','제왕나비','🦋',140,[8,17],'au',6,'air'],
  ['ladybug','무당벌레','🐞',200,[8,17],'sp',6,'ground'],['bee','꿀벌','🐝',200,[8,17],'sp su',6,'air'],['firefly','반딧불이','✨',300,[19,4],'su',5,'air'],
  ['cricket','귀뚜라미','🦗',130,[17,8],'au',8,'ground'],['snail','달팽이','🐌',250,[0,24],'sp su au wi',5,'ground','rain'],['caterpillar','배추벌레','🐛',100,[0,24],'sp',8,'ground'],
+ ['wmoth','겨울자나방','🦋',180,[17,8],'wi',7,'air'],['damsel','묵은실잠자리','🦟',160,[8,17],'au wi',7,'air'],['pill','공벌레','🌑',120,[0,24],'sp au wi',5,'ground'],   /* 겨울에도 실제로 볼 수 있는 셋: 없으면 겨울 일요일 곤충 대회·오늘의 할 일을 할 수 없다 */
  ['beetle','장수풍뎅이','🪲',8000,[23,8],'su',1,'ground'],['scorpion','전갈','🦂',8000,[19,4],'su',1,'ground'],];
 var FOSS=[['trilo','삼엽충 화석','🦐',1000],['ammo','암모나이트 화석','🐚',1100],['amber','호박','🟠',1200],['dino','공룡 뼈 화석','🦴',3000],['shark','상어 이빨 화석','🦷',1000],['fern','고사리 화석','🌿',700]], FOSSM={}; FOSS.forEach(function(f){ FOSSM[f[0]]=f; });
-var DESC={cabbage:'봄이면 배추밭 위를 팔랑팔랑 날아다니는 하얀 나비라네.',swallow:'꼬리처럼 길게 뻗은 날개 끝이 멋진 노란 나비, 호랑나비일세.',monarch:'가을이 되면 먼 길을 이동하는 주황빛 나비라네.',ladybug:'진딧물을 먹어 주는 고마운 곤충이지. 점무늬가 귀엽구먼.',bee:'꿀을 모으며 꽃가루를 옮겨 주는 부지런한 일꾼이라네.',firefly:'여름밤 맑은 물가에서 빛을 내며 서로를 부른다네. 참 낭만적이지.',cricket:'가을밤 풀숲에서 날개를 비벼 노래하는 가수라네.',snail:'비 오는 날 촉촉하게 느릿느릿 마실 나오는 친구일세.',caterpillar:'나비가 되기 전 배춧잎을 야금야금 먹는 시절이라네.',beetle:'뿔이 멋진 곤충의 왕! 여름밤 나무 수액을 찾아온다네.',scorpion:'독침을 가진 야행성 사냥꾼… 조심해서 다루게나!',spider:'밤마다 정교한 그물을 짓는 솜씨 좋은 건축가라네.',mosquito:'여름 저녁 앵앵~ 이건 그만 물렸으면 좋겠구먼.',fly:'어디에나 있는 파리… 그래도 전시는 해 주겠네.',ant:'줄지어 먹이를 나르는 협동의 달인일세.',
+var DESC={cabbage:'봄이면 배추밭 위를 팔랑팔랑 날아다니는 하얀 나비라네.',swallow:'꼬리처럼 길게 뻗은 날개 끝이 멋진 노란 나비, 호랑나비일세.',monarch:'가을이 되면 먼 길을 이동하는 주황빛 나비라네.',ladybug:'진딧물을 먹어 주는 고마운 곤충이지. 점무늬가 귀엽구먼.',bee:'꿀을 모으며 꽃가루를 옮겨 주는 부지런한 일꾼이라네.',firefly:'여름밤 맑은 물가에서 빛을 내며 서로를 부른다네. 참 낭만적이지.',cricket:'가을밤 풀숲에서 날개를 비벼 노래하는 가수라네.',snail:'비 오는 날 촉촉하게 느릿느릿 마실 나오는 친구일세.',caterpillar:'나비가 되기 전 배춧잎을 야금야금 먹는 시절이라네.',beetle:'뿔이 멋진 곤충의 왕! 여름밤 나무 수액을 찾아온다네.',scorpion:'독침을 가진 야행성 사냥꾼… 조심해서 다루게나!',wmoth:'한겨울 저녁에 나는 별난 나방이라네. 추울수록 천적이 없어 좋다나.',damsel:'어른벌레로 겨울을 나는 잠자리일세. 볕 좋은 날 마른 풀 사이를 살펴보게.',pill:'건드리면 몸을 동그랗게 마는 친구지. 사실은 곤충보다 새우에 가깝다네!',spider:'밤마다 정교한 그물을 짓는 솜씨 좋은 건축가라네.',mosquito:'여름 저녁 앵앵~ 이건 그만 물렸으면 좋겠구먼.',fly:'어디에나 있는 파리… 그래도 전시는 해 주겠네.',ant:'줄지어 먹이를 나르는 협동의 달인일세.',
  trilo:'고생대 바다를 헤엄치던 절지동물의 화석이라네.',ammo:'나선형 껍데기를 가진 중생대 바다의 연체동물이지.',amber:'나무 송진이 굳은 보석이라네. 작은 벌레가 갇혀 있기도 하지.',dino:'수천만 년 전 대지를 울리던 거대한 공룡의 뼈라네!',shark:'바다의 사냥꾼, 상어의 이빨은 평생 수없이 새로 난다네.',fern:'고사리 잎맥이 바위에 새겨진 아름다운 화석이구먼.'};
 var FDESC={c:'흔하지만 사랑받는 물고기라네.',u:'낚시꾼이라면 한 번쯤 노려 보는 녀석이지.',r:'운이 좋아야 만날 수 있는 귀한 물고기일세!',l:'전설로만 전해지던 물고기라니… 눈을 의심했네!'};
 function descOf(id){ var k=id.replace(/^(bug|fish|fossil)_/,''); if(DESC[k]) return DESC[k]; var f=fishList().filter(function(x){ return x[0]===k; })[0]; return f?(FDESC[f[4]]||''):''; }
 var BUGM={}; BUGS.forEach(function(b){ BUGM[b[0]]=b; });
 var FISHM={}; function fishList(){ return T2.FISH||[]; }
 var RPRICE={c:150,u:400,r:1500,l:6000,x:5};
-function item(id){
+function item(id){ try{ return item0(id); }catch(e){ return {n:'알 수 없는 물건',e:'❔',p:0,k:'?'}; } }   /* 예전 버전에서 저장된, 지금은 없는 물건 번호가 있어도 가방·가게 창이 멈추지 않게 */
+function item0(id){
   if(MATS[id]) return {n:MATS[id][0],e:MATS[id][1],p:MATS[id][2],k:'mat'};
   if(id.indexOf('seed_')===0){ var pf=parseF(id.slice(5)), f=FLOW[pf.sp], dflt=pf.c===FDEF[pf.sp]; return {n:FCOL[pf.c][0]+' '+f[0]+' 씨앗',e:'🌱',p:dflt?20:(FPRICE[pf.c]>100?100:30),k:'seed',buy:dflt?40:(BASEC[pf.sp].indexOf(pf.c)>=0?70:undefined)}; }
   if(id.indexOf('flow_')===0){ pf=parseF(id.slice(5)); f=FLOW[pf.sp]; return {n:FCOL[pf.c][0]+' '+f[0],e:f[1],p:FPRICE[pf.c]||80,k:'flower'}; }
@@ -62,7 +64,7 @@ function item(id){
   for(var hi=0;hi<HOOKS.length;hi++){ var hr=HOOKS[hi](id); if(hr) return hr; }
   return {n:id,e:'❔',p:0,k:'?'}; }
 function bag(id){ return A().bag[id]||0; }
-function addBag(id,n){ var a=A(); a.bag[id]=(a.bag[id]||0)+(n==null?1:n); if(a.bag[id]<=0) delete a.bag[id]; }
+function addBag(id,n){ var a=A(); n=n==null?1:n; if(!isFinite(n)) return; a.bag[id]=(a.bag[id]||0)+n; if(a.bag[id]<=0) delete a.bag[id]; }
 function syncFish(){ var a=A(), D=T2.data(); fishList().forEach(function(f){ var n=D.fish[f[0]]&&D.fish[f[0]].n||0, s=a.fseen[f[0]]||0; if(n>s){ addBag('fish_'+f[0],n-s); a.fseen[f[0]]=n; } }); }
 function kindOrder(k){ var o={bug:0,fish:1,fossil:2,dish:3,flower:4,mat:5,seed:6,furn:7}[k]; return o==null?9:o; }
 
@@ -116,9 +118,9 @@ function nodeMesh(t){
   else if(t==='mush'){ cy(g,M(0xf4ecd8),0,0.12,0,0.06,0.24); sp(g,M(0xd8443a),0,0.28,0,0.2,0.12,0.2); sp(g,M(0xffffff),0.07,0.34,0.05,0.04); }
   var gl=sp(g,EM(0xfff3a0,0.6),0,0.95,0,0.06); gl.userData.bob=1; return g; }
 function bugMesh(b){
-  var g=new T.Group(), c={cabbage:0xffffff,swallow:0xffd23a,monarch:0xff9a3a,ladybug:0xe8302a,bee:0xffc82a,firefly:0xd8ff6a,cricket:0x6a4a2a,snail:0xc8a070,caterpillar:0x8ad060,beetle:0x3a2a1a,scorpion:0x8a6a2a,spider:0x2a2a2a,mosquito:0x8a8a8a,fly:0x3a3a3a,ant:0x1a1a1a,roach:0x5a3a1a}[b[0]]||0xcccccc;
-  sp(g,b[0]==='firefly'?EM(c,1.0):M(c),0,0,0,0.08,0.06,0.12); var kind=b[7];
-  if(kind==='air'){ var wl=bx(g,b[0]==='cabbage'||b[0]==='monarch'||b[0]==='swallow'?c:0xdddddd,-0.1,0.04,0,0.16,0.01,0.12), wr=bx(g,b[0]==='cabbage'||b[0]==='monarch'||b[0]==='swallow'?c:0xdddddd,0.1,0.04,0,0.16,0.01,0.12); g.userData.wl=wl; g.userData.wr=wr; }
+  var g=new T.Group(), c={cabbage:0xffffff,swallow:0xffd23a,monarch:0xff9a3a,ladybug:0xe8302a,bee:0xffc82a,firefly:0xd8ff6a,cricket:0x6a4a2a,snail:0xc8a070,caterpillar:0x8ad060,wmoth:0xcdbb98,damsel:0xa88a4a,pill:0x5a6068,beetle:0x3a2a1a,scorpion:0x8a6a2a,spider:0x2a2a2a,mosquito:0x8a8a8a,fly:0x3a3a3a,ant:0x1a1a1a,roach:0x5a3a1a}[b[0]]||0xcccccc;
+  if(b[0]==='damsel') sp(g,M(c),0,0,-0.1,0.03,0.03,0.24); sp(g,b[0]==='firefly'?EM(c,1.0):M(c),0,0,0,b[0]==='damsel'?0.04:0.08,b[0]==='pill'?0.075:0.06,b[0]==='damsel'?0.07:0.12); if(b[0]==='pill') for(var pi=-2;pi<=2;pi++) bx(g,0x8a9098,0,0.045,pi*0.042,0.13-Math.abs(pi)*0.02,0.05,0.012); var kind=b[7], wide=/^(cabbage|monarch|swallow|wmoth)$/.test(b[0]);
+  if(kind==='air'){ var wl=bx(g,wide?c:0xdddddd,-0.1,0.04,0,0.16,0.01,0.12), wr=bx(g,wide?c:0xdddddd,0.1,0.04,0,0.16,0.01,0.12); g.userData.wl=wl; g.userData.wr=wr; }
   if(b[0]==='beetle'){ cn(g,M(0x3a2a1a),0,0.03,0.14,0.02,0.14,PI/2); }
   g.scale.setScalar(b[3]>=5000?1.8:1.35); return g; }
 
@@ -142,7 +144,7 @@ function updateNodes(P){
 /* ═══════════ 곤충 ═══════════ */
 function pickBug(){
   var h=T2.hour(), sn=season2(), w=window.WEATHER&&WEATHER.kind, pool=[], tot=0;
-  BUGS.forEach(function(b){ if(b[5].indexOf(sn)<0||!hourIn(h,b[4])) return; if(b[8]==='rain'&&w!=='rain'&&w!=='storm') return; var wt=b[6]*(w==='rain'&&b[7]==='air'?0.25:1)*(buffOn('luck')&&b[3]>=1000?2.5:1); pool.push([b,wt]); tot+=wt; });
+  BUGS.forEach(function(b){ if(b[5].indexOf(sn)<0||!hourIn(h,b[4])) return; if(b[8]==='rain'&&w!=='rain'&&w!=='storm') return; var wt=b[6]*((w==='rain'||w==='storm'||w==='snow')&&b[7]==='air'?0.25:1)*(buffOn('luck')&&b[3]>=1000?2.5:1); pool.push([b,wt]); tot+=wt; });
   if(!pool.length) return null; var r=RND()*tot; for(var i=0;i<pool.length;i++){ r-=pool[i][1]; if(r<=0) return pool[i][0]; } return pool[0][0]; }
 function spawnBug(P){
   var b=pickBug(); if(!b) return; for(var k=0;k<8;k++){ var a=RND()*PI*2, d=7+RND()*10, x=P.px+Math.cos(a)*d, z=P.pz+Math.sin(a)*d; if(water(x,z)||solid(x,z,0.3)) continue;
@@ -152,10 +154,11 @@ function updateBugs(dt,P,t){
   for(var i=bugs.length-1;i>=0;i--){ var o=bugs[i]; o.life-=dt; o.t-=dt; var dp=Math.hypot(o.x-P.px,o.z-P.pz);
     if(o.life<=0||dp>38){ root.remove(o.m); bugs.splice(i,1); continue; }
     var air=o.b[7]==='air', spd=air?1.3:0.5;
-    if(o.t<=0){ var a=RND()*PI*2; o.vx=Math.cos(a)*spd; o.vz=Math.sin(a)*spd; o.t=1+RND()*1.6; if(o.b[0]==='snail'||o.b[0]==='caterpillar') o.t+=2; }
-    if(dp<2.4&&P.moving){ var fx=(o.x-P.px)/dp, fz=(o.z-P.pz)/dp; o.vx=fx*spd*1.4; o.vz=fz*spd*1.4; }
+    if(o.t<=0){ var a=RND()*PI*2; o.vx=Math.cos(a)*spd; o.vz=Math.sin(a)*spd; o.t=1+RND()*1.6; if(o.b[0]==='pill'){ o.vx*=.3; o.vz*=.3; } if(o.b[0]==='snail'||o.b[0]==='caterpillar') o.t+=2; }
+    if(o.b[0]==='pill'){ var cu=dp<2.4; o.m.scale.z+=((cu?.82:1.35)-o.m.scale.z)*Math.min(1,dt*8); o.m.scale.y+=((cu?1.9:1.35)-o.m.scale.y)*Math.min(1,dt*8); if(cu) o.vx=o.vz=0; }   /* 다가가면 몸을 만다 */
+    else if(dp<2.4&&P.moving){ var fx=(o.x-P.px)/dp, fz=(o.z-P.pz)/dp; o.vx=fx*spd*1.4; o.vz=fz*spd*1.4; }
     var nx=o.x+o.vx*dt, nz=o.z+o.vz*dt; if(!water(nx,nz)&&!solid(nx,nz,0.25)){ o.x=nx; o.z=nz; } else o.t=0;
-    var gy=GH(o.x,o.z), wob=air?Math.sin(t*3+o.ph)*0.25:0; o.m.position.set(o.x,gy+o.y0+wob,o.z); o.m.rotation.y=Math.atan2(o.vx,o.vz);
+    var gy=GH(o.x,o.z), wob=air?Math.sin(t*3+o.ph)*0.25:0; o.m.position.set(o.x,gy+o.y0+wob,o.z); if(o.vx||o.vz) o.m.rotation.y=Math.atan2(o.vx,o.vz);
     if(air&&o.m.userData.wl){ var f=Math.sin(t*(o.b[0]==='bee'||o.b[0]==='mosquito'||o.b[0]==='fly'?60:14)+o.ph)*0.9; o.m.userData.wl.rotation.z=f; o.m.userData.wr.rotation.z=-f; } }
 }
 function runHooks(P){ for(var i=0;i<dynHooks.length;i++){ var r=null; try{ r=dynHooks[i](P); }catch(e){} if(r) return r; } return null; }
@@ -216,7 +219,7 @@ function placedAct(o){
     function add(txt,cls,fn){ var b=T2.btn(txt,cls,function(){ fn(); api.close(); }); el.appendChild(b); }
     if(o.k==='furn'){ var sit=o.t==='chair'||o.t==='bench', fire=o.t==='campfire'; info.textContent=sit?'앉아서 쉬어 볼까요?':fire?'따뜻한 불이 타닥타닥…':'마을을 꾸미는 가구예요.';
       var xa2=T2.ac.api; if(xa2.FACT&&xa2.FACT[o.t]) xa2.FACT[o.t](o,add,info,api);
-      if(sit) add('🪑 앉아서 쉬기','g',function(){ toast('😌 편안하다… 잠시 쉬었다 갑니다'); T2.confetti(6); });
+      if(sit) add('🪑 앉아서 쉬기','g',function(){ setTimeout(function(){ window.SIT&&SIT.start({x:o.x,z:o.z,h:o.r||0,y:o.t==='chair'?.46:.5,w:o.t==='chair'?.3:.8}); },150); });
       if(fire) add('🔥 불 쬐기','g',function(){ toast('🔥 몸이 따끈따끈해졌어요'); T2.stamp&&T2.stamp('camp'); });
       var rb=T2.btn('↻ 회전 (45°)','b',function(){ o.r=(o.r||0)+PI/4; if(rt(o).g) rt(o).g.rotation.y=o.r; solidify(o); save(); T2.beep&&T2.beep(500,0.06,'triangle',0.04); }); el.appendChild(rb);
       add('↔ 옮기기','b',function(){ startMove(o); }); }
@@ -255,7 +258,7 @@ Tabs.music={label:'🎵 음악',render:function(el,re){ var s=T2.bgm.state(); el
   var ch=h('label','display:block;margin-bottom:8px;font-weight:700','<input type="checkbox" '+(s.chime?'checked':'')+'> 🔔 정시 종소리'); ch.querySelector('input').onchange=function(){ s.chime=this.checked?1:0; save(); }; el.appendChild(ch);
   function pick(id,lab){ var on=s.mode===id; var b=T2.btn((on?'▶ ':'')+lab,on?'g':'k',function(){ s.mode=id; save(); T2.bgm.play(id==='auto'?(T2.bgmNow||'day'):id); re(); }); b.style.cssText+=';display:block;width:100%;text-align:left;margin:3px 0'; el.appendChild(b); }
   pick('auto','🧭 자동 (장소·시간·날씨)'); Object.keys(T2.BGM_TRACKS).forEach(function(k){ pick(k,T2.BGM_TRACKS[k].n); }); if(T2.bgm.chime) el.appendChild(sb('🔔 종소리 미리듣기','b',T2.bgm.chime)); }};
-var MAILS=['오늘도 마을을 찾아줘서 고맙네요! 작은 선물을 보내요.','곤충도 잡고 꽃도 가꾸다 보면 어느새 마을이 확 달라질 거예요.','부엉이 관장님이 화석 이야기만 나오면 눈이 반짝여요. 땅의 금 간 곳을 찾아봐요!','무 값은 오르락내리락… 일요일에 사서 평일에 팔아요. 부지런한 사람이 이득이죠!','캠핑장 모닥불 앞에서 쉬는 것도 좋아요. 천천히 즐기세요.','비 오는 날엔 달팽이가 나온대요. 우산 챙기는 것 잊지 마세요!','밤에는 반딧불이와 귀뚜라미가 나타나요. 잠자리채를 준비해요!','꽃에 물을 주면 더 빨리 자라요. 가드닝의 재미를 느껴 보세요.'];
+var MAILS=['오늘도 마을을 찾아줘서 고맙네요! 작은 선물을 보내요.','곤충도 잡고 꽃도 가꾸다 보면 어느새 마을이 확 달라질 거예요.','부엉이 관장님이 화석 이야기만 나오면 눈이 반짝여요. 박물관·과학관의 화석 발굴이나 동굴 끝을 찾아봐요!','무 값은 오르락내리락… 일요일에 사서 평일에 팔아요. 부지런한 사람이 이득이죠!','캠핑장 모닥불 앞에서 쉬는 것도 좋아요. 천천히 즐기세요.','비 오는 날엔 달팽이가 나온대요. 우산 챙기는 것 잊지 마세요!','겨울에도 곤충이 있어요. 낮에는 묵은실잠자리, 저녁에는 겨울자나방, 돌 틈에는 공벌레!','밤에는 반딧불이와 귀뚜라미가 나타나요. 잠자리채를 준비해요!','꽃에 물을 주면 더 빨리 자라요. 가드닝의 재미를 느껴 보세요.'];
 var SPECIAL={'0101':['🎍 새해 복 많이 받으세요!','새해가 밝았어요! 올해도 마을에서 좋은 일만 가득하길 바라요.',{t:'🔔 1,000벨 + 🏮 석등',f:function(){ gain(1000); addBag('furn_lantern'); }}],
  '0505':['🎈 어린이날 선물','오늘은 어린이날! 마음만은 모두 어린이죠. 작은 선물이에요.',{t:'🔔 500벨 + 🌻 해바라기 씨앗 ×5',f:function(){ gain(500); addBag('seed_sunflower',5); }}],
  '1225':['🎄 메리 크리스마스!','눈 내리는 마을에서 보내는 크리스마스, 따뜻한 모닥불과 함께하세요.',{t:'🔔 1,000벨 + 🔥 모닥불',f:function(){ gain(1000); addBag('furn_campfire'); }}]};
@@ -331,8 +334,10 @@ function openMuseum(){ if(T2.anyModal()) return; syncFish(); var hr=T2.hour(); i
     function sec(title,ids){ el.appendChild(h('div','font-weight:900;margin:10px 0 4px',title)); var g=h('div'); g.className='t2grid'; ids.forEach(function(id){ var it=item(id), dn=a.don[id], have=bag(id)>0; var c=h('div'); c.className='t2card'+(dn||have?'':' off'); c.style.cursor='pointer'; c.innerHTML='<b>'+it.e+'</b><span style="font-weight:800">'+(dn||have?it.n:'???')+'</span><br>';
       c.onclick=function(){ say=(dn||have)?it.n+' — '+descOf(id):'아직 보지 못한 친구라네. 찾아오면 설명해 주지!'; render(); };
       if(dn) c.appendChild(h('span','color:#5aa66a;font-size:11px;font-weight:800','🦉 전시 중')); else if(have){ var b=sb('기증하기','g',function(e){ e.stopPropagation(); addBag(id,-1); a.don[id]=Date.now(); st('donated'); save(); T2.stamp&&T2.stamp('museum'); say=JOSA('고맙네! '+it.n+'을(를) 멋지게 전시하겠네. ')+descOf(id); T2.beep&&T2.beep(880,0.2,'sine',0.05); render(); }); b.style.margin='4px 0 0'; c.appendChild(b); } else c.appendChild(h('span','color:#a89878;font-size:10px','아직 없어요')); g.appendChild(c); }); el.appendChild(g); }
-    sec('🦋 곤충',BUGS.map(function(b){ return 'bug_'+b[0]; })); sec('🐟 물고기',fl.map(function(f){ return 'fish_'+f[0]; })); sec('🦴 화석',FOSS.map(function(f){ return 'fossil_'+f[0]; })); } render(); },{wide:true}); }
+    sec('🦋 곤충',BUGS.map(function(b){ return 'bug_'+b[0]; })); sec('🐟 물고기',fl.map(function(f){ return 'fish_'+f[0]; })); sec('🦴 화석 <span style="font-weight:600;font-size:11px;color:#8a7a64">· 박물관·과학관의 화석 발굴 체험과 동굴 끝에서 찾아요</span>',FOSS.map(function(f){ return 'fossil_'+f[0]; })); } render(); },{wide:true}); }
 
+/* 화석 얻기: 화석 발굴 체험과 동굴 탐험에서 하루 4개까지. 아직 없는 화석이 먼저 나오도록 감정할 때 고른다(appraise) */
+function findFossil(){ var a=A(), f=a.fos=a.fos||{}, d=ymd(); if(f.d!==d){ f.d=d; f.n=0; } if(f.n>=4) return false; f.n++; addBag('fossil_raw'); st('dug'); save(); T2.stamp&&T2.stamp('fossil'); return true; }
 function digGame(nd){
   if(T2.anyModal()) return; var i=nd.info;
   T2.modal('⛏️ 땅 파기',function(el,api){
@@ -350,13 +355,13 @@ function digGame(nd){
 function openBench(){ if(T2.anyModal()) return; syncFish(); tabsModal('🔨 DIY 작업대',{diy:Tabs.diy,bag:Tabs.bag},'diy'); }
 
 /* ═══════════ 건물 · 동적 스팟 · HUD ═══════════ */
-function house(g,x,z,gy,wall,roof,w,d){ bx(g,wall,x,gy+1.1,z,w,2.2,d); bx(g,roof,x,gy+2.5,z,w+0.5,0.45,d+0.5); cn(g,M(roof),x,gy+3.1,z,Math.max(w,d)*0.62,1.2,0,0).rotation.y=PI/4; bx(g,0x6a4a30,x,gy+0.8,z-d/2-0.02,0.9,1.6,0.08); bx(g,0xbfe6ff,x-w*0.3,gy+1.4,z-d/2-0.02,0.6,0.6,0.06); bx(g,0xbfe6ff,x+w*0.3,gy+1.4,z-d/2-0.02,0.6,0.6,0.06); }
+function house(g,x,z,gy,wall,roof,w,d){ (window.NOTREE=window.NOTREE||[]).push([x-w/2-1.3,x+w/2+1.3,z-d/2-1.6,z+d/2+1.3]); /* 가로수 가지가 벽을 뚫지 않게(roadside.js) */ bx(g,wall,x,gy+1.1,z,w,2.2,d); bx(g,roof,x,gy+2.5,z,w+0.5,0.45,d+0.5); cn(g,M(roof),x,gy+3.1,z,Math.max(w,d)*0.62,1.2,0,0).rotation.y=PI/4; bx(g,0x6a4a30,x,gy+0.8,z-d/2-0.02,0.9,1.6,0.08); bx(g,0xbfe6ff,x-w*0.3,gy+1.4,z-d/2-0.02,0.6,0.6,0.06); bx(g,0xbfe6ff,x+w*0.3,gy+1.4,z-d/2-0.02,0.6,0.6,0.06); }
 var hudFab=null, hudChip=null;
 function mkHud(){ if(!document.body) return setTimeout(mkHud,200); hudFab=h('button','position:fixed;left:12px;top:238px;z-index:55;width:46px;height:46px;border-radius:50%;border:0;background:#fffdf7;box-shadow:0 3px 10px rgba(0,0,0,.28);font-size:23px;cursor:pointer;display:none','📱'); hudFab.title='너굴폰'; hudFab.onclick=function(e){ e.stopPropagation(); openPhone(); }; ['pointerdown','touchstart','mousedown'].forEach(function(ev){ hudFab.addEventListener(ev,function(e){ e.stopPropagation(); }); });
   hudChip=h('div','max-width:190px;line-height:1.35;position:fixed;left:12px;top:290px;z-index:55;background:rgba(255,253,247,.92);color:#45372a;border-radius:14px;padding:4px 10px;font:800 12px "Noto Sans KR",system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2);display:none;pointer-events:none'); hudFab.id='acFab'; hudChip.id='acChip'; document.body.appendChild(hudFab); document.body.appendChild(hudChip);
   setInterval(function(){ var g=document.getElementById('gate'), ok=T2.hub()&&!(g&&getComputedStyle(g).display!=='none'); hudFab.style.display=ok?'block':'none'; hudChip.style.display=ok?'block':'none'; if(ok){ var um=unreadMail(), nx=guideNext(); hudChip.innerHTML='🔔 '+comma(A().bells)+(um?'  ✉️'+um:'')+(nx?'<br><span style="font-weight:600;font-size:11px">📋 '+nx[1]+'</span>':'')+buffHtml(); } },400); }
 mkHud();
-T2.STAMPS.push(['bug','🦋','곤충 채집가','곤충을 처음 잡기'],['museum','🦉','박물관 기증','박물관에 첫 기증'],['garden','🌱','가드닝','씨앗·묘목 처음 심기'],['flower','💐','꽃 수확','꽃을 피워 따기'],['diy','🔨','DIY 장인','DIY 첫 제작'],['shop','🔔','너굴 단골','너굴 상점 방문'],['fossil','🦴','화석 발굴','땅에서 화석 발굴'],['mail7','💌','편지 7일 연속','편지 선물 7일 연속 받기']);
+T2.STAMPS.push(['bug','🦋','곤충 채집가','곤충을 처음 잡기'],['museum','🦉','박물관 기증','박물관에 첫 기증'],['garden','🌱','가드닝','씨앗·묘목 처음 심기'],['flower','💐','꽃 수확','꽃을 피워 따기'],['diy','🔨','DIY 장인','DIY 첫 제작'],['shop','🔔','너굴 단골','너굴 상점 방문'],['fossil','🦴','화석 발굴','발굴 체험이나 동굴에서 화석 찾기'],['mail7','💌','편지 7일 연속','편지 선물 7일 연속 받기']);
 
 G3.register('acnh',{
   build:function(G){
@@ -391,5 +396,5 @@ G3.register('acnh',{
     if(set&&!MOVING&&!(T2.anyModal())){ DYN.x=set.x; DYN.z=set.z; DYN._label=set.l; DYN._act=set.a; } else { DYN.x=DYN.z=1e6; DYN._act=null; }
   }
 });
-T2.ac={api:{MODELS:{},FACT:{},A:A,item:item,HOOKS:HOOKS,dynHooks:dynHooks,bag:bag,addBag:addBag,st:st,gain:gain,save:save,h:h,row:row,sb:sb,comma:comma,tabsModal:tabsModal,Tabs:Tabs,FLOW:FLOW,FCOL:FCOL,FDEF:FDEF,MATS:MATS,FURN:FURN,BUGS:BUGS,FOSS:FOSS,GUIDE:GUIDE,buffOn:buffOn,setBuff:setBuff,BUFFN:BUFFN,ymd:ymd,fishList:fishList,kindOrder:kindOrder,rt:rt,plantStage:plantStage,fruitReady:fruitReady,house:house,root:function(){ return root; },shop:function(){ return SHOP; },museum:function(){ return MUSE; },bellBar:bellBar,hourIn:hourIn,water:water,solid:solid,canPlace:canPlace,syncFish:syncFish,buy:buy,pcol:pcol},digGame:digGame,A:A,item:item,openPhone:openPhone,addBag:addBag,spawnBug:function(){ spawnBug(T2.player()); },bugs:function(){ return bugs; },nodes:function(){ return nodes; },placeItem:placeItem,pickUp:pickUp,startMove:startMove,endMove:endMove,tnSlots:tnSlots,openShop:openShop,openMuseum:openMuseum,openBench:openBench,gain:gain};
+T2.ac={findFossil:findFossil,api:{MODELS:{},FACT:{},A:A,item:item,HOOKS:HOOKS,dynHooks:dynHooks,bag:bag,addBag:addBag,st:st,gain:gain,save:save,h:h,row:row,sb:sb,comma:comma,tabsModal:tabsModal,Tabs:Tabs,FLOW:FLOW,FCOL:FCOL,FDEF:FDEF,MATS:MATS,FURN:FURN,BUGS:BUGS,FOSS:FOSS,GUIDE:GUIDE,buffOn:buffOn,setBuff:setBuff,BUFFN:BUFFN,ymd:ymd,fishList:fishList,kindOrder:kindOrder,rt:rt,plantStage:plantStage,fruitReady:fruitReady,house:house,root:function(){ return root; },shop:function(){ return SHOP; },museum:function(){ return MUSE; },bellBar:bellBar,hourIn:hourIn,water:water,solid:solid,canPlace:canPlace,syncFish:syncFish,buy:buy,pcol:pcol},digGame:digGame,A:A,item:item,openPhone:openPhone,addBag:addBag,spawnBug:function(){ spawnBug(T2.player()); },bugs:function(){ return bugs; },nodes:function(){ return nodes; },placeItem:placeItem,pickUp:pickUp,startMove:startMove,endMove:endMove,tnSlots:tnSlots,openShop:openShop,openMuseum:openMuseum,openBench:openBench,gain:gain};
 })();

@@ -292,6 +292,7 @@ function bench(B,x,z,ry,col){
   B.s.box(x,0.32,z,1.3,0.08,0.42,col,ry); B.s.box(x-s*0.18,0.5,z-c*0.18,1.3,0.34,0.07,col,ry);
   B.s.box(x+c*0.55,-0.02,z-s*0.55,0.08,0.34,0.4,0x8a6a44,ry); B.s.box(x-c*0.55,-0.02,z+s*0.55,0.08,0.34,0.4,0x8a6a44,ry);
   LC.box(x,z,Math.abs(c)*0.65+Math.abs(s)*0.25,Math.abs(s)*0.65+Math.abs(c)*0.25);
+  var o=xo(x,z), p=XF(o,x,z), q=XF(o,x+s*.3,z+c*.3); (window.BENCH=window.BENCH||[]).push({x:p[0],z:p[1],h:Math.atan2(q[0]-p[0],q[1]-p[1]),y:.36,w:.65});   /* sit.js: 앉을 수 있는 벤치 */
 }
 function planter(B,x,z,w,d,flow){
   B.s.box(x,-0.05,z,w,0.5,d,0xcfc6b6); B.s.box(x,0.4,z,w-0.15,0.12,d-0.15,0x86b974);

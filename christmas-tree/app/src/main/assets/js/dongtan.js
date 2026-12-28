@@ -140,7 +140,7 @@ var DT_DEF={
         S.c_(q[0],YL,q[1],.07,2.6,0x4a4f58,8); Ls.s(q[0],YL+2.75,q[1],.2,.2,.2,0xfff0b8); lamps.push(q); COL.circle(q[0],q[1],.15); }
       for(i=4;i<n;i+=9){ var bq=benchP[i], nn=NM[i]; if(blocked(bq[0],bq[1],1.4)) continue; var ang=Math.atan2(nn[0],nn[1]);
         S.put(T_box(),0x8a6a44,bq[0],YL+.28,bq[1],1.2,.08,.4,0,ang,0); S.put(T_box(),0x8a6a44,bq[0]+nn[0]*.18,YL+.5,bq[1]+nn[1]*.18,1.2,.4,.05,0,ang,0);
-        S.put(T_box(),0x4a4f58,bq[0]+Math.cos(ang)*.5,YL+.14,bq[1]-Math.sin(ang)*.5,.06,.28,.34,0,ang,0); S.put(T_box(),0x4a4f58,bq[0]-Math.cos(ang)*.5,YL+.14,bq[1]+Math.sin(ang)*.5,.06,.28,.34,0,ang,0); COL.box(bq[0],bq[1],.4,.4); }
+        S.put(T_box(),0x4a4f58,bq[0]+Math.cos(ang)*.5,YL+.14,bq[1]-Math.sin(ang)*.5,.06,.28,.34,0,ang,0); S.put(T_box(),0x4a4f58,bq[0]-Math.cos(ang)*.5,YL+.14,bq[1]+Math.sin(ang)*.5,.06,.28,.34,0,ang,0); COL.box(bq[0],bq[1],.4,.4); (window.BENCH=window.BENCH||[]).push({x:bq[0],z:bq[1],h:ang+Math.PI,y:YL+.32,abs:1,w:.6}); }
       // 갈대(호안 모래 가장자리, 인스턴스)
       var rp=off(.5), rc=[], d=new T.Object3D();
       for(i=0;i<n;i++){ for(var r=0;r<2;r++){ var q2=rp[i]; if(Math.random()<.55) continue; if(nearDeck(q2[0],q2[1])) continue; rc.push([q2[0]+(Math.random()-.5)*.8,q2[1]+(Math.random()-.5)*.8,.35+Math.random()*.4]); } }

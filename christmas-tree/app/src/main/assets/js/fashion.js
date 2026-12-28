@@ -424,7 +424,7 @@ function openStore(sid){ var b=STORES.filter(function(s){ return s.id===sid; })[
       card.appendChild(el('div','font-size:11px;color:#8a7a64',SLOTS.filter(function(s){ return s[0]===it.s; })[0][2]+' · '+(owned?'✔ 보유 중':'무료')));
       card.appendChild(swatchRow(si,function(i){ sel[it.id]=i; wearItem(who,it.s,it.id,SWS[i][1]); if(f.own[it.id]) save(); redraw(); }));
       var br=el('div','display:flex;gap:4px;flex-wrap:wrap'); br.appendChild(pillBtn(worn?'벗기':'입어보기',worn?'#8a8a96':'#4a8ad0',function(){ if(worn) wearItem(who,it.s,null); else wearItem(who,it.s,it.id,dyeHex); save(); redraw(); }));
-      if(!owned) br.appendChild(pillBtn('🆓 받기','#e8702a',function(){ f.own[it.id]=1; wearItem(who,it.s,it.id,dyeHex); save(); try{ AX.st('fashionBought'); }catch(e){} toast('🛍️ '+it.n+' 구매 완료!'); T2.confetti&&T2.confetti(10); redraw(); }));
+      if(!owned) br.appendChild(pillBtn('🆓 받기','#e8702a',function(){ f.own[it.id]=1; wearItem(who,it.s,it.id,dyeHex); save(); try{ AX.st('fashionBought'); T2.stamp&&T2.stamp('fashion'); }catch(e){} toast('🛍️ '+it.n+' 구매 완료!'); T2.confetti&&T2.confetti(10); redraw(); }));
       card.appendChild(br); grid.appendChild(card); });
   }); }
 function openCloset(){ var tabSlot='top';

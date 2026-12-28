@@ -106,8 +106,8 @@ EXP.reg({id:'dig',match:/^(museum|dx_sci|cjpark|dx_temple|dx_mushroom)$/,label:'
   function brush(x,y){ dg.globalCompositeOperation='destination-out'; var rg=dg.createRadialGradient(x,y,4,x,y,46); rg.addColorStop(0,'rgba(0,0,0,.9)'); rg.addColorStop(1,'rgba(0,0,0,0)'); dg.fillStyle=rg; dg.beginPath(); dg.arc(x,y,46,0,6.3); dg.fill(); dg.globalCompositeOperation='source-over'; if(Math.random()<0.15) noise(0.06,0.05); }
   S.bar.appendChild(EXP.btn('새 구덩이',null,function(){ fillDirt(); place(); found=0; }));
   S.loop(function(dt,t){ var W=S.W,H=S.H; g.fillStyle='#5a3a1a'; g.fillRect(0,0,W,H); bones.forEach(function(b){ g.save(); g.translate(b.x,b.y); g.rotate(b.a); g.font=fontKR(110,'400'); g.textAlign='center'; g.textBaseline='middle'; g.fillText(b.k[0],0,0); g.restore(); }); g.textBaseline='alphabetic'; g.drawImage(dirt,0,0,W,H);
-    var px=dirt.getContext('2d').getImageData(Math.floor(bones[0].x),Math.floor(bones[0].y),1,1).data[3]; if(px<30&&!S.said){ S.said=1; tone(784,.3); tone(1046,.4); found++; } if(px>=30) S.said=0;
-    g.fillStyle='rgba(255,240,210,.9)'; g.font=fontKR(Math.min(22,W/16),'800'); g.textAlign='center'; g.fillText(S.said?JOSA('발견! '+pick[1]+'이(가) 나왔어요 ✨'):'뭔가 묻혀 있어요… 살살 털어 봐요',W/2,H*0.12); });
+    var px=dirt.getContext('2d').getImageData(Math.floor(bones[0].x),Math.floor(bones[0].y),1,1).data[3]; if(px<30&&!S.said){ S.said=1; tone(784,.3); tone(1046,.4); found++; try{ S.fos=T2.ac.findFossil(); }catch(e){ S.fos=false; } } if(px>=30) S.said=0;
+    g.fillStyle='rgba(255,240,210,.9)'; g.font=fontKR(Math.min(22,W/16),'800'); g.textAlign='center'; g.fillText(S.said?JOSA('발견! '+pick[1]+'이(가) 나왔어요 ✨'):'뭔가 묻혀 있어요… 살살 털어 봐요',W/2,H*0.12); if(S.said){ g.font=fontKR(Math.min(15,W/27),'700'); var fl=S.fos?['🦴 미감정 화석 하나를 챙겼어요','부엉 박물관에서 감정받아요']:['오늘은 화석을 넉넉히 챙겼어요','내일 또 와요!']; g.fillText(fl[0],W/2,H*0.12+27); g.fillText(fl[1],W/2,H*0.12+48); } });
 }});
 
 /* ═════════ 👗 코디 ═════════ */

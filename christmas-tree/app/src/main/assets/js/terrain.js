@@ -393,6 +393,7 @@
         S('solid', U.sph, J(0xb0b6bc,0.03), x, 0.83*s, z, 0.04*s, 0.04*s, 0.04*s);
       }
       function benchAt(x,z,yaw){
+        (window.BENCH=window.BENCH||[]).push({x:x,z:z,h:yaw||0,y:.295,w:.45});   /* sit.js */
         cSeg(x-0.4*Math.cos(yaw), z+0.4*Math.sin(yaw), x+0.4*Math.cos(yaw), z-0.4*Math.sin(yaw), 0.18);
         frame(x,z,yaw);
         S('solid', U.box, J(0xb7905c,0.04), 0, 0.26, 0, 0.9, 0.07, 0.34);

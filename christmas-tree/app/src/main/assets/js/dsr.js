@@ -133,7 +133,7 @@ G3.register('dsrcampus',{
     // 가로등
     [[0,184],[26,184],[0,196],[26,196],[13,180],[7,190],[19,190]].forEach(function(p){ CY(.05,.06,3.0,0x555e68,p[0],1.5,p[1],6); var gm=M(new T.SphereGeometry(.2,10,8),0xfff2c0,p[0],3.1,p[1]); gm.material.emissive=new T.Color(0xffd890); gm.material.emissiveIntensity=0; ext.lamps.push(gm.material); COL.circle(p[0],p[1],.12); });
     // 벤치
-    [[9,184.2,0],[17,184.2,0],[4.5,190,PI/2],[21.5,190,PI/2]].forEach(function(p){ var b=B(1.5,.12,.5,0x8a6a44,p[0],.5,p[1]); b.rotation.y=p[2]; var l=B(1.5,.4,.08,0x7a5a3a,p[0]+(p[2]?-.25:0),.78,p[1]+(p[2]?0:.25)); l.rotation.y=p[2]; COL.box(p[0],p[1],p[2]?.35:.8,p[2]?.8:.35); });
+    [[9,184.2,0],[17,184.2,0],[4.5,190,PI/2],[21.5,190,PI/2]].forEach(function(p){ var b=B(1.5,.12,.5,0x8a6a44,p[0],.5,p[1]); b.rotation.y=p[2]; var l=B(1.5,.4,.08,0x7a5a3a,p[0]+(p[2]?-.25:0),.78,p[1]+(p[2]?0:.25)); l.rotation.y=p[2]; COL.box(p[0],p[1],p[2]?.35:.8,p[2]?.8:.35); (window.BENCH=window.BENCH||[]).push({x:p[0],z:p[1],h:p[2]?PI/2:PI,y:.56,w:.75}); });
     // 셔틀버스 정류장 + 셔틀
     B(3.2,.14,1.2,0x2a5ac8,-2.2,2.5,181); [-3.6,-.8].forEach(function(x){ CY(.05,.05,2.5,0x445,x,1.25,181,6); }); B(1.6,.1,.45,0x8a6a44,-2.2,.5,181.3);
     sign(1.2,.5,function(c,W,H){ c.fillStyle='#2a5ac8'; c.fillRect(0,0,W,H); c.fillStyle='#fff'; c.textAlign='center'; c.textBaseline='middle'; c.font='900 '+H*.42+'px '+FONT; c.fillText('셔틀 정류장',W/2,H*.5,W-12); },-2.2,2.9,180.9,PI,.3);

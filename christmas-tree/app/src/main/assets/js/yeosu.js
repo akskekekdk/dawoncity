@@ -188,7 +188,7 @@ function decorMesh(){
   for(var j=0;j<14;j++){ var a=j/14*PI*2; ext.jets.push({x:bx0+Math.cos(a)*2.5,z:bz0+Math.sin(a)*2.5,s:j}); }
   // 가로등 + 벤치 + 나무
   function lamp(x,z){ b.cy(0x4a4a50,x,1.4,z,.06,2.8); gl.sp(0xffe8a8,x,2.9,z,.2); COL.circle(x,z,.15); }
-  function bench(x,z,ry){ COL.box(x,z,.65,.28); b.bx(0x8a5a38,x,.45,z,1.2,.08,.4,ry); b.bx(0x8a5a38,x,.7,z+(ry? 0:.2),1.2,.4,.06,ry); b.bx(0x4a4a50,x-.5,.22,z,.06,.44,.36,ry); b.bx(0x4a4a50,x+.5,.22,z,.06,.44,.36,ry); }
+  function bench(x,z,ry){ COL.box(x,z,.65,.28); if(!ry) (window.BENCH=window.BENCH||[]).push({x:x,z:z,h:Math.PI,y:.49,w:.6}); b.bx(0x8a5a38,x,.45,z,1.2,.08,.4,ry); b.bx(0x8a5a38,x,.7,z+(ry? 0:.2),1.2,.4,.06,ry); b.bx(0x4a4a50,x-.5,.22,z,.06,.44,.36,ry); b.bx(0x4a4a50,x+.5,.22,z,.06,.44,.36,ry); }
   for(var z=186;z<=212;z+=8){ lamp(32.4,z); lamp(36.6,z); }
   for(var x=14;x<=44;x+=6) lamp(x,215.8);
   for(var z3=226;z3<=290;z3+=8){ lamp(33,z3+1); lamp(39.5,z3+1); }
