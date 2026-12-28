@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        setContentView(web);
+        setContentView(withKeyboardRoom(web));
         web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
 
         hideSystemUi();
@@ -86,6 +86,35 @@ public class MainActivity extends Activity {
 
         // 실행할 때마다 조용히 새 버전 확인 (있으면 안내)
         ui.postDelayed(() -> checkForUpdate(false), 2500);
+    }
+
+    // ---------- 키보드 ----------
+    /**
+     * 전체 화면 앱에서는 키보드가 올라와도 창이 줄지 않아 아래쪽 입력 칸이 가려진다.
+     * 키보드 높이만큼 아래를 비워 화면(웹)이 남은 자리에 맞게 다시 그려지게 한다.
+     */
+    private View withKeyboardRoom(View content) {
+        final android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        box.setBackgroundColor(android.graphics.Color.BLACK);
+        box.addView(content, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        final int min = Math.round(100 * getResources().getDisplayMetrics().density); // 이보다 낮으면 내비게이션 막대
+        box.setOnApplyWindowInsetsListener((v, ins) -> {
+            boolean r = android.os.Build.VERSION.SDK_INT >= 30;
+            int kb = r ? ins.getInsets(android.view.WindowInsets.Type.ime()).bottom : ins.getSystemWindowInsetBottom();
+            if (kb < min) kb = 0;
+            if (v.getPaddingBottom() != kb) {
+                v.setPadding(0, 0, 0, kb);
+                if (kb == 0) hideSystemUi(); // 키보드가 닫힌 뒤 위·아래 막대가 남지 않게
+            }
+            // 웹뷰가 같은 높이를 한 번 더 빼지 않게 키보드 몫은 여기서 쓴 것으로 한다
+            if (r) return new android.view.WindowInsets.Builder(ins)
+                    .setInsets(android.view.WindowInsets.Type.ime(), android.graphics.Insets.NONE).build();
+            return kb > 0 ? ins.replaceSystemWindowInsets(ins.getSystemWindowInsetLeft(), ins.getSystemWindowInsetTop(),
+                    ins.getSystemWindowInsetRight(), 0) : ins;
+        });
+        return box;
     }
 
     // ---------- 웹 → 앱 다리 ----------

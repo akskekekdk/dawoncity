@@ -235,6 +235,13 @@ function actPending(){ return !!(window.ACT&&!ACT.ready)||!window.ACT; }
 /* ───────────────── UI ───────────────── */
 var ui=null;
 var tabNow='place';
+/* 한글 찾기: 첫소리(ㅂㅇㅅ), 조합 중인 끝 글자(미용ㅅ, 바+ㄷ)도 찾는다 */
+var CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', JONG=['','ㄱ','ㄲ','ㄱㅅ','ㄴ','ㄴㅈ','ㄴㅎ','ㄷ','ㄹ','ㄹㄱ','ㄹㅁ','ㄹㅂ','ㄹㅅ','ㄹㅌ','ㄹㅍ','ㄹㅎ','ㅁ','ㅂ','ㅂㅅ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+function cho1(c){ var k=c.charCodeAt(0)-0xac00; return k<0||k>11171?c:CHO[Math.floor(k/588)]; }
+function hit(name,f){ if(!f) return true; name=name.replace(/\s/g,'').toLowerCase(); f=f.toLowerCase(); if(name.indexOf(f)>=0) return true; if(/^[ㄱ-ㅎ]+$/.test(f)) return name.split('').map(cho1).join('').indexOf(f)>=0;
+  var l=f.slice(-1), h=f.slice(0,-1), c='', k=l.charCodeAt(0)-0xac00; if(/[ㄱ-ㅎ]/.test(l)) c=l; else if(k>=0&&k<=11171&&k%28){ var j=JONG[k%28]; c=j.slice(-1); h+=String.fromCharCode(0xac00+k-k%28+(j.length>1?JONG.indexOf(j[0]):0)); } if(!c) return false;
+  for(var i=name.indexOf(h);i>=0;i=name.indexOf(h,i+1)){ var n=name[i+h.length]; if(n&&cho1(n)===c) return true; } return false; }
+TX.hit=hit;
 function openList(){ if(!canCall()) return; try{ if(window.T2&&T2.anyModal&&T2.anyModal()){ toast('🚕 열려 있는 창을 먼저 닫아 주세요'); return; } }catch(e){} closeList(); var P=G3.state().P, D=destinations(), A=activities();
   var o=document.createElement('div'); o.id='taxiList'; o.style.cssText='position:fixed;inset:0;z-index:80;background:rgba(20,24,34,.55);display:flex;align-items:flex-end;justify-content:center;font-family:system-ui,"Noto Sans KR",sans-serif';
   var card=document.createElement('div'); card.style.cssText='width:min(560px,100%);height:82vh;background:#fffaf0;border-radius:22px 22px 0 0;display:flex;flex-direction:column;box-shadow:0 -6px 30px rgba(0,0,0,.35);overflow:hidden';
@@ -245,7 +252,7 @@ function openList(){ if(!canCall()) return; try{ if(window.T2&&T2.anyModal&&T2.a
   var q=document.createElement('input'); q.style.cssText='margin:0 16px 8px;padding:10px 14px;border:2px solid #f0d9a8;border-radius:14px;font:700 15px system-ui;outline:none;background:#fff;min-height:44px;box-sizing:border-box;width:calc(100% - 32px)';
   var bar=document.createElement('div'); bar.style.cssText='display:flex;gap:6px;overflow-x:auto;padding:0 16px 8px;flex:none';
   var list=document.createElement('div'); list.style.cssText='flex:1;overflow-y:auto;padding:0 12px 18px;-webkit-overflow-scrolling:touch';
-  var mrow=document.createElement('div'); mrow.style.cssText='display:flex;align-items:center;gap:8px;padding:0 16px 8px;font:800 12px system-ui;color:#8a6a30'; mrow.appendChild(document.createTextNode('주행 속도')); mrow.appendChild(modeBar()); card.appendChild(hd); card.appendChild(tabs); card.appendChild(mrow); card.appendChild(q); card.appendChild(bar); card.appendChild(list); o.appendChild(card); document.body.appendChild(o); ui=o; refreshModeBtns();
+  var mrow=document.createElement('div'); mrow.style.cssText='display:flex;align-items:center;gap:8px;padding:0 16px 8px;font:800 12px system-ui;color:#8a6a30'; mrow.appendChild(document.createTextNode('주행 속도')); mrow.appendChild(modeBar()); card.className='txcard'; tabs.className=mrow.className=bar.className='txhide'; if(!document.getElementById('txcss')){ var sty=document.createElement('style'); sty.id='txcss'; sty.textContent='@media (max-height:500px) and (max-width:560px){.txcard{height:97vh!important}.txcard .txhide{display:none!important}}'; /* 키보드가 올라오면 결과 목록에 자리를 준다 */ document.head.appendChild(sty); } card.appendChild(hd); card.appendChild(tabs); card.appendChild(mrow); card.appendChild(q); card.appendChild(bar); card.appendChild(list); o.appendChild(card); document.body.appendChild(o); ui=o; refreshModeBtns();
   ['pointerdown','touchstart','mousedown','click'].forEach(function(ev){ o.addEventListener(ev,function(e){ e.stopPropagation(); }); });
   o.addEventListener('click',function(e){ if(e.target===o) closeList(); });
   var heads={};
@@ -256,8 +263,8 @@ function openList(){ if(!canCall()) return; try{ if(window.T2&&T2.anyModal&&T2.a
   function render(filter){ list.innerHTML=''; bar.innerHTML=''; heads={}; var f=(filter||'').replace(/\s/g,''), last=null, n=0, groups=[], isAct=tabNow==='act';
     Object.keys(tbs).forEach(function(k){ var on=k===tabNow; tbs[k].style.background=on?'#f4c20d':'#eadfc8'; tbs[k].style.color='#3a2a10'; tbs[k].setAttribute('aria-pressed',on?'true':'false'); });
     q.placeholder=isAct?'액티비티 이름 검색':'건물 이름 검색';
-    if(!isAct){ D.forEach(function(d){ if(f&&d.name.replace(/\s/g,'').indexOf(f)<0) return; n++; if(d.cho!==last){ last=d.cho; head(d.cho,d.cho,groups); } row(d); }); }
-    else { var gname={}; TA.groups.forEach(function(g){ gname[g[0]]=g[1]; }); var arr=A.filter(function(d){ return !f||(d.name+gname[d.grp]).replace(/\s/g,'').indexOf(f)>=0; });
+    if(!isAct){ D.forEach(function(d){ if(!hit(d.name,f)) return; n++; if(d.cho!==last){ last=d.cho; head(d.cho,d.cho,groups); } row(d); }); }
+    else { var gname={}; TA.groups.forEach(function(g){ gname[g[0]]=g[1]; }); var arr=A.filter(function(d){ return hit(d.name+gname[d.grp],f); });
       arr.forEach(function(d){ d._d=Math.hypot(d.sx-P.px,d.sz-P.pz); }); arr.sort(function(a,b){ return a.gi-b.gi||a._d-b._d; });
       arr.forEach(function(d){ n++; if(d.grp!==last){ last=d.grp; head(gname[d.grp]||'🎠 기타',d.grp,groups,'#2a7ac0'); } row(d); });
       if(actPending()){ var pn=document.createElement('div'); pn.textContent='🛠️ 일부 액티비티(하늘·물)는 아직 준비 중이에요. 잠시 뒤 이 탭을 다시 열면 나타나요'; pn.style.cssText='margin:12px 6px;padding:10px 12px;border-radius:12px;background:#eef6fb;color:#4a7a9a;font:700 13px system-ui;line-height:1.4'; list.appendChild(pn); } }

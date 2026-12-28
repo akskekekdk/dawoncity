@@ -338,10 +338,11 @@ function buildFlyers(grp){
 var _d=new T.Object3D();
 function updateFlyers(dt,G3){
   if(!BF) return; var st=G3.state(), P=st.P, na=G3.night(), t=performance.now()/1000;
-  for(var i=0;i<22;i++){ var o=PO[i]; o.ph+=dt*o.sp*2; o.a+=dt*0.15*o.sp; var x=P.px+Math.cos(o.a+i)*o.d, z=P.pz+Math.sin(o.a+i)*o.d*0.8+2, y=GHf(x,z)+o.y+Math.sin(o.ph)*0.15;
+  var sn=window.T2&&T2.season?T2.season():'summer', wk=window.WEATHER&&WEATHER.kind, wet=wk==='rain'||wk==='snow'||wk==='storm'; BF.visible=na<=.45&&sn!=='winter'&&!wet; FF.visible=na>.35&&sn==='summer'&&!wet;   /* 나비는 봄~가을 낮, 반딧불이는 여름밤 */
+  if(BF.visible) for(var i=0;i<22;i++){ var o=PO[i]; o.ph+=dt*o.sp*2; o.a+=dt*0.15*o.sp; var x=P.px+Math.cos(o.a+i)*o.d, z=P.pz+Math.sin(o.a+i)*o.d*0.8+2, y=GHf(x,z)+o.y+Math.sin(o.ph)*0.15;
     var sc=na>0.45?0:1; _d.position.set(x+Math.sin(o.ph*0.7)*0.4,y,z); _d.rotation.set(-0.5,o.r+o.ph*0.1,Math.sin(t*14+i)*0.9); _d.scale.set(sc,sc,sc); _d.updateMatrix(); BF.setMatrixAt(i,_d.matrix); }
   BF.instanceMatrix.needsUpdate=true;
-  for(var k=0;k<34;k++){ var f=PO[22+k]; f.ph+=dt*f.sp; f.a+=dt*0.1*f.sp; var fx=P.px+Math.cos(f.a+k*1.7)*f.d*1.1, fz=P.pz+Math.sin(f.a+k*1.7)*f.d+2, fy=GHf(fx,fz)+0.5+f.y*0.8+Math.sin(f.ph*1.3)*0.25;
+  if(FF.visible) for(var k=0;k<34;k++){ var f=PO[22+k]; f.ph+=dt*f.sp; f.a+=dt*0.1*f.sp; var fx=P.px+Math.cos(f.a+k*1.7)*f.d*1.1, fz=P.pz+Math.sin(f.a+k*1.7)*f.d+2, fy=GHf(fx,fz)+0.5+f.y*0.8+Math.sin(f.ph*1.3)*0.25;
     var s2=na>0.35?(0.7+0.3*Math.sin(t*3+k*2)):0; _d.position.set(fx,fy,fz); _d.rotation.set(0,0,0); _d.scale.set(s2,s2,s2); _d.updateMatrix(); FF.setMatrixAt(k,_d.matrix); }
   FF.instanceMatrix.needsUpdate=true;
 }

@@ -161,13 +161,13 @@ dynHook();
 function dynHook(){ X.dynHooks.push(function(P){ var v=nearVil(P); if(!v) return null; var r=RT[v.id]; return {x:r.x,z:r.z,l:JOSA('💬 '+v.n+'와(과) 이야기하기'),a:function(){ openVil(v); }}; }); }
 
 function spawnVil(v){
-  var P0=T2.freeSpot; var hg=new T.Group(); root.add(hg); v._hg=hg; v.gone=false; if(!v.i&&v.i!==0){ v.i=VIL.indexOf(v); } VM[v.id]=v;
+  var P0=v.at?function(){ return v.at; }:T2.freeSpot; var hg=new T.Group(); root.add(hg); v._hg=hg; v.gone=false; if(!v.i&&v.i!==0){ v.i=VIL.indexOf(v); } VM[v.id]=v;
       var hp=P0(v.home[0],v.home[1],3.2,22), gy=GH(hp[0],hp[1]); T2.reserve(hp[0],hp[1],4);
       X.house(hg,hp[0],hp[1],gy,v.wall,v.roof,3.2,2.6); plate(hg,v.n+'네 집',v.e+' '+v.sp,'#'+('000000'+v.roof.toString(16)).slice(-6),2.4,0.55,hp[0],gy+2.15,hp[1]-1.35,PI);
-      if(COL.box) COL.box(hp[0],hp[1],1.7,1.4); var dx=hp[0], dz=hp[1]-3.0; padRing(hg,dx,dz,v.roof,GH(dx,dz));
+      if(COL.box) v._col=COL.box(hp[0],hp[1],1.7,1.4); var dx=hp[0], dz=hp[1]-3.0; padRing(hg,dx,dz,v.roof,GH(dx,dz));
       v._spot=T2.spot({id:'vil_door_'+v.id,x:dx,z:dz,r:1.9,label:function(){ var r=RT[v.id]; return (r&&r.sleep)?'🚪 '+v.n+'네 집 문 두드리기 (자는 중?)':'🚪 '+v.n+'네 집 문 두드리기'; },act:function(){ openVil(v,true); },when:function(){ if(v.gone) return false; var r=RT[v.id]; return !!(r&&(r.sleep||Math.hypot(r.x-dx,r.z-dz)<6)); }});
       var g=mkAnimal(v); v._g=g; root.add(g); g.visible=false; RT[v.id]={g:g,x:hp[0],z:hp[1]-2.2,ry:PI,home:hp,sleep:true,place:'sleep',t:RND()*6};}
-function dropVil(v){ v.gone=true; var i=VIL.indexOf(v); if(i>=0) VIL.splice(i,1); delete VM[v.id]; if(v._hg) root.remove(v._hg); if(v._g) root.remove(v._g); delete RT[v.id]; }
+var HOMES={}; /* 이사 간 원래 주민의 집터(다시 오면 그 자리로) */ function dropVil(v){ v.gone=true; if(RT[v.id]&&RT[v.id].home) HOMES[v.id]=RT[v.id].home; var i=VIL.indexOf(v); if(i>=0) VIL.splice(i,1); delete VM[v.id]; if(v._hg) root.remove(v._hg); if(v._col) T2.late(function(){ v._col.dead=true; }); /* 집터에 보이지 않는 벽이 남지 않게. 켤 때는 마을 배치가 다 끝난 뒤에 치운다 */ if(v._g) root.remove(v._g); delete RT[v.id]; }
 G3.register('villagers',{
   build:function(G){
     root=new T.Group(); root.name='villagers'; G.scene.add(root);
@@ -192,5 +192,5 @@ G3.register('villagers',{
         var ud=g.userData; ud.arms.forEach(function(a){ a.rotation.x=moving?Math.sin(r.t*9)*0.7*a.userData.arm:0; }); ud.hd.rotation.y=dp<4?Math.max(-0.6,Math.min(0.6,Math.atan2(P.px-r.x,P.pz-r.z)-g.rotation.y))*0.5:0; } });
   }
 });
-T2.vil={mkAnimal:mkAnimal,addVillager:function(def){ if(VM[def.id]) return VM[def.id]; var v=Object.assign({},def); VIL.push(v); v.i=VIL.length-1; if(root) spawnVil(v); return v; },removeVillager:function(id){ var v=VM[id]; if(v) dropVil(v); },VM:VM,VIL:VIL,openVil:openVil,openKitchen:openKitchen,addFr:addFr,vd:vd,cookGame:cookGame,townStats:townStats,townLv:townLv,collections:collections,DISHES:DISHES,RT:RT};
+T2.vil={homes:HOMES,mkAnimal:mkAnimal,addVillager:function(def){ if(VM[def.id]) return VM[def.id]; var v=Object.assign({},def); VIL.push(v); v.i=VIL.length-1; if(root) spawnVil(v); return v; },removeVillager:function(id){ var v=VM[id]; if(v) dropVil(v); },VM:VM,VIL:VIL,openVil:openVil,openKitchen:openKitchen,addFr:addFr,vd:vd,cookGame:cookGame,townStats:townStats,townLv:townLv,collections:collections,DISHES:DISHES,RT:RT};
 })();

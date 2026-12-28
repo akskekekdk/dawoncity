@@ -166,16 +166,24 @@ function catchBug(o){
   toast(o.b[2]+' '+o.b[1]+' 잡았다! ('+comma(o.b[3])+'벨'+(o.b[3]>=5000?' 🎉 대박!':'')+')'+(first?'  📖 곤충 도감 등록!':'')); if(first) T2.stamp&&T2.stamp('bug'); if(o.b[3]>=5000) T2.confetti&&T2.confetti(24); }
 
 /* ═══════════ 심기 / 가구 놓기 ═══════════ */
-function frontPos(){ var P=T2.player(); return [P.px+lastDir[0]*1.3,P.pz+lastDir[1]*1.3]; }
-function canPlace(x,z,ign){ if(water(x,z)||solid(x,z,0.45)) return false; var a=A(); for(var i=0;i<a.placed.length;i++) if(a.placed[i]!==ign&&Math.hypot(a.placed[i].x-x,a.placed[i].z-z)<0.9) return false; return Math.hypot(x-(SHOP?SHOP.x:-999),z-(SHOP?SHOP.z:-999))>3.5; }
+function frontPos(d){ var P=T2.player(); d=d||1.3; return [P.px+lastDir[0]*d,P.pz+lastDir[1]*d]; }
+/* 놓은 가구와 자란 나무의 충돌: 부품마다 몸 높이(0.3~1.2m)에 걸리는 부분을 동그라미로 */
+function partsOf(g){ var ry=g.rotation.y, p=g.position.clone(), b=new T.Box3(), L=[], out=[]; g.rotation.y=0; g.position.set(0,0,0); g.updateMatrixWorld(true); g.traverse(function(o){ if(!o.isMesh||!o.geometry) return; b.setFromObject(o); if(b.max.y<.3||b.min.y>1.2) return; var hw=(b.max.x-b.min.x)/2, hd=(b.max.z-b.min.z)/2, r=Math.min(Math.max(Math.min(hw,hd),.08),1.35), l=Math.max(hw,hd), n=Math.min(6,Math.max(1,Math.ceil((l-r)/r)+1)), cx=(b.min.x+b.max.x)/2, cz=(b.min.z+b.max.z)/2; for(var i=0;i<n;i++){ var u=n>1?-(l-r)+2*(l-r)*i/(n-1):0; L.push([cx+(hw>hd?u:0),cz+(hw>hd?0:u),r]); } }); g.rotation.y=ry; g.position.copy(p); g.updateMatrixWorld(true);
+  L.sort(function(a,c){ return c[2]-a[2]; }); L.forEach(function(q){ if(!out.some(function(o){ return Math.hypot(o[0]-q[0],o[1]-q[1])+q[2]<=o[2]+.04; })) out.push(q); }); return out.slice(0,14); }
+function unsolid(o){ var R=rt(o); (R.col||[]).forEach(function(s){ s.dead=true; }); R.col=[]; }
+function solidify(o){ unsolid(o); var R=rt(o), g=R.g; if(!g||!COL.circle||T2.pave(o.x,o.z)===1) return; if(o.k==='plant') return; if(o.k==='tree'){ var s=plantStage(o); if(s>=2) R.col=[COL.circle(o.x,o.z,s===2?.14:.22)]; return; } var c=Math.cos(o.r||0), n=Math.sin(o.r||0); R.col=partsOf(g).map(function(q){ return COL.circle(o.x+q[0]*c+q[1]*n,o.z-q[0]*n+q[1]*c,q[2]); }); }
+function reach(id){ if(id.indexOf('furn_')) return .45; var g=new T.Group(), m=.45; try{ modelFurn(g,id.slice(5)); partsOf(g).forEach(function(q){ m=Math.max(m,Math.hypot(q[0],q[1])+q[2]); }); }catch(e){} return Math.min(m,1.6); }
+function canPlace(x,z,ign,R){ if(water(x,z)||solid(x,z,Math.max(.45,(R||0)*.92))) return false; var a=A(); for(var i=0;i<a.placed.length;i++) if(a.placed[i]!==ign&&Math.hypot(a.placed[i].x-x,a.placed[i].z-z)<0.9) return false; return Math.hypot(x-(SHOP?SHOP.x:-999),z-(SHOP?SHOP.z:-999))>3.5; }
+function noSpot(p,R,ign){ if([[0,0],[.7,0],[-.7,0],[0,.7],[0,-.7]].some(function(d){ return T2.pave(p[0]+d[0]*R,p[1]+d[1]*R)===1; })) return '🚗 찻길에는 놓을 수 없어요'; if(T2.nearDoor(p[0],p[1],R+1)) return '🚪 문 앞은 비워 두어야 해요'; return canPlace(p[0],p[1],ign,R)?'':'여기엔 놓을 수 없어요. 조금 비켜서 다시!'; }
+var lateOK=false;
 function placeItem(id){
-  if(!T2.hub()||(window.RIDE&&RIDE.riding)||(window.CAR&&CAR.driving)||(window.BOAT&&BOAT.riding)||(window.BALLOON&&BALLOON.riding)||(window.ACT&&ACT.riding)){ toast('지금은 놓을 수 없어요'); return false; } var a=A(); if(a.placed.length>=80){ toast('이 마을엔 더 놓을 수 없어요 (최대 80개)'); return false; } var p=frontPos(); if(!canPlace(p[0],p[1])){ toast('여기엔 놓을 수 없어요. 조금 비켜서 다시!'); return false; }
+  if(!T2.hub()||(window.RIDE&&RIDE.riding)||(window.CAR&&CAR.driving)||(window.BOAT&&BOAT.riding)||(window.BALLOON&&BALLOON.riding)||(window.ACT&&ACT.riding)){ toast('지금은 놓을 수 없어요'); return false; } var a=A(); if(a.placed.length>=80){ toast('이 마을엔 더 놓을 수 없어요 (최대 80개)'); return false; } var R=reach(id), p=frontPos(Math.max(1.3,R+.5)), why=noSpot(p,R); if(why){ toast(why); return false; }
   var o={id:Date.now()+Math.floor(RND()*1000),x:+p[0].toFixed(2),z:+p[1].toFixed(2),r:RND()*PI*2};
   if(id.indexOf('seed_')===0){ var pf=parseF(id.slice(5)); o.k='plant'; o.t=pf.sp; o.c=pf.c; o.born=Date.now(); o.w=0; o.wt=0; st('planted'); T2.stamp&&T2.stamp('garden'); }
   else if(id==='sapling'){ o.k='tree'; o.t='sapling'; o.born=Date.now(); o.w=0; o.wt=0; o.pick=Date.now(); st('planted'); T2.stamp&&T2.stamp('garden'); }
   else if(id.indexOf('furn_')===0){ o.k='furn'; o.t=id.slice(5); st('placed'); }
   else return false;
-  addBag(id,-1); a.placed.push(o); buildPlaced(o); save(); toast('📦 놓았어요!'); T2.beep&&T2.beep(520,0.1,'triangle',0.05); return true; }
+  addBag(id,-1); a.placed.push(o); buildPlaced(o); solidify(o); save(); toast('📦 놓았어요!'); T2.beep&&T2.beep(520,0.1,'triangle',0.05); return true; }
 function plantStage(o){ var g=(Date.now()-o.born)/60000+o.w*12; var th=o.k==='tree'?[0,4,25,80]:[0,3,18,45]; var s=0; for(var i=0;i<th.length;i++) if(g>=th[i]) s=i; return s; }
 function fruitReady(o){ if(o.k!=='tree'||plantStage(o)<3) return 0; return Math.min(3,Math.floor((Date.now()-(o.pick||0))/(15*60000))); }
 function buildPlaced(o){
@@ -184,9 +192,9 @@ function markBloom(o){ var a=A(); a.fdex=a.fdex||{}; var k=o.t+':'+pcol(o); if(!
 function refreshPlaced(o){
   var sig; if(o.k==='furn') sig='f'; else sig=plantStage(o)+':'+fruitReady(o)+(o.wt&&Date.now()-o.wt<600000?'w':''); var R=rt(o); if(R.sig===sig) return; R.sig=sig;
   var g=R.g; while(g.children.length) g.remove(g.children[0]);
-  if(o.k==='furn') modelFurn(g,o.t); else { var s=plantStage(o); modelPlant(g,o.t,s,o.c); if(o.k==='plant'&&s===3) markBloom(o); if(o.k==='tree') treeFruit(g,fruitReady(o)); if(o.wt&&Date.now()-o.wt<600000) sp(g,EM(0x6ac8ff,0.5),0,0.02,0,0.5,0.03,0.5); } }
+  if(o.k==='furn') modelFurn(g,o.t); else { var s=plantStage(o); modelPlant(g,o.t,s,o.c); if(o.k==='plant'&&s===3) markBloom(o); if(o.k==='tree'){ treeFruit(g,fruitReady(o)); if(R.col||lateOK) solidify(o); } if(o.wt&&Date.now()-o.wt<600000) sp(g,EM(0x6ac8ff,0.5),0,0.02,0,0.5,0.03,0.5); } }
 function nearestPlaced(P){ var best=null, bd=1.9; A().placed.forEach(function(o){ var d=Math.hypot(o.x-P.px,o.z-P.pz); if(d<bd){ bd=d; best=o; } }); return best; }
-function pickUp(o){ var a=A(), i=a.placed.indexOf(o); if(i<0) return; a.placed.splice(i,1); if(rt(o).g){ root.remove(rt(o).g); } delete RT[o.id]; delete placed[o.id];
+function pickUp(o){ var a=A(), i=a.placed.indexOf(o); if(i<0) return; a.placed.splice(i,1); unsolid(o); if(rt(o).g){ root.remove(rt(o).g); } delete RT[o.id]; delete placed[o.id];
   if(o.k==='furn') addBag('furn_'+o.t); else if(o.k==='tree'){ addBag('sapling'); } else addBag('seed_'+fid(o.t,o.c)); save(); toast('🎒 주머니에 넣었어요'); }
 function plantName(o){ return o.k==='plant'?FCOL[pcol(o)][0]+' '+FLOW[o.t][0]:(o.k==='tree'?'나무':FURN[o.t][0]); }
 function breedTry(o){ if(o.k!=='plant'||plantStage(o)<2) return; var a=A(), pc=pcol(o), mate=null, bd=2.3; a.placed.forEach(function(p){ if(p!==o&&p.k==='plant'&&p.t===o.t&&plantStage(p)>=2){ var d=Math.hypot(p.x-o.x,p.z-o.z); if(d<bd){ bd=d; mate=p; } } });
@@ -194,13 +202,13 @@ function breedTry(o){ if(o.k!=='plant'||plantStage(o)<2) return; var a=A(), pc=p
   for(var k=0;k<14;k++){ var ang=RND()*PI*2, r=0.9+RND()*0.9, x=mx+Math.cos(ang)*r, z=mz+Math.sin(ang)*r; if(canPlace(x,z)){ pos=[x,z]; break; } } if(!pos) return;
   var n={id:Date.now()+Math.floor(RND()*1000),x:+pos[0].toFixed(2),z:+pos[1].toFixed(2),r:RND()*PI*2,k:'plant',t:o.t,c:c,born:Date.now(),w:0,wt:0}; a.placed.push(n); buildPlaced(n); st('bred'); var fresh=!(a.fdex&&a.fdex[o.t+':'+c]); save();
   if(fresh&&c!==pc) T2.stamp&&T2.stamp('breed'); setTimeout(function(){ toast('🌱 교배 성공! '+FCOL[c][0]+' '+FLOW[o.t][0]+' 새싹이 돋았어요'+(fresh&&c!==pc?' ✨ 새로운 색!':'')); },300); }
-function startMove(o){ MOVING=o; if(!moveBar){ moveBar=h('div','position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:60;display:flex;gap:6px;background:rgba(255,253,247,.95);padding:8px;border-radius:18px;box-shadow:0 4px 14px rgba(0,0,0,.3)'); ['pointerdown','touchstart','mousedown','click'].forEach(function(ev){ moveBar.addEventListener(ev,function(e){ e.stopPropagation(); }); });
+function kindId(o){ return o.k==='furn'?'furn_'+o.t:o.t; } function startMove(o){ MOVING=o; o_r=o.r; unsolid(o); if(!moveBar){ moveBar=h('div','position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:60;display:flex;gap:6px;background:rgba(255,253,247,.95);padding:8px;border-radius:18px;box-shadow:0 4px 14px rgba(0,0,0,.3)'); ['pointerdown','touchstart','mousedown','click'].forEach(function(ev){ moveBar.addEventListener(ev,function(e){ e.stopPropagation(); }); });
     moveBar.appendChild(T2.btn('✅ 여기에 놓기','g',function(){ endMove(true); })); moveBar.appendChild(T2.btn('↻ 회전','b',function(){ if(MOVING){ MOVING.r=(MOVING.r||0)+PI/4; if(rt(MOVING).g) rt(MOVING).g.rotation.y=MOVING.r; } })); moveBar.appendChild(T2.btn('✖ 취소','k',function(){ endMove(false); })); document.body.appendChild(moveBar); }
   moveBar.style.display='flex'; toast('📍 걸어서 놓을 곳으로 이동한 뒤 "여기에 놓기"를 누르세요'); }
-function endMove(ok){ var o=MOVING; if(!o) return; var g=rt(o).g;
-  if(ok){ var p=frontPos(); if(!canPlace(p[0],p[1],o)){ toast('여기엔 놓을 수 없어요. 다른 곳으로!'); return; } o.x=+p[0].toFixed(2); o.z=+p[1].toFixed(2); save(); toast('📍 옮겼어요!'); T2.beep&&T2.beep(560,0.1,'triangle',0.05); }
-  if(g) g.position.set(o.x,GH(o.x,o.z),o.z); MOVING=null; if(moveBar) moveBar.style.display='none'; }
-function moveTick(){ var o=MOVING; if(!o) return; var g=rt(o).g; if(!g) return; var p=frontPos(); g.position.set(p[0],GH(p[0],p[1])+0.05,p[1]); }
+var o_r=0; function endMove(ok){ var o=MOVING; if(!o) return; var g=rt(o).g, R=reach(kindId(o));
+  if(ok){ var p=frontPos(Math.max(1.3,R+.5)), why=noSpot(p,R,o); if(why){ toast(why); return; } o.x=+p[0].toFixed(2); o.z=+p[1].toFixed(2); save(); toast('📍 옮겼어요!'); T2.beep&&T2.beep(560,0.1,'triangle',0.05); }
+  else o.r=o_r; if(g){ g.position.set(o.x,GH(o.x,o.z),o.z); g.rotation.y=o.r||0; } MOVING=null; solidify(o); if(moveBar) moveBar.style.display='none'; }
+function moveTick(){ var o=MOVING; if(!o) return; var g=rt(o).g; if(!g) return; var rr=rt(o); if(!rr.rc) rr.rc=reach(kindId(o)); var p=frontPos(Math.max(1.3,rr.rc+.5)); g.position.set(p[0],GH(p[0],p[1])+0.05,p[1]); }
 function placedAct(o){
   if(T2.anyModal()||MOVING) return; var stg=o.k==='furn'?3:plantStage(o), em=o.k==='furn'?FURN[o.t][1]:o.t==='sapling'?'🌳':FLOW[o.t][1];
   T2.modal(em+' '+plantName(o),function(el,api){
@@ -210,7 +218,7 @@ function placedAct(o){
       var xa2=T2.ac.api; if(xa2.FACT&&xa2.FACT[o.t]) xa2.FACT[o.t](o,add,info,api);
       if(sit) add('🪑 앉아서 쉬기','g',function(){ toast('😌 편안하다… 잠시 쉬었다 갑니다'); T2.confetti(6); });
       if(fire) add('🔥 불 쬐기','g',function(){ toast('🔥 몸이 따끈따끈해졌어요'); T2.stamp&&T2.stamp('camp'); });
-      var rb=T2.btn('↻ 회전 (45°)','b',function(){ o.r=(o.r||0)+PI/4; if(rt(o).g) rt(o).g.rotation.y=o.r; save(); T2.beep&&T2.beep(500,0.06,'triangle',0.04); }); el.appendChild(rb);
+      var rb=T2.btn('↻ 회전 (45°)','b',function(){ o.r=(o.r||0)+PI/4; if(rt(o).g) rt(o).g.rotation.y=o.r; solidify(o); save(); T2.beep&&T2.beep(500,0.06,'triangle',0.04); }); el.appendChild(rb);
       add('↔ 옮기기','b',function(){ startMove(o); }); }
     else { var ready=fruitReady(o), canW=!o.wt||Date.now()-o.wt>20*60000; var names=['씨앗','새싹','꽃봉오리',o.k==='tree'?'다 자랐어요':'활짝 폈어요']; info.textContent='성장: '+names[stg]+(o.k==='tree'&&ready?' · 🍎 과일 '+ready+'개':'')+(o.k==='plant'&&stg>=2?' · 근처 같은 꽃과 교배할 수 있어요':'');
       add(canW?'💧 물 주기':'💧 (조금 전에 줬어요)','b',function(){ if(!canW){ toast('조금 전에 물을 줬어요. 20분 뒤에 다시!'); return; } o.w++; o.wt=Date.now(); st('watered'); save(); refreshPlaced(o); toast('💧 쑥쑥 자라라~'); breedTry(o); });
@@ -359,7 +367,7 @@ G3.register('acnh',{
     (function(){ var p=T2.freeSpot(0,16,2.4,30), gy=GH(p[0],p[1]); T2.reserve(p[0],p[1],3.5); bx(root,0xb88a58,p[0],gy+0.55,p[1],2.2,0.18,1.1); [-0.9,0.9].forEach(function(s){ bx(root,0x7a5a38,p[0]+s,gy+0.28,p[1],0.12,0.56,0.9); }); bx(root,0xcfcfcf,p[0]-0.5,gy+0.7,p[1],0.12,0.5,0.06,0.5); cy(root,M(0xe8453f),p[0]+0.5,gy+0.72,p[1],0.12,0.1); bx(root,0x6a4a30,p[0],gy+1.8,p[1]+0.5,0.08,2.2,0.08); plate(root,'DIY 작업대','🔨 재료로 가구 만들기','#c07a2a',2.6,0.6,p[0],gy+2.2,p[1]+0.45,PI); BENCH={x:p[0],z:p[1]-1.3}; padRing(root,BENCH.x,BENCH.z,0xe8a02a,GH(BENCH.x,BENCH.z)); T2.spot({id:'acnh_bench',x:BENCH.x,z:BENCH.z,r:2.0,label:'🔨 DIY 작업대 쓰기',act:openBench}); })();
     DYN=T2.spot({id:'acnh_dyn',x:1e6,z:1e6,r:1.7,label:function(){ return DYN._label||''; },act:function(){ if(DYN._act) DYN._act(); },when:function(){ return !!DYN._act; }});
     T2.bgmPlaces&&T2.bgmPlaces({shop:SHOP,museum:MUSE});
-    A().placed.forEach(function(o){ delete o._g; delete o._sig; buildPlaced(o); });
+    A().placed.forEach(function(o){ delete o._g; delete o._sig; }); /* 놓아 둔 가구는 마을 배치가 끝난 뒤에 세운다. 먼저 세우면 길을 정리하는 모듈이 옮겨 버리고, 나중에 불러오는 가구 모델(침대·눈사람 …)은 빈 채로 남는다 */ T2.late(function(){ lateOK=true; A().placed.forEach(function(o){ if(!rt(o).g) buildPlaced(o); solidify(o); }); });
   },
   update:function(dt,G){
     if(!root) return; var S=G.state(), P=S.P, hub=S.MODE==='hub', t=performance.now()/1000; dt=Math.min(dt||0.016,0.1); root.visible=hub;
@@ -370,7 +378,7 @@ G3.register('acnh',{
     tmr.bug-=dt; if(tmr.bug<=0){ tmr.bug=1.8+RND()*2; if(bugs.length<4&&!T2.anyModal()&&!(window.RIDE&&RIDE.riding)&&!(window.CAR&&CAR.driving)) spawnBug(P); }
     updateBugs(dt,P,t);
     Object.keys(nodes).forEach(function(k){ var m=nodes[k].m; m.children.forEach(function(c){ if(c.userData.bob) c.position.y=0.9+Math.sin(t*2+nodes[k].info.x)*0.08; }); });
-    tmr.place-=dt; if(tmr.place<=0){ tmr.place=1.0; A().placed.forEach(function(o){ if(!rt(o).g) buildPlaced(o); else refreshPlaced(o); rt(o).g.visible=Math.hypot(o.x-P.px,o.z-P.pz)<80; }); }
+    tmr.place-=dt; if(tmr.place<=0&&lateOK){ tmr.place=1.0; A().placed.forEach(function(o){ if(!rt(o).g) buildPlaced(o); else refreshPlaced(o); rt(o).g.visible=Math.hypot(o.x-P.px,o.z-P.pz)<80; }); }
     var night=T2.night(); Object.keys(placed).forEach(function(k){ var o=placed[k]; var gg=rt(o).g; if(gg&&gg.visible&&o.t==='campfire') gg.children.forEach(function(c){ if(c.userData.flame) c.scale.y=0.8+0.3*Math.sin(t*11+o.x); }); });
     // 동적 스팟: 곤충 > 재료 > 설치물
     var bug=nearestBug(P), nd=null, bd=1.6; Object.keys(nodes).forEach(function(k){ var n=nodes[k].info, d=Math.hypot(n.x-P.px,n.z-P.pz); if(d<bd){ bd=d; nd=nodes[k]; } });
@@ -383,5 +391,5 @@ G3.register('acnh',{
     if(set&&!MOVING&&!(T2.anyModal())){ DYN.x=set.x; DYN.z=set.z; DYN._label=set.l; DYN._act=set.a; } else { DYN.x=DYN.z=1e6; DYN._act=null; }
   }
 });
-T2.ac={api:{MODELS:{},FACT:{},A:A,item:item,HOOKS:HOOKS,dynHooks:dynHooks,bag:bag,addBag:addBag,st:st,gain:gain,save:save,h:h,row:row,sb:sb,comma:comma,tabsModal:tabsModal,Tabs:Tabs,FLOW:FLOW,FCOL:FCOL,FDEF:FDEF,MATS:MATS,FURN:FURN,BUGS:BUGS,FOSS:FOSS,GUIDE:GUIDE,buffOn:buffOn,setBuff:setBuff,BUFFN:BUFFN,ymd:ymd,fishList:fishList,kindOrder:kindOrder,rt:rt,plantStage:plantStage,fruitReady:fruitReady,house:house,root:function(){ return root; },shop:function(){ return SHOP; },museum:function(){ return MUSE; },bellBar:bellBar,hourIn:hourIn,water:water,solid:solid,canPlace:canPlace,syncFish:syncFish,buy:buy,pcol:pcol},digGame:digGame,A:A,item:item,openPhone:openPhone,addBag:addBag,spawnBug:function(){ spawnBug(T2.player()); },bugs:function(){ return bugs; },nodes:function(){ return nodes; },placeItem:placeItem,tnSlots:tnSlots,openShop:openShop,openMuseum:openMuseum,openBench:openBench,gain:gain};
+T2.ac={api:{MODELS:{},FACT:{},A:A,item:item,HOOKS:HOOKS,dynHooks:dynHooks,bag:bag,addBag:addBag,st:st,gain:gain,save:save,h:h,row:row,sb:sb,comma:comma,tabsModal:tabsModal,Tabs:Tabs,FLOW:FLOW,FCOL:FCOL,FDEF:FDEF,MATS:MATS,FURN:FURN,BUGS:BUGS,FOSS:FOSS,GUIDE:GUIDE,buffOn:buffOn,setBuff:setBuff,BUFFN:BUFFN,ymd:ymd,fishList:fishList,kindOrder:kindOrder,rt:rt,plantStage:plantStage,fruitReady:fruitReady,house:house,root:function(){ return root; },shop:function(){ return SHOP; },museum:function(){ return MUSE; },bellBar:bellBar,hourIn:hourIn,water:water,solid:solid,canPlace:canPlace,syncFish:syncFish,buy:buy,pcol:pcol},digGame:digGame,A:A,item:item,openPhone:openPhone,addBag:addBag,spawnBug:function(){ spawnBug(T2.player()); },bugs:function(){ return bugs; },nodes:function(){ return nodes; },placeItem:placeItem,pickUp:pickUp,startMove:startMove,endMove:endMove,tnSlots:tnSlots,openShop:openShop,openMuseum:openMuseum,openBench:openBench,gain:gain};
 })();

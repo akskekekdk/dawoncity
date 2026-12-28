@@ -959,9 +959,10 @@ function update(dt,Gx){
     for(k=0;k<4;k++){ var q=cl.p[k]; setM(cm,ci++,px+cxx+q[0],cy+q[1],pz+cl.z+q[2],0,0,0,q[3]*1.1,q[3]*0.55,q[3]*0.9); } }
   cm.instanceMatrix.needsUpdate=true; }
   /* 나비/벌/잠자리 */
-  var bf=inst.bf;
+  var SN=window.T2&&T2.season?T2.season():'summer', wxk=window.WEATHER&&WEATHER.kind, bfOn=SN!=='winter'&&night<.5&&wxk!=='rain'&&wxk!=='snow'&&wxk!=='storm', GY=window.GH||function(){ return 0; };   /* 나비는 봄~가을 맑은 낮에만 */
+  var bf=inst.bf; bf.visible=bfOn;
   var b, far;
-  for(i=0;i<bf.count;i++){ b=inst.bfd[i]; b.a+=dt*b.w*0.5; var xx=b.c[0]+Math.cos(b.a+b.s)*b.r+Math.sin(t*0.7+b.s)*0.8, zz=b.c[1]+Math.sin(b.a*1.3+b.s)*b.r, yy2=0.5+b.h+Math.sin(t*1.3+b.s)*0.3;
+  if(bfOn) for(i=0;i<bf.count;i++){ b=inst.bfd[i]; b.a+=dt*b.w*0.5; var xx=b.c[0]+Math.cos(b.a+b.s)*b.r+Math.sin(t*0.7+b.s)*0.8, zz=b.c[1]+Math.sin(b.a*1.3+b.s)*b.r, yy2=GY(xx,zz)+0.5+b.h+Math.sin(t*1.3+b.s)*0.3;
     var hd=Math.atan2(-Math.sin(b.a+b.s)*b.r, Math.cos(b.a*1.3+b.s)*1.3*b.r);
     far=(xx-px)*(xx-px)+(zz-pz)*(zz-pz)>2025?0:1;
     setM(bf,i,xx,yy2,zz,0,hd,Math.sin(t*3+b.s)*0.15,(0.45+0.5*Math.abs(Math.sin(t*13+b.s)))*far,0.9*far,0.9*far); }
@@ -1000,6 +1001,7 @@ function update(dt,Gx){
       var br=0.15+0.85*Math.max(0,Math.sin(t*1.7+o.s*3)); fc[i*3]=0.85*br; fc[i*3+1]=1.0*br; fc[i*3+2]=0.35*br; }
     inst.ff.geometry.attributes.position.needsUpdate=true; inst.ff.geometry.attributes.color.needsUpdate=true; } else inst.ff.visible=false;
   /* 낙엽/꽃잎: 플레이어 주변 래핑 */
+  /* 봄 꽃잎 · 여름 꽃가루 · 가을 낙엽 · 겨울 눈가루 */ if(inst.lfs!==SN){ inst.lfs=SN; var LC={spring:[0xf3a8bc,0xffd0dc,0xffffff],summer:[0xf4f8d8,0xdff0b0,0xffffff],autumn:[0xd98b7a,0xe8c06a,0xc98a5a,0xd9713a],winter:[0xffffff,0xeaf4ff]}[SN]; for(i=0;i<inst.lfd.length;i++){ _col.setHex(LC[i%LC.length]); inst.lfc[i*3]=_col.r; inst.lfc[i*3+1]=_col.g; inst.lfc[i*3+2]=_col.b; } inst.lf.geometry.attributes.color.needsUpdate=true; inst.lf.geometry.setDrawRange(0,SN==='summer'?35:SN==='winter'?60:inst.lfd.length); }
   var lp=inst.lfp; inst.lfm.opacity=0.95-night*0.6;
   for(i=0;i<inst.lfd.length;i++){ var l=inst.lfd[i]; l.y-=dt*l.v; if(l.y<0) l.y+=9; l.x+=dt*0.25;
     lp[i*3]=px+wrapv(l.x+Math.sin(t*0.8+l.s)*0.7-px,28); lp[i*3+1]=l.y+0.05; lp[i*3+2]=pz+6+wrapv(l.z+Math.cos(t*0.6+l.s)*0.7-pz-6,28); }
