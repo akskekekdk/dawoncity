@@ -151,7 +151,17 @@
     for(i=0;i<R.length;i++){ var rt2=R[i], last={}; for(var s2=0;s2<=rt2.L+0.01;s2+=JS){ posOn(rt2,s2,1,0,o); var cx=Math.floor(o.x/6), cz=Math.floor(o.z/6);
         for(var a=-1;a<=1;a++) for(var b=-1;b<=1;b++){ var l=JH[(cx+a)+','+(cz+b)]; if(!l) continue; for(var k=0;k<l.length;k++){ var q=l[k]; if(q[2]===i) continue; if(Math.hypot(o.x-q[0],o.z-q[1])<3.2){ var lk=last[q[2]]; if(lk!==undefined&&Math.abs(lk-s2)<9) continue; last[q[2]]=s2; rt2.links.push({s:s2,rt:R[q[2]],s2:q[3]}); } } } } } }
   /* 충돌이 다 놓인 뒤(solidfill): 골목 자전거길은 난간·말뚝에 안 걸리는 구간과 폭으로 다시 자르고, 옛 두 갈래 길은 가장자리 말뚝에 안 닿게 차로를 안쪽으로 당긴다 */
-  TR.refit=function(){ var o={x:0,z:0,h:0}, st=TR.fit={cut:0,off:0,narrow:0}; function hit(rt,s,d,ln,r){ posOn(rt,s,d,ln,o); var q=COL.resolve(o.x,o.z,r); return Math.abs(q[0]-o.x)+Math.abs(q[1]-o.z)>.06; }
+  /* 그려진 찻길인데 데이터에서 빠진 구간 되살리기: 배치 도중 길 위에 잠깐 있던 물건 때문에 '막힌 길'로 빠진 진입로·도로가 있다(그 물건은 나중에 치워진다).
+     충돌이 다 놓인 뒤 차 폭이 지나가고, 이미 있는 길과 이어지는 구간만 길로 넣는다. 안내·택시·마을 차가 지름길을 쓸 수 있게 된다. */
+  TR.regain=function(){ var H={}, C=4, add=[], o={x:0,z:0,h:0}, src=[]; function put(rt){ for(var s=0;s<=rt.L;s+=1){ posOn(rt,s,1,0,o); var k=Math.floor(o.x/C)+','+Math.floor(o.z/C); (H[k]||(H[k]=[])).push(o.x,o.z); } }
+    TR.routes.forEach(function(rt){ if(!rt.dead&&rt.types.indexOf('car')>=0) put(rt); });
+    function cov(x,z,r){ var cx=Math.floor(x/C), cz=Math.floor(z/C), a, b, l, i; for(a=-1;a<=1;a++) for(b=-1;b<=1;b++){ l=H[(cx+a)+','+(cz+b)]; if(l) for(i=0;i<l.length;i+=2) if(Math.hypot(l[i]-x,l[i+1]-z)<r) return true; } return false; }
+    ((window.LAYOUT&&LAYOUT.spurs)||[]).forEach(function(q){ if(!q.hidden&&!q.adj&&q.pts&&q.pts.length>2) src.push([q.pts,q.w||4.8,q.cn?0:6]); }); (window.ROADS||[]).concat(window.ROADS2||[]).forEach(function(q){ if(q.pts&&q.pts.length>2&&!q.nl) src.push([q.pts,q.w,0]); });
+    src.forEach(function(q){ var rt=mkRoute(q[0],['car','car','car','bike','kick'],q[1]), run=null, s; rt.grid=true;
+      function end(){ var r=run; run=null; if(!r||r.u0==null||r.n*.8<8) return; var a=Math.max(r.a,r.u0-5), b=Math.min(r.b,r.u1+5), A={}, B={}; if(b-a<10) return; posOn(rt,a,1,0,A); posOn(rt,b,1,0,B); if(!cov(A.x,A.z,2.6)||!cov(B.x,B.z,2.6)) return; /* 양 끝이 다 이어져야 지름길이 된다 */ var sr=subRoute(rt,a,b); sr.grid=true; sr.back=true; add.push(sr); put(sr); }
+      for(s=q[2];s<=rt.L+.01;s+=.8){ var ok=true, d; for(d=-1;d<=1&&ok;d+=2){ posOn(rt,s,1,d*1.0,o); if(blockedAt(o.x,o.z,.75)) ok=false; } if(!ok){ end(); continue; } if(!run) run={a:s,b:s,u0:null,u1:0,n:0}; run.b=s; posOn(rt,s,1,0,o); if(!cov(o.x,o.z,3.6)){ if(run.u0==null) run.u0=s; run.u1=s; run.n++; } } end(); });
+    add.forEach(function(r){ TR.routes.push(r); }); return add; };
+  TR.refit=function(){ var o={x:0,z:0,h:0}, st=TR.fit={cut:0,off:0,narrow:0}; st.back=TR.regain().length; function hit(rt,s,d,ln,r){ posOn(rt,s,d,ln,o); var q=COL.resolve(o.x,o.z,r); return Math.abs(q[0]-o.x)+Math.abs(q[1]-o.z)>.06; }
     TR.routes.forEach(function(rt){ if(rt.nl||rt.isUT) return; var L=[1,.8,.65,.5], best=null, i, s;
       if(!rt.alley){ if(rt.types.indexOf('car')<0) return; for(i=0;i<L.length;i++){ var n=0; for(s=2;s<rt.L-2;s+=.7){ if(hit(rt,s,1,L[i],.62)) n++; if(hit(rt,s,-1,L[i],.62)) n++; } if(!best||n<best[0]) best=[n,L[i]]; if(!n) break; } if(best[1]<1){ rt.ln=best[1]; rt.lb=Math.min(.8,best[1]); st.narrow++; } return; }
       [.8,.6,.4,.25].forEach(function(l){ var a=null; for(s=0;s<=rt.L+.49;s+=.5){ var bad=s>rt.L||hit(rt,s,1,l,.36)||hit(rt,s,-1,l,.36); if(!bad){ if(a==null) a=s; } else if(a!=null){ var len=s-.5-a, sc=len*(.7+l*.375); if(len>=10&&(!best||sc>best[0])) best=[sc,l,a,s-.5]; a=null; } } });
