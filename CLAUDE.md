@@ -64,6 +64,7 @@
 ## 검증 방법
 - `T2.bx/cy/cn/sp` 로 만든 물건은 마을 전체가 **같은 geometry 하나를 함께 쓴다**. geometry(정점·index)를 그 자리에서 고치지 말고 `clone()` 해서 그 물건에만 넣는다(안 그러면 마을의 원기둥·공이 전부 사라진다).
 - 사용자마다 다른 저장된 것(놓은 가구·초대한 이웃 집·타일)은 `T2.late(f)` 로 **마을 배치가 끝난 뒤** 놓는다. 먼저 놓으면 배치 지문이 달라지거나 길 정리 모듈이 옮겨 버린다. 포장 여부는 `T2.pave(x,z)`(0 빈 땅·1 찻길·2 인도), 문 앞은 `T2.nearDoor`.
+- 제한 시간이 있는 놀이는 `Date.now()` 대신 `T2.now()`(앱이 뒤에 있는 동안 멈추는 시계)를 쓴다. 마을 넓이 `TOWN` 은 모듈이 다 지어진 뒤에야 커지므로 자리 복원은 `placeSpawn` 처럼 그 뒤에 한다.
 - 배치·땅·도로를 바꾸면 `node christmas-tree/tools/make_groundmap.js`(발 높이표, 약 8분) → `make_solidmap.js`(충돌표, 약 5분) 순서로 다시 돌린다.
 - Playwright(Chromium, swiftshader)로 페이지를 열어 `page.evaluate`로 상태를 확인한다. 테스트 스크립트는 저장소 밖 스크래치패드에 둔다.
 - 변경 후 확인: 콘솔 오류 0, 걷기/도로 이동 시 `INSOLID`·`GHNaN` 0, 차량 `vehBad` 0.
