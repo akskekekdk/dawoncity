@@ -171,6 +171,8 @@ function makeLine(def,idx){ var ln=buildLine(def,idx); if(!ln) return; BUS.lines
   var n=ln.stops.length, starts=ln.def.shuttle?[0]:[0,Math.floor(n/2)];
   starts.forEach(function(k,bi){ var m=mkBus(ln); root.add(m.root); var b={line:ln,m:m,state:'dwell',k:k,next:(k+1)%n,s:ln.stopS[k],v:0,t:Math.random()*4,dwell:6,h:0,x:0,z:0,rider:false,wantOff:false,spin:0};
     var p=atLine(ln,b.s,{x:0,z:0,h:0}); b.x=p.x; b.z=p.z; b.h=p.h; ln.buses.push(b); BUS.buses.push(b); }); }
+/* 상판 없는 다리 자리(물속)에 서게 된 표지판은 가까운 물가 길가로 */
+function dryStops(){ var pv=window.T2&&T2.pave||function(){ return 0; }; BUS.dried=[]; BUS.stops.forEach(function(st){ if(st.shared||!st.mesh||!COL.inWater(st.x,st.z)) return; for(var R=1;R<12;R+=.5) for(var a=0,n=Math.ceil(8+R*4);a<n;a++){ var x=st.x+Math.cos(a/n*6.2832)*R, z=st.z+Math.sin(a/n*6.2832)*R, q; if(COL.inWater(x,z)||pv(x,z)===1||pv(x+.5,z)===1||pv(x-.5,z)===1||pv(x,z+.5)===1||pv(x,z-.5)===1||COL.inWater(x+.6,z)||COL.inWater(x-.6,z)||COL.inWater(x,z+.6)||COL.inWater(x,z-.6)) continue; q=COL.resolve(x,z,.35); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>.03) continue; COL._at(st.x,st.z,.1).forEach(function(c){ if(c.t===0&&c.r===.18&&Math.hypot(c.x-st.x,c.z-st.z)<.05) c.dead=true; }); BUS.dried.push([st.name,+st.x.toFixed(1),+st.z.toFixed(1),+x.toFixed(1),+z.toFixed(1)]); st.x=x; st.z=z; st.mesh.position.set(x,gy(x,z),z); COL.circle(x,z,.18); BUS.stops.forEach(function(o){ if(o.shared===st&&COL.inWater(o.x,o.z)){ o.x=x; o.z=z; } }); return; } }); }
 function finishStops(){ // 정류장 표지판 메시 생성(공유 반영)
   BUS.stops.forEach(function(st){ if(st.shared) return; st.mesh=mkStopMesh(st,st.name,st.line); st.mesh.position.set(st.x,gy(st.x,st.z),st.z); st.mesh.rotation.y=st.h; root.add(st.mesh); var RR=TR.nearestRoad(st.x,st.z,null,12); if(!RR||RR.d>=2.5) COL.circle(st.x,st.z,0.18); });
   BUS.stops.forEach(function(st){ if(st.shared) st.mesh=st.shared.mesh; }); }
@@ -227,6 +229,7 @@ G3.register('bus',{
       return; }
     root.visible=st.MODE==='hub'; if(st.MODE!=='hub'){ if(BUS.riding&&CUR){ CUR.rider=false; BUS.riding=false; CUR=null; P.seat=null; st.M3.seat=null; st.D3.seat=null; } return; }
     for(var i=0;i<BUS.buses.length;i++){ var b=BUS.buses[i]; if(b.off){ b.m.root.visible=false; continue; } /* 내가 기사일 때 같은 노선 버스는 쉰다 */ stepBus(b,dt); place(b,dt,P); }
+    if(!BUS.dried&&BUS.ready&&window.GROUNDMAP&&GROUNDMAP.stops2){ try{ dryStops(); }catch(e){ BUS.dried=[]; console.warn('[bus]',e); } }
     for(var j=0;j<BUS.stops.length;j++){ var sp=BUS.stops[j]; if(sp.mesh) sp.mesh.visible=Math.abs(sp.x-P.px)<140&&Math.abs(sp.z-P.pz)<140; } }
 });
 })();
