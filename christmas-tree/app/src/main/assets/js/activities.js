@@ -88,8 +88,8 @@ DEF.cruise={id:'cruise',dur:78,ambient:true,period:150,label:'🛳️ 낭만 크
 
 /* ② 오동도 동백열차 — 섬 둘레 순환 */
 var TR_C={x:36,z:322}, TR_R=5.3, TR_PTS=[]; (function(){ for(var i=0;i<28;i++){ var a=i/28*PI*2; TR_PTS.push([TR_C.x+Math.cos(a)*TR_R,TR_C.z+Math.sin(a)*TR_R*0.92]); } })();
-var TR_FW=mkPath(TR_PTS,true), TR_SP=2.6, TR_STOP={x:36,z:316.6};
-DEF.train={id:'train',dur:TR_FW.tot/TR_SP+2,ambient:true,period:TR_FW.tot/TR_SP,label:'🚂 동백열차 타기 (섬 한 바퀴)',end:{x:36,z:315.6},
+var TR_FW=mkPath(TR_PTS,true), TR_SP=2.6, TR_STOP={x:38.6,z:316.6} /* 방파제(x 36) 끝을 막지 않게 옆으로 */;
+DEF.train={id:'train',dur:TR_FW.tot/TR_SP+2,ambient:true,period:TR_FW.tot/TR_SP,label:'🚂 동백열차 타기 (섬 한 바퀴)',end:{x:35.8,z:316.1},
   msgs:[[0.1,'🌺 동백꽃이 활짝 피었어요! (동백열차는 오동도 방파제와 섬을 돈답니다)'],[0.4,'🌊 숲 사이로 바다가 반짝여요'],[0.7,'🗼 오동도 등대가 보여요'],[0.92,'🚉 동백열차가 정류장에 들어와요']],
   pose:function(tt){ var s=(tt*TR_SP)%TR_FW.tot; return {s:s,x:0,z:0,h:0,y:0}; }, seats:'train'};
 
@@ -168,8 +168,8 @@ G3.register('activities',{
     // ── ② 동백열차 ──
     try{ var tg=new T.Group(); ROOT.add(tg); var gh=GHf(TR_C.x,TR_C.z), ring=new T.Mesh(new T.RingGeometry(TR_R-0.75,TR_R+0.75,64),M(0x8a8f96)); ring.rotation.x=-PI/2; ring.scale.set(1,0.92,1); ring.position.set(TR_C.x,gh+0.05,TR_C.z); tg.add(ring);
       for(var a=0;a<64;a++){ var an=a/64*PI*2; bx(tg,0x6a4a30,TR_C.x+Math.cos(an)*TR_R,gh+0.08,TR_C.z+Math.sin(an)*TR_R*0.92,1.3,0.04,0.18,-an+PI/2); }
-      for(a=0;a<22;a++){ var an2=a/22*PI*2+0.1, rr=TR_R+1.4+((a*7)%3)*0.2; sp(tg,0x3f8a4a,TR_C.x+Math.cos(an2)*rr,gh+0.25,TR_C.z+Math.sin(an2)*rr*0.92,0.45,0.32,0.45); sp(tg,[0xe8453f,0xff5a6a,0xf4a8b8][a%3],TR_C.x+Math.cos(an2)*rr,gh+0.5,TR_C.z+Math.sin(an2)*rr*0.92,0.14); }
-      bx(tg,0xf3e7d6,TR_STOP.x,gh+0.5,TR_STOP.z-0.9,3.0,1.0,0.3); bx(tg,0xe8453f,TR_STOP.x,gh+1.1,TR_STOP.z-0.9,3.3,0.12,0.7); signPost(tg,'오동도 동백열차','CAMELLIA TRAIN','#c0392b',TR_STOP.x+3.1,TR_STOP.z-0.6,gh);
+      for(a=0;a<22;a++){ var an2=a/22*PI*2+0.1, rr=TR_R+1.4+((a*7)%3)*0.2; if(Math.sin(an2)<0&&Math.abs(TR_C.x+Math.cos(an2)*rr-36)<1.5) continue; /* 방파제에서 섬으로 들어오는 길목은 비운다 */ sp(tg,0x3f8a4a,TR_C.x+Math.cos(an2)*rr,gh+0.25,TR_C.z+Math.sin(an2)*rr*0.92,0.45,0.32,0.45); sp(tg,[0xe8453f,0xff5a6a,0xf4a8b8][a%3],TR_C.x+Math.cos(an2)*rr,gh+0.5,TR_C.z+Math.sin(an2)*rr*0.92,0.14); }
+      bx(tg,0xf3e7d6,TR_STOP.x,gh+0.5,TR_STOP.z-0.9,3.0,1.0,0.3); bx(tg,0xe8453f,TR_STOP.x,gh+1.1,TR_STOP.z-0.9,3.3,0.12,0.7); signPost(tg,'오동도 동백열차','CAMELLIA TRAIN','#c0392b',TR_STOP.x+1.95,TR_STOP.z+0.35,gh);
       stops.push({x:TR_STOP.x,z:TR_STOP.z-0.5,r:2.2,label:DEF.train.label,id:'train'}); padRing(tg,TR_STOP.x,TR_STOP.z-0.5,0xe8453f,gh);
       var tv=mkTrain(); ROOT.add(tv); VEH.train=tv; }catch(e){ console.warn('[activities] train',e); }
     // ── ③ 루지 ──

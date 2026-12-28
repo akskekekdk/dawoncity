@@ -105,6 +105,7 @@ function registerLand(){
   COL.water(function(x,z){ return isSea(x,z); });
   COL.bridge((PIER.x0+PIER.x1)/2,(PIER.z0+PIER.z1)/2,(PIER.x1-PIER.x0)/2,(PIER.z1-PIER.z0)/2);          // 부두
   for(var z2=coastZ(36)-1;z2<ISL.z-ISL.r+1;z2+=1.8) COL.bridge(36,z2,1.2,1.1);                           // 오동도 방파제 길
+  /* 방파제 길과 섬은 바다 표면(.30)보다 높다: 걷는 높이도 보이는 바닥에 맞춘다 */ if(window.GH&&!window.GH.__odo){ var g0=window.GH, zA=coastZ(36)-.7, zB=ISL.z-ISL.r, g1=function(x,z){ var h=g0(x,z); if(x<ISL.x-8||x>ISL.x+8||z<zA-2||z>ISL.z+8) return h; if(Math.abs(x-36)<1.35&&z<zB+1.6){ var k=z<zA?1+(z-zA)/1.6:z>zB-.2?1-(z-zB+.2)/1.8:1, lo=z<zA?h:.31, v=lo+(.44-lo)*k; if(k>0&&v>h) h=v; } var d=Math.hypot(x-ISL.x,z-ISL.z); if(d<ISL.r){ var u=d<ISL.r-.8?.34:.31; if(u>h) h=u; } return h; }; Object.keys(g0).forEach(function(q){ g1[q]=g0[q]; }); g1.__odo=1; window.GH=g1; window.DECKS=(window.DECKS||[]).concat([[34.5,37.5,zA-1.8,zB+.6]]); /* 갈대·유목이 상판을 뚫고 나오지 않게(roadclear 가 치운다) */ }
   for(var ix=-ISL.r;ix<=ISL.r;ix+=2.2) for(var iz=-ISL.r;iz<=ISL.r;iz+=2.2){ if(ix*ix+iz*iz<=(ISL.r+.6)*(ISL.r+.6)) COL.bridge(ISL.x+ix,ISL.z+iz,1.3,1.3); }
 }
 
@@ -196,7 +197,9 @@ function decorMesh(){
   [[16,214],[28,252],[8.5,256],[44,214],[8.5,230],[44,288],[18,296],[8.5,300]].forEach(function(q){ if(isSea(q[0],q[1])) return; b.cy(0x7a5a3a,q[0],.7,q[1],.14,1.4); b.cone(0x3a8a4a,q[0],2.2,q[1],.9,2); b.cone(0x4a9a5a,q[0],3,q[1],.65,1.4); COL.circle(q[0],q[1],.3); });
   // 부두 + 방파제 길 + 오동도 동백숲
   b.bx(0x9a7a50,22,.2,302.5,3.4,.2,12.2); for(var pz=297;pz<=308;pz+=1.6){ b.cy(0x5a4028,20.5,.0,pz,.1,1.6); b.cy(0x5a4028,23.5,.0,pz,.1,1.6); } b.cy(0xe8e8e8,22,.9,308.4,.08,1.8); gl.sp(0xffe08a,22,1.9,308.4,.14);
-  b.bx(0xc0b8a8,36,.12,coastZ(36)+9.3,2.6,.24,ISL.z-ISL.r-coastZ(36)+.8); b.cy(0xd8c898,ISL.x,.1,ISL.z,ISL.r,.2); b.cy(0x7aaa5a,ISL.x,.16,ISL.z,ISL.r-.8,.2);
+  /* 물결(.30)에 잠기지 않는 콘크리트 방파제: 상판 + 양쪽 턱 + 볼라드 + 양 끝 비탈 + 물에 잠긴 테트라포드 */ var dA=coastZ(36)-.7, dB=ISL.z-ISL.r-.2, dL=dB-dA, dC=(dA+dB)/2; b.bx(0xc6beae,36,.16,dC,2.6,.56,dL); b.bx(0xc6beae,36,.24,dA-.78,2.6,.2,1.62,0,-.124); b.bx(0xc6beae,36,.29,dB+.78,2.6,.2,1.62,0,.075);
+  [-1.24,1.24].forEach(function(ex){ var e0=dA+.4, e1=309.4; b.bx(0xe4ddcf,36+ex,.49,(e0+e1)/2,.14,.12,e1-e0); for(var ez=e0+1;ez<e1;ez+=2.8){ b.cy(0xf2efe6,36+ex,.7,ez,.075,.46); b.cy(0xd8402f,36+ex,.84,ez,.08,.1); } for(ez=e0+2.6;ez<e1-1;ez+=1.25){ var tq=((ez*37)%5)/5; b.bx(0xa9a396,36+ex*1.36,.2+tq*.08,ez,.62,.22,.24,tq*3,.5,.4); b.bx(0x9c968a,36+ex*1.36,.22,ez+.1,.22,.6,.22,tq*2,.4,.7); } }); for(var jz=dA+2.2;jz<dB;jz+=2.2) b.bx(0xaea696,36,.442,jz,2.4,.006,.05);
+  b.cy(0xd8c898,ISL.x,.16,ISL.z,ISL.r,.3); b.cy(0x7aaa5a,ISL.x,.19,ISL.z,ISL.r-.8,.3);
   var tr0=[]; for(var ci=0;ci<20;ci++){ var an=rr(0,PI*2), rd=rr(2.6,6.2), qx, qz, fl=[], f; for(f=0;f<6;f++) fl.push([rr(-.5,.5),1.5+rr(-.2,.5),rr(-.5,.5)]);
     /* 동백열차 선로(반지름 약 5.3)를 비우고 안쪽(2.7~3.5)·바깥 띠(6.5)에만, 서로 1.5m 이상 띄워 심는다. 방파제·정류장·포토스팟·낚시터·등대 문 앞은 비운다 */
     if(rd>=4.4){ rd=6.5; } else rd=2.7+(rd-2.6)/1.8*.8;

@@ -7,7 +7,7 @@ G3.register('lm_r2',{ build:function(G){ if(!LM.ready) return;
   LM.site(G,{id:'seongsan',name:'성산일출봉·돌하르방',emoji:'🌋',pin:'🌋 성산일출봉',fact:'제주의 수성 화산 분화구, 유네스코 세계자연유산',hw:9,hd:8,seed:61,r:7,
     collide:[[0,0,6.2],[-7.5,-6,0.7],[7.5,-6,0.7]],
     build:function(g){ var ring=new T.Mesh(new T.CylinderGeometry(5.2,7.6,5.8,18,3,true),LM.M(0x6f8f4f,{side:T.DoubleSide})); ring.position.y=2.9; g.add(ring);
-      for(var i=0;i<18;i++){ var a=i/18*PI*2, h=1.7+((i*37)%5)*0.35; var c=new T.Mesh(new T.ConeGeometry(1.35,h,5),LM.M(i%3?0x7a9a58:0x62854a)); c.position.set(Math.cos(a)*4.9,h/2+4.9,Math.sin(a)*4.9); c.rotation.y=a; c.scale.set(1,1,1.3); g.add(c); }
+      /* 분화구 테두리의 바위 봉우리들 + 바다 쪽 절벽 결 */ var RP=[], WP=[]; for(var i=0;i<26;i++){ var a=i/26*PI*2, h=6+((i*37)%5)*.3; RP.push([Math.cos(a)*5.1,Math.sin(a)*5.1,h,1.25,.5]); } for(i=0;i<18;i++){ a=(i+.5)/18*PI*2; WP.push([Math.cos(a)*6.05,Math.sin(a)*6.05,3.9+((i*23)%4)*.35,1.5,.5]); } LM.crag(g,WP,{a:0x9c957a,b:0x5f5a44,cap:0x7f9d50,seed:13}); LM.crag(g,RP,{a:0xa09a7c,b:0x645f49,cap:0x86a552,y:3.2,seed:11});
       cyl(g,4.6,4.8,0.3,0x8aa45a,0,5.4,0,18); cyl(g,3.8,3.8,0.12,0xb9d89a,0,5.45,0,18); sph(g,3.4,0x4f8fb0,0,3,0,1,0.04,1);   // 분화구 + 호수빛
       for(i=0;i<8;i++){ var a2=i/8*PI*2; cyl(g,0.9,1.1,0.8,0x2a2a2e,Math.cos(a2)*8,0.3,Math.sin(a2)*8,6); }   // 현무암
       [-7.5,7.5].forEach(function(x){ var hg=new T.Group(); hg.position.set(x,0,-6); hg.rotation.y=x>0?PI*0.85:PI*1.15; g.add(hg);
@@ -33,10 +33,8 @@ G3.register('lm_r2',{ build:function(G){ if(!LM.ready) return;
   LM.site(G,{id:'dokdo',name:'독도',emoji:'🇰🇷',pin:'🇰🇷 독도',fact:'동해 가장 동쪽의 우리 땅, 동도와 서도',hw:9,hd:6,seed:71,r:6.5,xmin:60,
     collide:[[-3.2,0,2.6],[4.4,0.2,1.8]],
     build:function(g){ sph(g,9,0x3f78a8,0,-0.1,0,1,0.02,0.7);
-      var W=new T.Mesh(new T.ConeGeometry(3,7.6,7),LM.M(0x8a8478)); W.position.set(-3.2,3.8,0); W.scale.set(1,1,0.9); g.add(W); var W2=new T.Mesh(new T.ConeGeometry(1.9,5,6),LM.M(0x78726a)); W2.position.set(-5.2,2.5,0.7); g.add(W2);
-      var E=new T.Mesh(new T.ConeGeometry(2.2,5.2,7),LM.M(0x938d80)); E.position.set(4.4,2.6,0.2); g.add(E);
-      [[-3.2,7.2],[4.4,5.2]].forEach(function(p){ sph(g,1.0,0x5f9a4a,p[0],p[1]-1,0,1.2,0.4,1); });
-      for(var i=0;i<7;i++){ var a=i*0.9; sph(g,0.5+((i*13)%3)*0.2,0x7a7468,Math.cos(a)*6.5,0.2,Math.sin(a)*4.5,1,0.7,1); }
+      /* 서도(뾰족)·동도(넓적) */ LM.crag(g,[[-3.3,0,7.6,2.5,.3],[-4.7,.6,5.4,1.75,.35],[-2,-.7,4.6,1.6,.4],[-3,1.3,3.4,1.3,.5],[-1.3,.9,2.2,.95,.5]],{a:0xa89f90,b:0x5d564d,cap:0x7f9a55,seed:3}); LM.crag(g,[[4.3,.1,5.3,2.2,.62],[5.7,.5,3.9,1.3,.6],[3,-.6,3.5,1.35,.55],[4.6,-1.3,2.6,1.1,.6]],{a:0xada392,b:0x635b50,cap:0x7f9a55,seed:8});
+      for(var i=0;i<7;i++){ var a=i*0.9; LM.crag(g,[[Math.cos(a)*6.5,Math.sin(a)*4.5,.7+((i*13)%3)*.25,.55+((i*13)%3)*.12,.6]],{a:0x9a9184,b:0x5d564d,seed:20+i}); }
       box(g,0.08,2.6,0.08,0xd8d8d8,4.4,6.2,0.2); box(g,1.2,0.8,0.04,0xf4f4f4,4.9,7.2,0.2); sph(g,0.14,0xd8402f,4.9,7.2,0.25);
       for(i=0;i<5;i++){ var a3=i*1.3; var bird=new T.Mesh(new T.ConeGeometry(0.12,0.4,4),LM.M(0xf2f2f2)); bird.rotation.z=PI/2; bird.position.set(-2+Math.cos(a3)*3,8+i*0.4,Math.sin(a3)*2); g.add(bird); }
       LM.plate(g,'🇰🇷 독도','동해의 우리 땅','#2a5a8a',0,1.6,5); } });
@@ -44,11 +42,8 @@ G3.register('lm_r2',{ build:function(G){ if(!LM.ready) return;
   /* ⛰️ 설악산 울산바위 */
   LM.site(G,{id:'ulsanbawi',name:'설악산 울산바위',emoji:'⛰️',pin:'⛰️ 울산바위',fact:'설악산의 6개 암봉으로 이뤄진 거대한 병풍 바위',hw:9,hd:6,seed:79,r:7,
     collide:[[0,0,6.5,3.6]],
-    build:function(g){ var G1=0xa8a498, G2=0x8e8a7e, G3c=0xb8b4a6;
-      for(var i=0;i<6;i++){ var x=-7.5+i*3, h=8+((i*37)%5)*1.2; var r=new T.Mesh(new T.CylinderGeometry(1.4-((i*13)%3)*0.2,1.9,h,6),LM.M(i%2?G1:G3c)); r.position.set(x,h/2,((i*29)%3-1)*0.8); r.rotation.y=i; g.add(r);
-        var t=new T.Mesh(new T.ConeGeometry(1.4,2.2,6),LM.M(G2)); t.position.set(x,h+0.8,((i*29)%3-1)*0.8); t.rotation.y=i; g.add(t); }
-      box(g,18,2,5,0x7a8a6a,0,0.8,0); for(i=0;i<10;i++) cone(g,0.8,2.4,0x3f6f46,-8+i*1.8,2.4,2.6+((i*17)%3)*0.4,6);
-      sph(g,1.4,0xe8f0f8,-1.5,9.6,0,1,0.4,1); sph(g,1.0,0xe8f0f8,4.5,10.5,0,1,0.4,1);
+    build:function(g){ /* 병풍처럼 늘어선 여섯 암봉 + 사이를 메우는 작은 바위 */ var P=[], i, x, h; for(i=0;i<6;i++){ x=-7.3+i*2.95; h=8.2+((i*37)%5)*1.15; P.push([x,((i*29)%3-1)*.35,h,1.95,.6]); P.push([x+.95,.5-((i*13)%3)*.5,h*.8,1.25,.55]); if(i<5) P.push([x+1.55,((i*17)%3-1)*.6,h*.62,1.15,.6]); P.push([x-.35,-1.35,h*(.36+((i*7)%4)*.07),1.05,.5]); P.push([x+.5,1.35,h*(.42+((i*5)%3)*.08),1.1,.5]); }
+      LM.crag(g,P,{a:0xc3bcb0,b:0x756e64,seed:5}); /* 밑동 숲: 단풍·소나무 */ for(i=0;i<22;i++){ var a=i/22*PI*2, px=Math.cos(a)*(8.5-(i%3)*.25), pz=Math.sin(a)*2.5, s=.7+((i*37)%5)*.12; cyl(g,.05*s,.07*s,.5*s,0x6a5038,px,.22*s,pz,6); for(var k=0;k<3;k++) cone(g,(.62-k*.15)*s,.75*s,i%4===1?0x6f8a3e:0x3f6b46,px,(.68+k*.42)*s,pz,8); }
       LM.plate(g,'⛰️ 울산바위','설악산','#5a5a50',0,1.6,4.2); } });
 
   /* 🏘️ 부산 감천문화마을 */

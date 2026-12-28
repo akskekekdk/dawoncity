@@ -18,7 +18,7 @@ window.G3.register('worldfix',{ build:function(G){
     if(ws==null) return;                    // 물이 없음
     ws-=2.5; we+=2.5; var len=we-ws, cx=(ws+we)/2;
     COL.bridge(cx,z0,len/2,2.0);
-    box(len,0.3,3.6,wood,cx,0.28,z0); box(len,0.5,0.14,rail,cx,0.72,z0-1.8); box(len,0.5,0.14,rail,cx,0.72,z0+1.8);
+    box(len,0.3,3.6,wood,cx,0.28,z0); /* 오동도 방파제(x 36)와 만나는 곳은 난간을 터서 지나다닌다 */ var gap=z0===312&&ws<34&&we>38; [-1.8,1.8].forEach(function(rz){ if(gap){ var l1=34.5-ws, l2=we-37.5; box(l1,0.5,0.14,rail,ws+l1/2,0.72,z0+rz); box(l2,0.5,0.14,rail,37.5+l2/2,0.72,z0+rz); } else box(len,0.5,0.14,rail,cx,0.72,z0+rz); });
     for(var p=ws+1.5;p<we;p+=6){ box(0.4,1.4,0.4,pile,p,-0.2,z0-1.7); box(0.4,1.4,0.4,pile,p,-0.2,z0+1.7); var l=new T.Mesh(new T.SphereGeometry(0.14,8,6),lamp); l.position.set(p,1.3,z0-1.8); root.add(l); }
     made.push([Math.round(cx),z0,Math.round(len)]);
   });

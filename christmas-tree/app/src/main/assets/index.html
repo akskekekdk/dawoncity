@@ -1384,7 +1384,7 @@ function updateHub3In(dt,joyW){
   const tvz = joy.active? -joy.dy*WALK*spdK : 0;   // 위로 밀면 앞으로(+z)
   const s=Math.min(1,dt*(joy.active?20:28));       // 더 즉각적으로(놓으면 빨리 멈춤) → 원하는 곳에 정확히
   P.vx += (tvx-P.vx)*s; P.vz += (tvz-P.vz)*s;
-  { const SW=window.SWIM, k=(SW&&SW.on)?SW.speedK:1, nx=P.px+P.vx*dt*k, nz=P.pz+P.vz*dt*k; const r=SW?SW.step(P,nx,nz,0.28):COL.move(P.px,P.pz,nx,nz,0.28); P.px=r[0]; P.pz=r[1]; }
+  { const SW=window.SWIM, k=(SW&&SW.on)?SW.speedK:1, nx=P.px+P.vx*dt*k, nz=P.pz+P.vz*dt*k; const r=SW?SW.step(P,nx,nz,0.28):COL.move(P.px,P.pz,nx,nz,0.28); P.px=r[0]; P.pz=r[1]; if(window.LOOKOUT&&LOOKOUT.body) LOOKOUT.body(P,0.24,true); }
   P.px=Math.max(TOWN.minX,Math.min(TOWN.maxX,P.px));
   P.pz=Math.max(TOWN.minZ,Math.min(TOWN.maxZ,P.pz));
   P.moving = Math.hypot(P.vx,P.vz)>0.08;

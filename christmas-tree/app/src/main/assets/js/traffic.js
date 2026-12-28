@@ -288,6 +288,7 @@
     if(!c.length) return; q=c[(rnd()*c.length)|0]; var rt=TR.routes[q[2]];
     far.route=rt; far.s=q[3]; far.dir=rnd()<0.5?1:-1; far.lane=laneOf(rt,far.type); fixSpawn(far); far.speed=far.v0*0.8; far.yaw=0; far.fl=null; far.ut=false; far.utRet=null; far.lastLink=null; far.cool=1; far.stopT=0; far.blk=0; far.offT=0; far._init=0; far.tp=1; }
 
+  /* 지금 화면에 보이는가(보이는 차를 눈앞에서 지우지 않으려고) */ var SV=null; function seen(v,d){ if(d>60) return false; var c=G3.camera; if(!c) return true; SV=SV||new THREE.Vector3(); SV.set(v.x,gy(v.x,v.z)+.7,v.z).project(c); return SV.z<1&&Math.abs(SV.x)<1.08&&Math.abs(SV.y)<1.1; }
   var NIGHTV=0;
   function updateVehicles(dt,P){ try{ NIGHTV=G3b.night(); }catch(e){}
     var o={x:0,z:0,h:0}, i;
@@ -299,10 +300,10 @@
         driveRoute(v,dt,o);
         if(!v.taxi&&COL.inWater(v.x,v.z)){ respawn(v); v.tp=1; continue; }   // 물에 들어간 탈것은 즉시 다른 도로로
         // 막혀 못 가는 탈것은 오래 두지 않고(멀면 8초, 가까우면 20초) 다른 도로로 옮긴다
-        if(v.speed<0.4&&!v.taxi&&!v.wait){ v.stk=(v.stk||0)+dt; var inSolid=false; if(v.stk>1.5){ var qs=COL.resolve(v.x,v.z,0.5); inSolid=Math.abs(qs[0]-v.x)+Math.abs(qs[1]-v.z)>0.4; } if(inSolid||v.stk>(Math.hypot(v.x-P.px,v.z-P.pz)>70?8:20)){ v.stk=0; respawn(v); v.tp=1; } } else v.stk=Math.max(0,(v.stk||0)-dt*2);
+        if(v.speed<0.4&&!v.taxi&&!v.wait){ v.stk=(v.stk||0)+dt; var inSolid=false; if(v.stk>1.5){ var qs=COL.resolve(v.x,v.z,0.5); inSolid=Math.abs(qs[0]-v.x)+Math.abs(qs[1]-v.z)>0.4; } var dS=Math.hypot(v.x-P.px,v.z-P.pz); if((inSolid||v.stk>(dS>70?8:20))&&(v.stk>75||!seen(v,dS))){ v.stk=0; respawn(v); v.tp=1; } } else v.stk=Math.max(0,(v.stk||0)-dt*2);
         if(v.speed>0.2){ var fx=v.x+Math.sin(v.h)*0.9, fz=v.z+Math.cos(v.h)*0.9, qa=COL.resolve(fx,fz,v.type==='car'?0.7:0.4); var pu=Math.abs(qa[0]-fx)+Math.abs(qa[1]-fz), wt=COL.inWater(fx,fz);
           if((pu>0.12||wt)&&v.type==='car'&&(v.sl=(v.sl||0)+dt)<5){ /* 얼어붙지 않고 비켜서 차로로 돌아간다 */ posV(v,v.s,o); var lx=o.x-v.x, lz=o.z-v.z, ld=Math.hypot(lx,lz)||1, mv=Math.min(ld,1.6*dt), nx=(wt?px0:v.x+clamp(qa[0]-fx,-3*dt,3*dt))+lx/ld*mv, nz=(wt?pz0:v.z+clamp(qa[1]-fz,-3*dt,3*dt))+lz/ld*mv; qs=COL.resolve(nx,nz,.5); if(COL.inWater(nx,nz)||Math.abs(qs[0]-nx)+Math.abs(qs[1]-nz)>.55){ nx=px0; nz=pz0; } v.x=nx; v.z=nz; v.speed=Math.min(v.speed,1.8); posV(v,clamp(v.s+v.dir*2.5,0,v.route.L),o); v.h+=clamp(angd(Math.atan2(o.x-v.x,o.z-v.z),v.h),-1.1*dt,1.1*dt); }
-          else if(pu>0.12||wt){ v.x=px0; v.z=pz0; v.h=ph0; v.s=ps0; v.route=pr0; v.dir=pd0; v.lane=pl0; v.yaw=0; v.ut=pu0; v.utRet=pur0; v.speed=0; v.stopT=0.3; v.blk=(v.blk||0)+dt; var dP=Math.hypot(v.x-P.px,v.z-P.pz); if(v.blk>(v.ut?1.2:(dP>70?4:14))&&!v.taxi){ v.blk=0; respawn(v); v.tp=1; } } else { v.blk=0; if(v.sl) v.sl=Math.max(0,v.sl-dt*2); } }
+          else if(pu>0.12||wt){ v.x=px0; v.z=pz0; v.h=ph0; v.s=ps0; v.route=pr0; v.dir=pd0; v.lane=pl0; v.yaw=0; v.ut=pu0; v.utRet=pur0; v.speed=0; v.stopT=0.3; v.blk=(v.blk||0)+dt; var dP=Math.hypot(v.x-P.px,v.z-P.pz); if(v.blk>(v.ut?1.2:(dP>70?4:14))&&!v.taxi&&(v.blk>45||!seen(v,dP))){ v.blk=0; respawn(v); v.tp=1; } } else { v.blk=0; if(v.sl) v.sl=Math.max(0,v.sl-dt*2); } }
       }
       var near=Math.abs(v.x-P.px)<110&&Math.abs(v.z-P.pz)<110;
       var g=v.mesh.g; g.visible=near&&!(v.type==='car'&&v.hiddenCar);
@@ -320,6 +321,7 @@
   var MASS={car:2.2,bike:0.7,kick:0.5}, crashCD=0, toastCD=0, AC0=null;
   function crashSound(v){ try{ AC0=AC0||new (window.AudioContext||window.webkitAudioContext)(); if(AC0.state==='suspended') AC0.resume(); var t=AC0.currentTime, o=AC0.createOscillator(), g=AC0.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(45,t+0.25); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(Math.min(0.35,0.1+v*0.04),t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.3); o.connect(g); g.connect(AC0.destination); o.start(t); o.stop(t+0.32); }catch(e){} }
   function circlesOf(x,z,h,type){ var sx=Math.sin(h), cz=Math.cos(h); if(type==='car') return [[x+sx*0.5,z+cz*0.5,0.62],[x-sx*0.5,z-cz*0.5,0.62]]; return [[x,z,type==='bike'?0.5:0.42]]; }
+  /* 버스·차 모서리에 부딪힘(lookout.js 가 상자로 판정) */ TR.hit=function(o,h,sp,big){ if(FLY||RID) return; launch({h:h,speed:sp,type:big?'car':o&&o.type||'car',big:big},G3.state().P); if(o&&o.speed!=null&&!big){ o.stopT=2.4; o.speed*=.3; } else if(o&&o.v!=null) o.v=0; };
   TR.crash=crashSound; TR.ride=function(){ return RID; };
   function collidePlayerVehicle(dt){ if(window.CARSOLID&&!CARSOLID.off) return; /* 상자 충돌은 carsolid.js */
     crashCD-=dt; toastCD-=dt; var me=null;
@@ -359,7 +361,7 @@
     FLY={vx:dx*(3.5+sp*0.9)+(rnd()-0.5)*1.4, vz:dz*(3.5+sp*0.9)+(rnd()-0.5)*1.4, vy:5.2+(v.type==='car'?2.2:0), y:0.3, t:0, down:0, bounced:false, spin:(rnd()<0.5?1:-1)};
     TR.flying=true; v.stopT=2.4; v.speed*=0.3; P.dir=dx>0?-1:1;
     var msg={car:['💥 쾅! 차에 치여 날아갔다!','🚨 빵빵! 조심하세요!'],bike:['💫 자전거에 쾅! 날아갔다!'],kick:['💫 킥보드에 쾅! 날아갔다!']}[v.type];
-    toast(msg[(rnd()*msg.length)|0]); try{ if(window.popBubble) popBubble('💫','hero'); }catch(e){} }
+    toast(v.big?'💥 쾅! 버스에 부딪혀 날아갔다!':msg[(rnd()*msg.length)|0]); try{ if(window.popBubble) popBubble('💫','hero'); }catch(e){} }
 
   function stepFly(dt,P){
     var F=FLY; F.t+=dt; var T=G3.state().TOWN;
@@ -433,7 +435,7 @@
       window.CAM_MOVE={vx:P.vx||0,vz:P.vz||0,ref:1.87,extra:0.3}; return true; }
     if(RID){ ridePlayer(dt,joy,P,M3,D3); return true; }
     // 걷는 중 충돌 판정
-    for(var i=0;i<TR.V.length;i++){ var v=TR.V[i]; if(v.taken||v.parked||v.speed<HIT_SPEED) continue;
+    if(!(window.LOOKOUT&&LOOKOUT.body)) for(var i=0;i<TR.V.length;i++){ var v=TR.V[i]; if(v.taken||v.parked||v.speed<HIT_SPEED) continue;   /* 평소에는 lookout.js 의 상자 판정이 맡는다 */
       var d=Math.hypot(v.x-P.px,v.z-P.pz); if(d<TYPES[v.type].r+0.25){ launch(v,P); return true; } }
     return false; };
 
