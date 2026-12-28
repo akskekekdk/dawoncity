@@ -43,5 +43,7 @@ function moveTo(o,x,z){ var dx=x-o.x, dz=z-o.z, x0=o.x, z0=o.z; o.x=x; o.z=z; va
 CS.nose=function(){ var C=window.CAR; if(!C||!C.driving||C.kind&&C.kind!=='car'||window.AVM&&AVM.auto) return; var x=C.x, z=C.z, s=Math.sin(C.h), c=Math.cos(C.h), L=.42, r=.42, px=0, pz=0; for(var it=0;it<4;it++){ var any=false; for(var k=-1;k<2;k++){ var ax=x+s*L*k, az=z+c*L*k, rr=k?r:(C.RAD||.555)-.01, q=COLR.resolve(ax,az,rr), dx=q[0]-ax, dz=q[1]-az; if(Math.abs(dx)+Math.abs(dz)<.004) continue; any=true; x+=dx; z+=dz; px+=dx; pz+=dz; } if(!any) break; }
   var l=Math.hypot(px,pz); if(l<.004){ CS._n=[C.x,C.z,C.h]; return; } if(any||l>.6||COLR.inWater(x,z)){ /* 양쪽에 끼면 직전 자리·방향으로 */ if(CS._n&&Math.hypot(CS._n[0]-C.x,CS._n[1]-C.z)<1.2){ C.h=CS._n[2]; moveTo(C,CS._n[0],CS._n[1]); C.speed*=.4; } return; }
   moveTo(C,x,z); var into=-(s*px+c*pz)/l*Math.sign(C.speed||1); if(into>.25){ var v=Math.abs(C.speed); C.speed*=1-Math.min(.95,into*into); if(v*into>2&&cd<=0){ cd=.5; if(TRAFFIC.crash) TRAFFIC.crash(v*into*.7); if(window.FPV&&FPV.on&&FPV.jolt) FPV.jolt(.4); } } CS.noseN=(CS.noseN||0)+1; };
+/* 느린 기기에서 한 프레임을 여러 걸음으로 나눌 때, 걸음마다 불러 차를 뛰어넘지 않게 한다 */
+CS.tick=function(dt){ if(CS.off||!meNow()) return; step(dt); CS.nose(); };
 G3.register('carsolid',{build:function(){},update:function(dt,G){ dt=Math.min(dt||.016,.1); cd-=dt; tcd-=dt; if(CS.off||G&&G.state&&G.state().MODE!=='hub') return; step(dt); CS.nose(); }});
 })();

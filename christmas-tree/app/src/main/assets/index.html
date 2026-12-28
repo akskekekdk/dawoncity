@@ -940,13 +940,17 @@ function smoothDt(d){ if(Math.abs(d-sdt)>0.03){ sdt=d; sdr=0; return d; } sdt+=(
 /* 탈것을 탈 때는 기기가 버티면 초당 60장까지 그린다. 평균이 24ms 를 넘게 밀리면 30장으로 돌아가 30초 뒤 다시 시도한다 */
 let hfAvg=16, hfOff=0, hfN=0;
 function frameGap(ts){ const fast=!!((window.CAVE3D&&CAVE3D.on)||(window.FPV&&FPV.on)||(window.CAR&&CAR.driving)); if(!fast||ts<hfOff){ hfN=0; return 30; } const g=ts-lastFrame; if(g>4&&g<200){ hfAvg+=(g-hfAvg)*0.04; if(++hfN>75&&hfAvg>24){ hfOff=ts+30000; hfAvg=16; hfN=0; } } return 13; }
+/* 느린 기기(초당 20장 아래)에서도 게임이 느린 화면처럼 굴러가지 않게: 한 프레임이 길면 0.05초 이하로 나눠 여러 번 움직이고 그리기는 한 번만 한다.
+   앱이 뒤에 있다 돌아온 긴 틈(0.5초 넘음)은 한 걸음으로만 친다. 움직임 계산 자체가 무거운 기기에서는 나누지 않는다 */
+let subMs=2;
+function steps(raw,fn){ const n=raw>0.06&&subMs<9?Math.min(4,Math.ceil(raw/0.05)):1, d=n>1?Math.min(0.05,raw/n):0; if(n>1){ const t0=performance.now(); for(let k=1;k<n;k++){ const m=MODE; fn(d); if(MODE!==m||transitioning) break; if(m==='hub'&&window.CARSOLID&&CARSOLID.tick) CARSOLID.tick(d); } subMs+=((performance.now()-t0)/(n-1)-subMs)*0.1; } else if(subMs>2) subMs-=0.01; return d; }
 function render(ts){
-  const dt=smoothDt(Math.min(0.05,(ts-prevTs)/1000)||0.016); prevTs=ts;
-  if(window.CAVE3D&&CAVE3D.on){ if(ctx) ctx.clearRect(0,0,W,H); CAVE3D.frame(dt); return; }   // 🔦 3D 동굴 탐험 중에는 마을을 멈춘다
+  let raw=(ts-prevTs)/1000||0.016; prevTs=ts; if(raw>0.5||raw<=0) raw=raw>0?0.05:0.016; const slow=raw>0.06&&subMs<9; const dt=slow?Math.min(0.05,raw/Math.min(4,Math.ceil(raw/0.05))):smoothDt(Math.min(0.05,raw)), gdt=slow?Math.min(0.1,raw):dt;
+  if(window.CAVE3D&&CAVE3D.on){ if(ctx) ctx.clearRect(0,0,W,H); CAVE3D.frame(gdt); return; }   // 🔦 3D 동굴 탐험 중에는 마을을 멈춘다
   if(!worldInit) initWorld();
-  if(MODE==='hub'){ updateHub3(dt); drawHub3(ts,dt); return; }   // 집=동물의숲식 3D 마을
+  if(MODE==='hub'){ if(slow) steps(raw,updateHub3); if(MODE==='hub'){ updateHub3(dt); drawHub3(ts,gdt); } return; }   // 집=동물의숲식 3D 마을
   if(isRoom3(MODE)){             // 실내 3D 디오라마
-    if(window.engine3d){ window.engine3d.setActive(true); updateRoom3(dt); window.engine3d.render(ts,dt); ctx.clearRect(0,0,W,H); }
+    if(window.engine3d){ window.engine3d.setActive(true); if(slow) steps(raw,updateRoom3); if(isRoom3(MODE)) updateRoom3(dt); window.engine3d.render(ts,gdt); ctx.clearRect(0,0,W,H); }
     if(joy.active && !emoteOpen) drawJoystick();
     return;
   }
@@ -1184,7 +1188,7 @@ function initWorld(){ hero.x=W*0.5; hero.y=H*0.72; dog.x=W*0.4; dog.y=H*0.77; ma
   P.px=0; P.pz=0; P.vx=0; P.vz=0; D3.px=0.42; D3.pz=-0.5; M3.px=-0.5; M3.pz=-0.12; worldInit=true;
   try{ const sv=JSON.parse(localStorage.getItem('lastPos')||'null'); if(sv&&isFinite(sv.x)&&isFinite(sv.z)) SPAWN={x:+sv.x,z:+sv.z}; }catch(e){} placeSpawn();
   setRoomUI(); }
-function savePos(){ try{ if(worldInit && window.__loadDone /* 불러오는 동안의 원점을 저장하지 않게 */ && MODE==='hub' && !transitioning && !(window.CAR&&CAR.driving) && !(window.BOAT&&BOAT.riding) && !['RIDE','ACT','BUS','BALLOON','TAXI','TRAFFIC','CABLE','SIT'].some(k=>window[k]&&(window[k].riding||k==='TAXI'&&window[k].active)) /* 타는 중에는 마지막으로 서 있던 땅을 기억한다 */) localStorage.setItem('lastPos',JSON.stringify({x:+P.px.toFixed(2),z:+P.pz.toFixed(2)})); }catch(e){} }
+function savePos(){ try{ if(worldInit && window.__loadDone /* 불러오는 동안의 원점을 저장하지 않게 */ && MODE==='hub' && P.pz>-200 /* 무인도에서는 떠나온 자리를 남긴다 */ && !transitioning && !(window.CAR&&CAR.driving) && !(window.BOAT&&BOAT.riding) && !['RIDE','ACT','BUS','BALLOON','TAXI','TRAFFIC','CABLE','SIT'].some(k=>window[k]&&(window[k].riding||k==='TAXI'&&window[k].active)) /* 타는 중에는 마지막으로 서 있던 땅을 기억한다 */) localStorage.setItem('lastPos',JSON.stringify({x:+P.px.toFixed(2),z:+P.pz.toFixed(2)})); }catch(e){} }
 /* 누르고 있던 손가락: 앱이 뒤로 가면(전화·홈 단추) 모두 뗀 것으로 알린다 — 돌아왔을 때 차가 저절로 가거나 단추가 눌린 채 남지 않게 */
 const DOWN=new Map(); window.addEventListener('pointerdown',e=>DOWN.set(e.pointerId,e.target),true); ['pointerup','pointercancel'].forEach(n=>window.addEventListener(n,e=>DOWN.delete(e.pointerId),true));
 function liftAll(){ const L=[...DOWN]; DOWN.clear(); L.forEach(([id,t])=>{ try{ (t&&t.isConnected?t:window).dispatchEvent(new PointerEvent('pointercancel',{pointerId:id,bubbles:true,cancelable:true})); }catch(e){} }); joy.active=false; joy.dx=joy.dy=0; if(typeof PTRS!=='undefined') PTRS.clear(); pinching=false; }
@@ -2241,7 +2245,7 @@ function updateNearest(){
   if(window.ACT && ACT.riding) return;
   if(window.TAXI && TAXI.active) return;   // 택시 탑승 중엔 상호작용 없음
   if(window.BUS){ if(BUS.riding) return; const bs=BUS.nearStop(P.px,P.pz); if(bs){ bestD=-1; nearest={px:bs.x,pz:bs.z,verb:bs.label,kind:'bus',bus:bs.bus}; } }
-  if(window.RIDE){ if(RIDE.riding) return; for(let ri=0;ri<RIDE.stops.length;ri++){ const sp=RIDE.stops[ri]; if(Math.hypot(P.px-sp.x,P.pz-sp.z)<sp.r && (!sp.when||sp.when())){ bestD=-1; nearest={px:sp.x,pz:sp.z,verb:(typeof sp.label==='function'?sp.label():sp.label),kind:'ride',rid:sp.id,stop:sp}; } } }
+  if(window.RIDE){ if(RIDE.riding) return; let rb=1e9; /* 자리가 겹치면 더 가까운 쪽 */ for(let ri=0;ri<RIDE.stops.length;ri++){ const sp=RIDE.stops[ri], rd=Math.hypot(P.px-sp.x,P.pz-sp.z); if(rd<sp.r && rd<rb && (!sp.when||sp.when())){ rb=rd; bestD=-1; nearest={px:sp.x,pz:sp.z,verb:(typeof sp.label==='function'?sp.label():sp.label),kind:'ride',rid:sp.id,stop:sp}; } } }
   if(window.CABLE){ if(CABLE.riding) return; for(let ci=0;ci<CABLE.stops.length;ci++){ const sp=CABLE.stops[ci]; if(Math.hypot(P.px-sp.x,P.pz-sp.z)<sp.r){ bestD=-1; nearest={px:sp.x,pz:sp.z,verb:sp.label,kind:'cable',to:sp.to}; } } }
   if(window.BALLOON){ if(BALLOON.riding) return; const bp=BALLOON.pad; if(bp){ const d=Math.hypot(P.px-bp.x,P.pz-bp.z); if(d<(bp.r||2.8)){ bestD=-1; nearest={px:bp.x,pz:bp.z,verb:'🎈 열기구 타기',kind:'balloon'}; } } }
   if(window.BOAT){ if(BOAT.riding) return; const dk=BOAT.dock; if(dk){ const d=Math.hypot(P.px-dk.x,P.pz-dk.z); if(d<(dk.r||2.6)){ bestD=-1; nearest={px:dk.x,pz:dk.z,verb:'⛵ 배 타기',kind:'boat'}; } } }
