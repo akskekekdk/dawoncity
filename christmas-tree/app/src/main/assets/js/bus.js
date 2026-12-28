@@ -77,6 +77,16 @@ function relaxLoop(P,km){ var ds=1.5, pts=resample(P,ds), it, i, n;
   sh.forEach(function(c){ for(var pass=0;pass<60;pass++) for(var w=-7;w<=7;w++){ var j=((c+w)%n+n)%n, p0=pts[(j-1+n)%n], p1=pts[(j+1)%n], mx=pts[j][0]+((p0[0]+p1[0])/2-pts[j][0])*.6, mz=pts[j][1]+((p0[1]+p1[1])/2-pts[j][1])*.6; if(COL.inWater(mx,mz)&&!COL.inWater(pts[j][0],pts[j][1])) continue; pts[j][0]=mx; pts[j][1]=mz; } }); pts[n]=[pts[0][0],pts[0][1]];
   var cum=[0], L=0; for(i=1;i<pts.length;i++){ L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); cum.push(L); }
   return {pts:pts,cum:cum,L:L,iters:it,uturns:NU}; }
+/* 모퉁이를 펴면서 길 한가운데로 쏠린 구간을 제 차로(오른쪽)로 되민다: 마주 오는 차와 부딪히지 않게 */
+function keepRight(path){ var P=path.pts, n=P.length-1, R=keepRight.R, i, j, k; if(!R){ R=keepRight.R=[]; TR.routes.forEach(function(rt){ if(rt.types.indexOf('car')<0||rt.isUT) return; var x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; rt.pts.forEach(function(p){ x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); z0=Math.min(z0,p[1]); z1=Math.max(z1,p[1]); }); R.push([rt,x0-4,x1+4,z0-4,z1+4]); }); }
+  var raw=new Float32Array(n), N=[], any=0; for(i=0;i<n;i++){ var p=P[i], a=P[(i-1+n)%n], c=P[i+1>=n?0:i+1], h=Math.atan2(c[0]-a[0],c[1]-a[1]), sh=Math.sin(h), ch=Math.cos(h), bl=null, bw=1e9; N.push([-ch,sh]);
+    for(j=0;j<R.length;j++){ var r=R[j]; if(p[0]<r[1]||p[0]>r[2]||p[1]<r[3]||p[1]>r[4]) continue; var q=r[0].pts, md=(r[0].nl?r[0].med+1.25:1.1); for(k=1;k<q.length;k++){ var dx=q[k][0]-q[k-1][0], dz=q[k][1]-q[k-1][1], l2=dx*dx+dz*dz||1, u=((p[0]-q[k-1][0])*dx+(p[1]-q[k-1][1])*dz)/l2; if(u<-.02||u>1.02) continue; var l=Math.sqrt(l2), ca=(dx*sh+dz*ch)/l; if(Math.abs(ca)<.86) continue; var ex=p[0]-q[k-1][0]-dx*u, ez=p[1]-q[k-1][1]-dz*u, lat=(ca>0?1:-1)*(-ex*dz+ez*dx)/l; if(Math.abs(lat)<bw){ bw=Math.abs(lat); bl=[lat,md]; } } }
+    if(!bl||bl[0]<-1.1||bl[0]>=bl[1]) continue; var need=Math.min(1.7,bl[1]-bl[0]); for(;need>.1;need-=.25){ var X=p[0]+N[i][0]*need, Z=p[1]+N[i][1]*need, s=COL.resolve(X,Z,.95); if(!COL.inWater(X,Z)&&Math.abs(s[0]-X)+Math.abs(s[1]-Z)<.05) break; } if(need>.1){ raw[i]=need; any++; } }
+  if(!any) return; var W=6, off=new Float32Array(n); for(i=0;i<n;i++){ var m=0; for(j=-W;j<=W;j++){ var v=raw[(i+j+n)%n]*(.5+.5*Math.cos(j/(W+1)*PI)); if(v>m) m=v; } off[i]=m; } for(k=0;k<2;k++){ var o2=off.slice(); for(i=0;i<n;i++) off[i]=(o2[(i-1+n)%n]+2*o2[i]+o2[(i+1)%n])/4; }
+  for(i=0;i<n;i++){ var nx=P[i][0]+N[i][0]*off[i], nz=P[i][1]+N[i][1]*off[i]; if(off[i]>.02&&!COL.inWater(nx,nz)) P[i]=[nx,nz]; } P[n]=[P[0][0],P[0][1]];
+  /* 안쪽으로 밀려 점이 몰리거나 꺾인 모퉁이만 다시 편다 */
+  for(var it=0;it<6;it++){ var Q=resample(P,1.5); n=Q.length-1; if(n>4&&Math.hypot(Q[n][0]-Q[0][0],Q[n][1]-Q[0][1])<.9){ Q.pop(); n--; } var bad=0; for(var ps=0;ps<30;ps++){ bad=0; for(i=0;i<=n;i++){ var A=Q[(i+n)%(n+1)], B=Q[i], C=Q[(i+1)%(n+1)]; if(Math.abs(wrap(Math.atan2(C[0]-B[0],C[1]-B[1])-Math.atan2(B[0]-A[0],B[1]-A[1])))<.27) continue; bad++; for(j=-2;j<=2;j++){ var t=(i+j+n+1)%(n+1), q0=Q[(t+n)%(n+1)], q1=Q[(t+1)%(n+1)], X2=Q[t][0]+((q0[0]+q1[0])/2-Q[t][0])*.5, Z2=Q[t][1]+((q0[1]+q1[1])/2-Q[t][1])*.5; if(!COL.inWater(X2,Z2)||COL.inWater(Q[t][0],Q[t][1])) Q[t]=[X2,Z2]; } } if(!bad) break; } P.length=0; for(i=0;i<=n;i++) P.push(Q[i]); P.push([Q[0][0],Q[0][1]]); if(!bad) break; }
+  n=P.length-1; var cum=[0], L=0; for(i=1;i<=n;i++){ L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]); cum.push(L); } path.cum=cum; path.L=L; path.kept=any; }
 function legOK(rp){ return rp&&rp.length>1; }
 function buildLine(def,idx){
   var cands=[], n=def.n||10, i, A;
@@ -98,9 +108,9 @@ function buildLine(def,idx){
   var joints=[], all=[];
   legs.forEach(function(lg,li){ var Pf=fixHairpins(lg), Pc=chaikin(Pf,2); joints.push(all.length); for(var q=(li===0?0:1);q<Pc.length;q++){ var l=all[all.length-1]; if(l&&Math.hypot(Pc[q][0]-l[0],Pc[q][1]-l[1])<0.05) continue; all.push([Pc[q][0],Pc[q][1]]); } });
   var jpts=joints.map(function(j){ return [all[j][0],all[j][1]]; });
-  var path=relaxLoop(all,BKM), pts=path.pts, cum=path.cum, L=path.L, stopS=[];
+  var path=relaxLoop(all,BKM), pts=path.pts, L, stopS=[]; try{ keepRight(path); }catch(e){ console.warn('[bus] 차로',e); } var cum=path.cum; L=path.L;
   jpts.forEach(function(jp){ var bi=0, bd=1e9; for(var q=0;q<pts.length-1;q++){ var d=Math.hypot(pts[q][0]-jp[0],pts[q][1]-jp[1]); if(d<bd){ bd=d; bi=q; } } stopS.push(cum[bi]); });
-  var line={def:def,name:def.name,col:def.col,pts:pts,cum:cum,L:L,stopS:stopS,seq:seq,stops:[],buses:[],uturns:path.uturns||0};
+  var line={def:def,name:def.name,col:def.col,pts:pts,cum:cum,L:L,stopS:stopS,seq:seq,stops:[],buses:[],uturns:path.uturns||0,kept:path.kept||0};
   return line;
 }
 function atLine(ln,s,o){ var L=ln.L; s=((s%L)+L)%L; var lo=0, hi=ln.cum.length-1; while(hi-lo>1){ var m=(lo+hi)>>1; if(ln.cum[m]<=s) lo=m; else hi=m; } var a=ln.pts[lo], b=ln.pts[hi], d=(ln.cum[hi]-ln.cum[lo])||1, f=(s-ln.cum[lo])/d; o.x=a[0]+(b[0]-a[0])*f; o.z=a[1]+(b[1]-a[1])*f;
@@ -163,7 +173,7 @@ function makeLine(def,idx){ var ln=buildLine(def,idx); if(!ln) return; BUS.lines
     var nm=nearestBldName(sx,sz), st={line:ln,idx:k,s:s+(ds||0),x:sx,z:sz,bx:o.x,bz:o.z,h:o.h,name:nm,lines:[ln]};
     // 근처에 다른 노선 정류장이 이미 있으면 표지판 공유(번호 칩 추가)
     var shared=null; BUS.stops.forEach(function(q){ if(!shared&&Math.hypot(q.x-sx,q.z-sz)<14) shared=q; });
-    if(shared){ shared.lines.push(ln); st.shared=shared; } else { st.mesh=null; }
+    if(shared){ shared.lines.push(ln); st.shared=shared; st.name=shared.name; } else { st.mesh=null; }
     var p0=atLine(ln,s,{x:0,z:0,h:0}); st.bx=p0.x; st.bz=p0.z; ln.stops.push(st); BUS.stops.push(st); });
   // 표지판 메시(공유 안 한 정류장만; 번호 칩은 나중에 모인 노선까지 반영)
   ln.stops.forEach(function(st){ if(st.shared||st.mesh) return; });
@@ -178,10 +188,11 @@ function finishStops(){ // 정류장 표지판 메시 생성(공유 반영)
   BUS.stops.forEach(function(st){ if(st.shared) st.mesh=st.shared.mesh; }); }
 
 /* ───────── 버스 운행 ───────── */
+var LKO={x:0,z:0,h:0};
 function stepBus(b,dt){ var ln=b.line, L=ln.L, o={x:0,z:0,h:0}, n=ln.stops.length;
   if(b.state==='dwell'){ b.t+=dt; b.v=0; var st=ln.stops[b.k];
     if(b.rider&&b.wantOff&&b.t>1.0){ BUS.disembark(); }
-    if(b.t>=b.dwell&&!(b.rider&&b.wantOff)){ b.state='run'; b.t=0; }
+    if(b.t>=b.dwell&&!(b.rider&&b.wantOff)&&!(b.t<b.dwell+10&&window.LOOKOUT&&LOOKOUT.passing(b))){ b.state='run'; b.t=0; }
     wheelSpin(b,0); return; }
   // 달리는 중: 다음 정류장까지 남은 거리로 감속
   var tgt=ln.stopS[b.next], d=((tgt-b.s)%L+L)%L; if(d>L-0.4) d=0;
@@ -189,12 +200,13 @@ function stepBus(b,dt){ var ln=b.line, L=ln.L, o={x:0,z:0,h:0}, n=ln.stops.lengt
   var vmax=7.0*(1-0.55*Math.min(1,turn/1.0)), brake=Math.sqrt(2*2.0*d)+0.12, target=Math.min(vmax,brake);
   var sgl=window.SIGNALS&&SIGNALS.ready&&b.x!=null?SIGNALS.limit(b.x,b.z,b.h||0,3.2):Infinity; if(sgl<target) target=sgl;
   if(!b.rider&&window.CARSOLID&&b.x!=null){ var pl=CARSOLID.limit(b.x,b.z,b.h||0,2.66,1.05); if(pl<target) target=sgl=pl; } /* 내 차가 앞에 있으면 선다 */
+  if(window.LOOKOUT&&b.x!=null){ var fu=b.fut||(b.fut=[]); for(var fi=0;fi<8;fi++){ var fp=fu[fi]||(fu[fi]={x:0,z:0,h:0}); atLine(ln,b.s+1.5+fi*1.5,fp); } var lk=LOOKOUT.bus(b,dt,function(q){ return atLine(ln,b.s+q,LKO); }); if(lk<target) target=lk; if(lk<sgl) sgl=lk; }   /* 앞차·앞 버스 뒤에 서고, 세워 둔 차는 비켜 간다 */
   b.v+=clamp(target-b.v,-6*dt,2.0*dt); if(b.v<0.35&&d>0.05&&sgl>.6) b.v=0.35;
   b.s=(b.s+Math.min(b.v*dt,d>0?d:b.v*dt))%L;   // 정류장을 지나치거나 건너뛰지 않게 딱 맞춰 선다
   if(d<0.06||(((tgt-b.s)%L+L)%L>L-1.0&&b.v<1.5)){ b.s=tgt; b.v=0; b.state='dwell'; b.t=0; b.k=b.next; b.next=(b.next+1)%n; b.dwell=6; if(b.rider){ toast('🚌 '+ln.stops[b.k].name+' 정류장 도착'+(b.wantOff?'':' · 내리려면 [내리기]')); } }
   wheelSpin(b,dt); }
 function wheelSpin(b,dt){ b.spin+=b.v*dt/0.4; for(var i=0;i<b.m.wheels.length;i++) b.m.wheels[i].rotation.x=b.spin; }
-function place(b,dt,P){ var o={x:0,z:0,h:0}; atLine(b.line,b.s,o); b.x=o.x; b.z=o.z; b.h=wrap(b.h+clamp(wrap(o.h-b.h),-1.2*dt,1.2*dt)); b.m.root.position.set(b.x,window.DRIVE?DRIVE.ride(b,b.x,b.z,b.h,dt,1.6):gy(b.x,b.z),b.z); b.m.root.rotation.order='YXZ'; b.m.root.rotation.y=b.h; b.m.root.rotation.x=b.sp||0;
+function place(b,dt,P){ var o={x:0,z:0,h:0}; atLine(b.line,b.s,o); var by=b.by||0, dby=by-(b.pby||0); b.pby=by; b.x=o.x-Math.cos(o.h)*by; b.z=o.z+Math.sin(o.h)*by; if(dby&&dt>0) o.h-=clamp(Math.atan(dby/Math.max(.03,(b.v||0)*dt)),-.4,.4); b.h=wrap(b.h+clamp(wrap(o.h-b.h),-1.2*dt,1.2*dt)); b.m.root.position.set(b.x,window.DRIVE?DRIVE.ride(b,b.x,b.z,b.h,dt,1.6):gy(b.x,b.z),b.z); b.m.root.rotation.order='YXZ'; b.m.root.rotation.y=b.h; b.m.root.rotation.x=b.sp||0;
   var near=Math.abs(b.x-P.px)<150&&Math.abs(b.z-P.pz)<150; b.m.root.visible=near||b.rider; }
 
 /* ───────── 탑승/하차 ───────── */
@@ -204,11 +216,11 @@ function seats(b,P,M3,D3){ var s=Math.sin(b.h), c=Math.cos(b.h), by=gy(b.x,b.z);
   var a=w(0.62,-0.4); P.seat={x:a[0],y:by+0.62,z:a[1],h:b.h}; P.px=a[0]; P.pz=a[1];
   a=w(-0.62,-0.4); M3.seat={x:a[0],y:by+0.62,z:a[1],h:b.h}; M3.px=a[0]; M3.pz=a[1];
   a=w(0.62,-1.3); D3.seat={x:a[0],y:by+0.5,z:a[1],h:b.h}; D3.px=a[0]; D3.pz=a[1]; }
-BUS.nearStop=function(x,z){ for(var i=0;i<BUS.stops.length;i++){ var st=BUS.stops[i]; if(Math.hypot(x-st.x,z-st.z)>3.2) continue;
+BUS.nearStop=function(x,z){ for(var i=0;i<BUS.stops.length;i++){ var st=BUS.stops[i], sg=st.shared||st; if(Math.hypot(x-st.x,z-st.z)>3.2&&Math.hypot(x-sg.x,z-sg.z)>3.2) continue;   /* 표지를 같이 쓰는 정류장은 표지 옆에서도 탄다 */
     // 이 정류장에 정차 중인 버스(노선 무관)
-    for(var j=0;j<BUS.buses.length;j++){ var b=BUS.buses[j]; if(b.state==='dwell'&&!b.rider&&!b.off&&Math.hypot(b.x-st.bx,b.z-st.bz)<2.5&&Math.hypot(b.x-x,b.z-z)<14) return {x:st.x,z:st.z,label:'🚌 '+b.line.name+' 타기 · '+st.name,bus:b}; } }
+    for(var j=0;j<BUS.buses.length;j++){ var b=BUS.buses[j]; if(b.state==='dwell'&&!b.rider&&!b.off&&Math.hypot(b.x-st.bx,b.z-st.bz)<2.5&&Math.hypot(b.x-x,b.z-z)<24) return {x:st.x,z:st.z,label:'🚌 '+b.line.name+' 타기 · '+st.name,bus:b}; } }
   return null; };
-BUS.board=function(b,P,M3,D3){ if(BUS.riding||!b) return; CUR=b; b.rider=true; b.wantOff=false; BUS.riding=true; if(b.state==='dwell'&&b.dwell-b.t<2.2) b.t=b.dwell-2.2;
+BUS.board=function(b,P,M3,D3){ if(BUS.riding||!b||window.rideOK&&!rideOK()) return; CUR=b; b.rider=true; b.wantOff=false; BUS.riding=true; if(b.state==='dwell'&&b.dwell-b.t<2.2) b.t=b.dwell-2.2;
   seats(b,P,M3,D3); P.vx=P.vz=0; P.moving=false; M3.moving=D3.moving=false; toast('🚌 '+b.line.name+' 탑승! 다음 정류장: '+b.line.stops[b.next].name+' · 내리려면 [내리기]'); };
 BUS.drive=function(dt,P,M3,D3){ var b=CUR; if(!b){ BUS.riding=false; return; } seats(b,P,M3,D3); P.moving=false; window.CAM_MOVE={vx:Math.sin(b.h)*b.v,vz:Math.cos(b.h)*b.v,ref:WALK_REF,extra:1}; P.dir=Math.sin(b.h)*b.v>0.3?-1:(Math.sin(b.h)*b.v<-0.3?1:P.dir); };
 BUS.off=function(P,M3,D3){ var b=CUR; if(!b) return; if(b.state==='dwell'){ BUS.disembark(P,M3,D3); return; } b.wantOff=true; toast('🚌 다음 정류장 '+b.line.stops[b.next].name+' 에서 내려요'); };

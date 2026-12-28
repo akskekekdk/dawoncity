@@ -285,12 +285,12 @@ function hideBadge(){ if(badge) badge.style.display='none'; }
 
 /* ───────────────── 진행 ───────────────── */
 var J=null;   // 진행 중 여정
-function busyReason(){ if(!window.G3) return '준비 중'; if(G3.state().MODE!=='hub') return '마을에서만 부를 수 있어요'; if(window.CAR&&CAR.driving) return '내 차에서 내린 뒤에 불러주세요'; if((window.RIDE&&RIDE.riding)||(window.TRAFFIC&&TRAFFIC.riding)||(window.BOAT&&BOAT.riding)||(window.BALLOON&&BALLOON.riding)||(window.CABLE&&CABLE.riding)) return '탈것에서 내린 뒤에 불러주세요'; if(window.SWIM&&SWIM.on) return '물에서 나온 뒤에 불러주세요'; if(window.BUS&&BUS.riding) return '버스에서 내린 뒤에 불러주세요'; if(J) return '이미 택시를 이용 중이에요'; return null; }
+function busyReason(){ if(!window.G3) return '준비 중'; if(G3.state().MODE!=='hub') return '마을에서만 부를 수 있어요'; if(typeof transitioning!=='undefined'&&transitioning) return '잠깐만요, 건물에 들어가는 중이에요'; if(window.ACT&&ACT.riding) return '탈것에서 내린 뒤에 불러주세요'; if(window.CAR&&CAR.driving) return '내 차에서 내린 뒤에 불러주세요'; if((window.RIDE&&RIDE.riding)||(window.TRAFFIC&&TRAFFIC.riding)||(window.BOAT&&BOAT.riding)||(window.BALLOON&&BALLOON.riding)||(window.CABLE&&CABLE.riding)) return '탈것에서 내린 뒤에 불러주세요'; if(window.SWIM&&SWIM.on) return '물에서 나온 뒤에 불러주세요'; if(window.BUS&&BUS.riding) return '버스에서 내린 뒤에 불러주세요'; if(J&&J.state!=='leaving') return '이미 택시를 이용 중이에요'; return null; }
 function canCall(){ var r=busyReason(); if(r){ toast('🚕 '+r); return false; } return true; }
 
 TX._dests=function(){ return destinations(); }; TX._acts=function(){ return activities(); }; TX._plan=function(a,b,c,d){ return planSafe(a,b,c,d); }; TX._planDest=function(a,b,d){ return planDest(a,b,d); }; TX._pos=function(){ return {x:ST.x,z:ST.z,h:ST.h,s:J?J.state:'idle',v:ST.speed}; }; TX._viol=0; TX._qa={srch:function(sx,sz,tx,tz,lim,st,R){ var G=mkGrid(st||2,R||0.9), s=nearestOpen(G,sx,sz,10), t=nearestOpen(G,tx,tz,14); var t0=performance.now(); var P=(s&&t)?searchV(G,s,t,null,lim):null; return [P&&P.length,Math.round(performance.now()-t0),!!s,!!t,G.fail?[G.fail.exp,Math.round(G.fail.bh)]:null]; },pocket:isPocket,open:function(x,z){ var G=mkGrid(2,0.9), s=nearestOpen(G,x,z,12); return s?[G.x0+s[0]*2,G.z0+s[1]*2]:null; },scan:scanRoute,fix:fixRoute,local:planLocal,legacy:function(a,b,c,d){ return planRoad(a,b,c,d)||plan(a,b,c,d); },road:planRoad,grid:plan}; TX._grid=function(a,b,c,d){ return plan(a,b,c,d); };
 TX.openList=openList; TX.car=function(){ return (ST&&ST.root&&ST.root.visible&&J&&(J.state==='riding'||J.state==='coming'))?{x:ST.x,z:ST.z,h:ST.h,v:ST.speed||0}:null; };
-TX.call=function(dest){ if(!canCall()) return; build(); if(ST.adopted){ try{ TRAFFIC.release(ST.adopted); }catch(e){} ST.adopted=null; } var P=G3.state().P;
+TX.call=function(dest){ if(!canCall()) return; build(); if(J){ J=null; TX.state='idle'; ST.root.scale.setScalar(SC); }   /* 내린 차가 떠나는 중이면 그 차를 다시 부른다 */ if(ST.adopted){ try{ TRAFFIC.release(ST.adopted); }catch(e){} ST.adopted=null; } var P=G3.state().P;
   // 5초 안에 도착하는 택시: 플레이어 근처의 도달 가능한 길 위에서 출발
   var G=mkGrid(2,0.9), s=nearestOpen(G,P.px,P.pz,12); if(!s){ toast('🚕 이 자리는 택시가 들어올 수 없어요. 길 근처에서 불러주세요'); return; }
   var back=searchV(G,s,null,function(i,j,gc){ return gc>=26&&G.z0+j*G.step>P.pz+6; },40000)||searchV(G,s,null,function(i,j,gc){ return gc>=26; },20000), approach=null;   // 화면 앞쪽(+z)에서 오는 길을 우선
@@ -318,8 +318,8 @@ function stepJourney(dt,P,M3,D3){
   if(J.state==='boarding'){ J.t+=dt; setSeats(P,M3,D3); if(J.t>1.1){ J.state='riding'; TX.state='riding'; J.s=0; J.v=0; } return; }
   if(J.state==='riding'){ var f=J.fol, L=f.L, dtA=Math.min(dt,0.05), moved=0;
     var vmax=J.vbase*SPD[TX.mode].m, rem=L-J.s, look=f.at(Math.min(L,J.s+5)), cur=f.at(J.s), turn=Math.abs(wrap(look[2]-cur[2])), cap=vmax*(1-0.62*Math.min(1,turn/1.1));
-    var brake=Math.sqrt(2*Math.max(4,vmax*0.6)*Math.max(0,rem))+1.0, target=Math.min(vmax,cap,brake);
-    J.v+=clamp(target-J.v,-Math.max(10,vmax*1.2)*dt,Math.max(5,vmax*0.45)*dt); if(J.v<0.6&&rem>0.6) J.v=0.6;
+    var brake=Math.sqrt(2*Math.max(4,vmax*0.6)*Math.max(0,rem))+1.0, target=Math.min(vmax,cap,brake), lk=window.LOOKOUT?LOOKOUT.taxi(ST,dt,4+vmax*.8):Infinity; if(lk<target) target=lk;
+    J.v+=clamp(target-J.v,-Math.max(10,vmax*1.2)*dt,Math.max(5,vmax*0.45)*dt); if(J.v<0.6&&rem>0.6&&lk>.6) J.v=0.6; if(J.v<0) J.v=0;
     var ds=J.v*dt; J.s=Math.min(L,J.s+ds); moved=ds; var p=f.at(J.s), hh=ST.h+wrap(p[2]-ST.h)*Math.min(1,dt*7), steerT=wrap(p[2]-ST.h);
     place(p[0],p[1],hh); if(COL.inWater(p[0],p[1])) TX._viol++; ST.speed=J.v; animateCar(dt,moved,clamp(steerT*1.5,-0.5,0.5)); setSeats(P,M3,D3); camMove(J.v,hh); P.vx=Math.sin(hh)*J.v; P.vz=Math.cos(hh)*J.v; P.dir=P.vx>0.3?-1:(P.vx<-0.3?1:P.dir);
     updateBadgeRide(rem);
@@ -331,12 +331,16 @@ function updateBadgeRide(rem){ showBadge('🚕 '+J.dest.name+' 가는 중 · 남
 G3.register('taxi',{
   build:function(G){ /* 모델은 처음 호출할 때 만든다 */ },
   update:function(dt,G){ if(!J) return; var st=G.state(), P=st.P, M3=st.M3, D3=st.D3; if(dt>0.1) dt=0.1;
-    if(st.MODE!=='hub'&&(J.state==='coming'||J.state==='waiting')){ end(true); return; }
+    var early=J.state==='coming'||J.state==='waiting'||J.state==='thinking';
+    /* 기다리는 사이 건물에 들어갔으면 취소(타는 순간 문을 지났어도 안에서 굳지 않게) */ if(st.MODE!=='hub'&&J.state!=='leaving'){ if(TX.active) P.seat=M3.seat=D3.seat=null; end(true); toast('🚕 건물에 들어가서 택시 호출을 취소했어요'); return; }
+    if(early&&typeof transitioning!=='undefined'&&transitioning) return;
+    if(early&&['BUS','RIDE','ACT','BALLOON','BOAT','TRAFFIC','CABLE'].some(function(k){ return window[k]&&window[k].riding; })){ end(true); toast('🚕 다른 탈것을 타서 택시 호출을 취소했어요'); return; }
     if(ST.root) ST.root.visible=(st.MODE==='hub')&&J.state!=='gone';
-    if(window.CAR&&CAR.driving&&(J.state==='coming'||J.state==='waiting')){ end(true); toast('🚕 호출을 취소했어요'); return; }
+    if(window.CAR&&CAR.driving&&early){ end(true); toast('🚕 호출을 취소했어요'); return; }
     if(J.state==='coming'){ J.t+=dt; var u=clamp(J.t/5,0,1), e=1-(1-u)*(1-u), p=J.pick.at(J.pick.L*e); var moved=Math.hypot(p[0]-ST.x,p[1]-ST.z); place(p[0],p[1],p[2]); ST.speed=moved/Math.max(dt,1e-4); animateCar(dt,moved,0);
       showBadge('🚕 택시 오는 중… '+Math.max(1,Math.ceil(5-J.t))+'초',true);
-      if(J.t>=5){ var d=Math.hypot(P.px-ST.x,P.pz-ST.z); if(d>7){ J.t=3.5; var np=plan(ST.x,ST.z,P.px,P.pz); if(np&&np.length>1){ var ff=mkFollower(np); J.pick=mkFollower((function(){ var o=[],n=Math.max(2,Math.ceil(Math.max(1,ff.L-2.3)/2)); for(var i=0;i<=n;i++){ var q=ff.at(Math.max(1,ff.L-2.3)*i/n); o.push([q[0],q[1]]); } return o; })()); J.t=0; } else J.t=4.99; return; }
+      if(J.t>=5&&(window.T2&&T2.anyModal&&T2.anyModal()||window.EXP&&EXP.active||window.CAVE3D&&CAVE3D.on)){ J.t=5; showBadge('🚕 택시가 기다리고 있어요',true); return; }   /* 창을 보고 있으면 다 볼 때까지 */
+      if(J.t>=5){ if(window.SIT&&SIT.on&&SIT.up) SIT.up(); var d=Math.hypot(P.px-ST.x,P.pz-ST.z); if(d>7){ J.t=3.5; var np=plan(ST.x,ST.z,P.px,P.pz); if(np&&np.length>1){ var ff=mkFollower(np); J.pick=mkFollower((function(){ var o=[],n=Math.max(2,Math.ceil(Math.max(1,ff.L-2.3)/2)); for(var i=0;i<=n;i++){ var q=ff.at(Math.max(1,ff.L-2.3)*i/n); o.push([q[0],q[1]]); } return o; })()); J.t=0; } else J.t=4.99; return; }
         // 탑승
         J.state='thinking'; toast('🚕 기사님: 어서 오세요! '+J.dest.name+' 으로 모실게요'); J.t=0; } return; }
     if(J.state==='thinking'){ J.t+=dt; ST.speed=0; animateCar(dt,0,0);

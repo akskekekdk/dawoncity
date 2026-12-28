@@ -41,7 +41,8 @@
     function hit(s,d){ posOn(rt,s,dir,lane+d,DGO); if(COL.inWater(DGO.x,DGO.z)) return 9; var q=COL.resolve(DGO.x,DGO.z,r); return Math.abs(q[0]-DGO.x)+Math.abs(q[1]-DGO.z); }
     for(k=-DGB;k<=DGC+DGB;k++){ var s=s0+k, v=0; if(s>=0&&s<=rt.L){ var h0=hit(s,0); if(h0>.06){ var bd=0, bh=h0; for(j=0;j<C.length;j++){ if(lane+C[j]<(car?.85:.45)) continue; var h=hit(s,C[j]); if(h<bh-.05){ bh=h; bd=C[j]; if(h<=.06) break; } } v=bd; if(v) any=true; } } raw.push(v); }
     if(!any) return null; var out=[]; for(k=0;k<=DGC;k++){ var b=0; for(j=-DGB;j<=DGB;j++){ var w=raw[k+DGB+j]; if(!w) continue; var aj=Math.abs(j), f=aj<=1?1:.5+.5*Math.cos((aj-1)/DGB*PI); w*=f; if(Math.abs(w)>Math.abs(b)) b=w; } out.push(b); } return out; }
-  function posV(v,s,out){ return posOn(v.route,s,v.dir,v.lane+dodge(v.route,s,v.dir,v.lane,v.type),out); }
+  function posV(v,s,out){ return posOn(v.route,s,v.dir,v.lane+dodge(v.route,s,v.dir,v.lane,v.type)+(v.by||0),out); }
+  /* 앞을 보는 눈(lookout.js)이 쓰는 '내 차로를 따라 d 미터 앞' */ var LKV=null, LKO={x:0,z:0,h:0}; function atV(d){ var v=LKV, s=v.s+v.dir*d; if(s<0||s>v.route.L) return null; return posOn(v.route,s,v.dir,v.lane+dodge(v.route,s,v.dir,v.lane,v.type),LKO); }
   TR.dodge=dodge; TR.dodgeReset=function(){ DGV++; };
 
   function buildRoutes(){
@@ -225,6 +226,7 @@
     v.yaw=v.yaw||0; v.yaw+=clamp(wd-v.yaw,-ty.A*dt,ty.A*dt); v.h+=v.yaw*dt; if(v.h>PI) v.h-=PI*2; else if(v.h<-PI) v.h+=PI*2;
     var slow=1-Math.min(0.7,Math.abs(ad)*1.0); var tgt=v.stopT>0?0:v.v0*slow; if(rt.isUT&&tgt>(car?2.9:1.8)) tgt=car?2.9:1.8;   /* U턴 곡선에서는 천천히 */ v.stopT=Math.max(0,v.stopT-dt);
     v.wait=false; if(window.SIGNALS&&SIGNALS.ready&&v.mesh.g.visible){ var sl=car&&!rt.isUT?SIGNALS.limit(v.x,v.z,v.h):Infinity, fl=SIGNALS.follow(v,TR.V); if(sl<tgt){ tgt=sl; if(sl<.6) v.wait=true; } if(fl<tgt){ tgt=fl; if(fl<.6) v.wait=(v.fw=(v.fw||0)+dt)<14; } else v.fw=0; }   // 빨간불·앞차
+    if(window.LOOKOUT){ LKV=v; var hwv=car?.72:.3, l0=(rt.nl?(rt.med>.45?rt.med+.05:-rt.med-rt.nl*2.9):-rt.w/2-.1)+hwv-v.lane /* 가운데가 선뿐인 길은 맞은편이 비면 넘어서 비켜 간다 */, l1=(rt.nl?rt.med+rt.nl*2.9:rt.w/2+.1)-hwv-v.lane, lk=rt.isUT?LOOKOUT.car(v,dt,atV,1,-1):LOOKOUT.car(v,dt,atV,l0,l1); if(lk<tgt){ tgt=lk; if(lk<.6){ v.fw2=(v.fw2||0)+dt; v.wait=v.fw2<26; } } else v.fw2=0; }   // 세워 둔 차·버스·택시
     v.speed+=(tgt-v.speed)*Math.min(1,dt*(tgt>v.speed?1.2:tgt?3.2:4));
     v.x+=Math.sin(v.h)*v.speed*dt; v.z+=Math.cos(v.h)*v.speed*dt;
     // 진행도: 실제 이동만큼 + 도로에서 너무 벗어나면 늦춤
@@ -386,7 +388,7 @@
     return best?{v:best,x:best.x,z:best.z,verb:best.parked?TYPES[best.type].park:TYPES[best.type].verb}:null; };
 
   TR.steal=function(v,P,M3,D3){
-    if(!v||TR.riding) return; var sp=v.speed;
+    if(!v||TR.riding||window.rideOK&&!rideOK()) return; var sp=v.speed;
     if(!v.parked && v.mesh.rider){ eject(v); toast('😠 "야! 내 '+(v.type==='bike'?'자전거':'킥보드')+'!"'); }
     else if(!v.parked && v.type==='car'){ eject(v); toast('😠 "내 차 돌려줘요!"'); }
     if(v.type==='car'){
@@ -438,6 +440,7 @@
   /* ───────── 경적: 달리는 차가 플레이어 가까이 지나가면 빵! ───────── */
   var honkCD=0, AC=null;
   function beep(){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); var t=AC.currentTime; [330,415].forEach(function(f){ var o=AC.createOscillator(), g=AC.createGain(); o.type='square'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.06,t+0.02); g.gain.setValueAtTime(0.06,t+0.28); g.gain.linearRampToValueAtTime(0.0001,t+0.36); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+0.4); }); }catch(e){} }
+  TR.beep=beep;
   function honk(dt,P){ honkCD-=dt; if(honkCD>0||TR.riding||TR.flying) return;
     for(var i=0;i<TR.V.length;i++){ var v=TR.V[i]; if(v.type!=='car'||v.taken||v.speed<3) continue; var d=Math.hypot(v.x-P.px,v.z-P.pz); if(d<3.6&&d>1.3){ honkCD=4; beep(); toast('🚗 빵빵!'); return; } } }
 

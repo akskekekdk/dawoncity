@@ -312,7 +312,7 @@ BOAT.toWorld=function(lx,lz){ var s=Math.sin(BOAT.h), c=Math.cos(BOAT.h); return
 function seats(P,M3,D3){ var by=.4+Math.sin(BOAT._t*2.2)*.03, a=BOAT.toWorld(.34,.05); P.seat={x:a[0],y:by,z:a[1]}; P.px=BOAT.x; P.pz=BOAT.z;
   a=BOAT.toWorld(-.34,.05); M3.seat={x:a[0],y:by,z:a[1]}; M3.px=a[0]; M3.pz=a[1];
   a=BOAT.toWorld(0,-.8); D3.seat={x:a[0],y:by+.12,z:a[1]}; D3.px=a[0]; D3.pz=a[1]; }
-BOAT.board=function(P,M3,D3){ if(BOAT.riding) return; BOAT.riding=true; BOAT.speed=0; P.vx=P.vz=0; P.moving=M3.moving=D3.moving=false; BOAT.h=0; if(!isSea(BOAT.x,BOAT.z)){ BOAT.x=DOCK.x+3.4; BOAT.z=DOCK.z-.4; } seats(P,M3,D3); };
+BOAT.board=function(P,M3,D3){ if(BOAT.riding||window.rideOK&&!rideOK()) return; BOAT.riding=true; BOAT.speed=0; P.vx=P.vz=0; P.moving=M3.moving=D3.moving=false; BOAT.h=0; if(!isSea(BOAT.x,BOAT.z)){ BOAT.x=DOCK.x+3.4; BOAT.z=DOCK.z-.4; } seats(P,M3,D3); };
 BOAT.park=function(P,M3,D3){ if(!BOAT.riding) return; BOAT.riding=false; BOAT.speed=0; BOAT.vx=BOAT.vz=0; P.seat=M3.seat=D3.seat=null;
   if(Math.hypot(BOAT.x-DOCK.x,BOAT.z-DOCK.z)>7){ BOAT.x=DOCK.x+3.4; BOAT.z=DOCK.z-.4; BOAT.h=0; if(window.showToast) try{ showToast('⚓ 배가 항구로 돌아왔어요'); }catch(e){} }
   P.px=DOCK.x; P.pz=DOCK.z-.6; M3.px=DOCK.x-.8; M3.pz=DOCK.z-1.4; D3.px=DOCK.x+.7; D3.pz=DOCK.z-1.5; P.vx=P.vz=0; P.moving=M3.moving=D3.moving=false; };
@@ -351,7 +351,7 @@ var CABLE=window.CABLE={riding:false,u:0,dir:1,t:0,A:{x:44.2,z:270,y:5.0},B:{x:3
 function cabPos(u){ var A=CABLE.A,B=CABLE.B; return [A.x+(B.x-A.x)*u, A.y+(B.y-A.y)*u+Math.sin(PI*u)*4.6-0.9, A.z+(B.z-A.z)*u]; }
 function cabSeats(P,M3,D3){ var cp=cabPos(CABLE.u), by=cp[1]-.58, sx=Math.sin(ext.cab.rotation.y), cx=Math.cos(ext.cab.rotation.y);
   P.seat={x:cp[0]+.3*cx,y:by,z:cp[2]-.3*sx}; M3.seat={x:cp[0]-.3*cx,y:by,z:cp[2]+.3*sx}; D3.seat={x:cp[0],y:by+.05,z:cp[2]}; P.px=cp[0]; P.pz=cp[2]; M3.px=cp[0]-.3*cx; M3.pz=cp[2]+.3*sx; D3.px=cp[0]; D3.pz=cp[2]; }
-CABLE.board=function(P,M3,D3,toIdx){ if(CABLE.riding) return; CABLE.riding=true; CABLE.dir=toIdx===1?1:-1; CABLE.u=toIdx===1?0.0:1.0; CABLE.t=0; P.vx=P.vz=0; P.moving=M3.moving=D3.moving=false; CABLE.dest=toIdx; cabSeats(P,M3,D3);
+CABLE.board=function(P,M3,D3,toIdx){ if(CABLE.riding||window.rideOK&&!rideOK()) return; CABLE.riding=true; CABLE.dir=toIdx===1?1:-1; CABLE.u=toIdx===1?0.0:1.0; CABLE.t=0; P.vx=P.vz=0; P.moving=M3.moving=D3.moving=false; CABLE.dest=toIdx; cabSeats(P,M3,D3);
   if(window.showToast) try{ showToast('🚠 케이블카가 출발해요! 발밑으로 바다가 펼쳐져요'); }catch(e){} };
 CABLE.drive=function(dt,P,M3,D3){ if(dt>.1) dt=.1; CABLE.t+=dt; CABLE.u+=CABLE.dir*dt/17; var done=(CABLE.dir>0&&CABLE.u>=1)||(CABLE.dir<0&&CABLE.u<=0);
   if(done){ CABLE.u=CABLE.dir>0?1:0; CABLE.riding=false; P.seat=M3.seat=D3.seat=null; window.CAM_Y=0; var st=CABLE.stops[CABLE.dest]; P.px=st.x; P.pz=st.z+(CABLE.dest===1?0:0); M3.px=st.x-.8; M3.pz=st.z-.2; D3.px=st.x+.7; D3.pz=st.z-.6; P.vx=P.vz=0; P.moving=M3.moving=D3.moving=false;

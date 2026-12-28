@@ -129,7 +129,7 @@ function placeSeats(d,P,M3,D3,pz){ var veh=VEH[d.id]; var carObj=null, seats;
   else { carObj=veh; seats=veh.userData.seats; }
   carObj.updateMatrixWorld(true); var who=[P,M3,D3], v=new T.Vector3();
   for(var i=0;i<3;i++){ var s=seats[i]||seats[0]; v.set(s[0],s[1],s[2]); carObj.localToWorld(v); who[i].seat={x:v.x,y:v.y,z:v.z}; if(d.id!=='cruise'&&d.id!=='bigoCruise'){ var yh=Math.atan2(carObj.matrixWorld.elements[8],carObj.matrixWorld.elements[10]); if((d.id==='bike'||d.id==='luge'&&RIDEMODEL.DEF.luge)&&window.RIDEMODEL) who[i].seat=RIDEMODEL.seat(d.id,i,carObj.matrixWorld.elements[12],carObj.matrixWorld.elements[13],carObj.matrixWorld.elements[14],yh,0,carObj.userData.crank?carObj.userData.crank.rotation.x:0); else { who[i].seat.h=yh; if(s[3]) who[i].seat.s=s[3]; else if(d.id==='train'){ who[i].seat.s=i===2?.7:.72; who[i].seat.y-=.30; } } } who[i].px=v.x; who[i].pz=v.z; } }
-RIDE.board=function(id,P,M3,D3){ if(RIDE.riding) return; var d=DEF[id]; if(!d) return;
+RIDE.board=function(id,P,M3,D3){ if(RIDE.riding||window.rideOK&&!rideOK()) return; var d=DEF[id]; if(!d) return;
   if(id==='luge'){ if(!LG.ready&&!lugeInit()) return; d.dur=LG.path.tot/9+4; }
   if(d.prep&&d.prep()===false) return;
   if(d.start){ try{ d.start(); }catch(er){} } RIDE.cur=d; RIDE.riding=true; RIDE.t=0; RIDE.done={}; P.vx=P.vz=0; P.moving=M3.moving=D3.moving=false; RIDE._h=null;

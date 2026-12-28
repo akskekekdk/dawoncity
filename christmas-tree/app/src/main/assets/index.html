@@ -1148,6 +1148,9 @@ let hero={x:0,y:0,dir:1,bob:0,moving:false};
 let dog ={x:0,y:0,dir:1,bob:0,moving:false};
 let joy={active:false, ox:0, oy:0, dx:0, dy:0, id:null};
 let worldInit=false, transitioning=false;
+// 지금 타고 있는 것(없으면 '') / 지금 새로 타도 되는가: 화면이 바뀌는 0.4초 사이나 다른 탈것 위에서 겹쳐 타지 않게 모든 탑승이 거친다
+window.rideNow=function(ex){ if(window.CAR&&CAR.driving&&ex!=='CAR') return 'CAR'; if(window.TAXI&&TAXI.active&&ex!=='TAXI') return 'TAXI'; for(const k of ['BUS','RIDE','ACT','BALLOON','BOAT','TRAFFIC','CABLE']) if(k!==ex&&window[k]&&window[k].riding) return k; return ''; };
+window.rideOK=function(ex){ return MODE==='hub'&&!transitioning&&!window.rideNow(ex); };
 // 3D(의사원근) 허브용 플레이어/강아지 월드좌표 + 허브 눈
 let P ={px:0, pz:0, vx:0, vz:0, dir:1, bob:0, moving:false};
 let D3={px:-0.6, pz:-0.6, dir:1, bob:0, moving:false};
@@ -1253,7 +1256,7 @@ function hideStory(){ const c=document.getElementById('storyCard'), b=document.g
 (function(){ const b=document.getElementById('btnStory'), c=document.getElementById('storyCard');
   if(b){ b.addEventListener('click',()=>{ if(c.classList.contains('on')){ c.classList.remove('on'); clearTimeout(storyTimer);} else showStory(MODE,true); }); b.addEventListener('pointerdown',e=>e.stopPropagation()); }
   if(c){ c.addEventListener('click',()=>c.classList.remove('on')); c.addEventListener('pointerdown',e=>e.stopPropagation()); } })();
-function enterRoom(id,door){ lastDoor=door||null; joy.active=false; emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE=id; if(id==='xmas' && !started) start(); spawnActors(true);
+function enterRoom(id,door){ if(transitioning||rideNow()) return; lastDoor=door||null; joy.active=false; emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE=id; if(window.TAXI&&TAXI.state==='coming') TAXI.cancel(); if(id==='xmas' && !started) start(); spawnActors(true);
   if(isRoom3(id)){ P.px=0; P.pz=1.25; P.vx=0; P.vz=0; M3.px=-0.6; M3.pz=1.0; D3.px=0.65; D3.pz=0.7; P.dir=M3.dir=D3.dir=1; P.moving=M3.moving=D3.moving=false;
     if(window.engine3d) window.engine3d.enterRoom(id); showStory(id); }
   setRoomUI(); }); }
@@ -2259,7 +2262,7 @@ function updateNearest(){
     const d=Math.hypot(P.px-o.px,P.pz-o.pz); if(d<rng && d<bestD){ bestD=d; nearest={px:o.px,pz:o.pz,verb:o.t==='bench'?'앉기':'살펴보기',kind:o.t}; } }
 }
 // 🚗 타다 / 내리기
-function boardCar(){ if(!window.CAR || CAR.driving || transitioning) return; joy.active=false; joy.dx=joy.dy=0; CAR.board(P,M3,D3); nearest=null; chipRect=null; setCarUI(); popBubble('🚗','hero'); }
+function boardCar(){ if(!window.CAR || CAR.driving || !rideOK()) return; joy.active=false; joy.dx=joy.dy=0; CAR.board(P,M3,D3); nearest=null; chipRect=null; setCarUI(); popBubble('🚗','hero'); }
 function leaveCar(){ if(window.ACT && ACT.riding){ joy.active=false; joy.dx=joy.dy=0; ACT.leave(); setCarUI(); return; }
   if(window.BUS && BUS.riding){ joy.active=false; joy.dx=joy.dy=0; BUS.off(P,M3,D3); setCarUI(); return; }
   if(window.TRAFFIC && TRAFFIC.riding){ joy.active=false; joy.dx=joy.dy=0; TRAFFIC.leave(P,M3,D3); setCarUI(); return; }
@@ -2283,7 +2286,7 @@ function updateTalkBtn(){ const b=document.getElementById('btnTalk'); if(!b) ret
 const NPC_REPLY=['안녕하세요! 오늘 날씨 좋네요~','어서 와요! 구경 잘 하세요.','요즘 마을이 점점 커져서 길을 자꾸 잃어버려요.','저기 산에 올라가 보셨어요? 경치가 끝내줘요!','차 조심하세요! 얼마 전에도 사고가 났어요.','스린야시장 가보셨어요? 닭튀김이 최고예요.','성균관대 근처에 이상한 연구실이 생겼대요.','오늘도 좋은 하루 보내세요 ☺️','여긴 평화로운 마을이에요.','같이 사진 찍을래요? 📷'];
 (function(){ const cb=document.getElementById('btnCruise'); if(cb){ cb.addEventListener('click',e=>{ e.stopPropagation(); if(!window.BOAT||!BOAT.riding) return; if(BOAT.tour) BOAT.stopTour(); else BOAT.startTour(); setCarUI(); }); cb.addEventListener('pointerdown',e=>e.stopPropagation()); } })();
 function triggerNearest(){
-  if(!nearest) return;
+  if(!nearest || transitioning) return;
   if(nearest.kind==='building'){ enterRoom(nearest.bid); return; }
   if(nearest.kind==='car'){ boardCar(); return; }
   if(nearest.kind==='steal'){ joy.active=false; joy.dx=joy.dy=0; if(PIGGY.on) setPiggy(false); const sv=nearest.veh; nearest=null; chipRect=null; TRAFFIC.steal(sv,P,M3,D3); setCarUI(); return; }
@@ -2807,6 +2810,7 @@ var SCRIPTS=[
   ["js/fpv_snd.js",4],
   ["js/drivereal.js",3],
   ["js/carsolid.js",3],
+  ["js/lookout.js",4],
   ["js/bgm_world.js",3],
   ["js/jobs.js",5],
   ["js/carcare.js",5],
