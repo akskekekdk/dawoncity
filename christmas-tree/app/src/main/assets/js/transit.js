@@ -141,7 +141,7 @@ G3.register('transit',{
         done:function(){ T2.stamp('bike'); T2.countRide('bike'); }},bveh); }catch(e){ console.warn('[transit] bike',e); }
     // ── 짚라인 ──
     try{ var zg=new T.Group(); root.add(zg); var A=ZIP.a, B=ZIP.b, ya=zipY(0), yb=zipY(1);
-      bx(zg,0x7a5a38,A.x,GH(A.x,A.z)+3.3,A.z,0.5,6.6,0.5); bx(zg,0x7a5a38,A.x,ya-0.5,A.z,2.4,0.3,2.4); bx(zg,0xe8453f,A.x,ya+1.4,A.z,1.6,0.14,1.6); [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(p){ bx(zg,0x6a4a30,A.x+p[0]*1.1,ya+0.4,A.z+p[1]*1.1,0.1,1.7,0.1); });
+      /* 탑 기둥은 찻길 밖 풀밭에 세우고 발판을 길 위로 내민다 */ var gx=A.x-1.8, gz=A.z-2.3, gb=GH(gx,gz); bx(zg,0x7a5a38,gx,(gb+ya-.6)/2,gz,0.5,ya-.6-gb,0.5); bx(zg,0x7a5a38,A.x-.5,ya-0.5,A.z-.75,3.4,0.3,3.9); bx(zg,0xe8453f,A.x,ya+1.4,A.z,1.6,0.14,1.6); [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(p){ bx(zg,0x6a4a30,A.x+p[0]*1.1,ya+0.4,A.z+p[1]*1.1,0.1,1.7,0.1); });
       bx(zg,0x7a5a38,B.x,GH(B.x,B.z)+1.8,B.z,0.4,3.6,0.4); bx(zg,0x7a5a38,B.x,yb-0.2,B.z,1.8,0.2,1.8); bx(zg,0xe8453f,B.x,GH(B.x,B.z)+0.2,B.z,3.0,0.4,3.0);
       var N=30; for(i=0;i<N;i++){ var u0=i/N, u1=(i+1)/N, x0=A.x+(B.x-A.x)*u0, z0=A.z+(B.z-A.z)*u0, x1=A.x+(B.x-A.x)*u1, z1=A.z+(B.z-A.z)*u1, y0=zipY(u0), y1=zipY(u1); var seg=bx(zg,0x8a8a92,(x0+x1)/2,(y0+y1)/2+0.3,(z0+z1)/2,0.04,0.04,Math.hypot(x1-x0,z1-z0,y1-y0)+0.05); seg.rotation.order='YXZ'; seg.rotation.y=Math.atan2(x1-x0,z1-z0); seg.rotation.x=-Math.atan2(y1-y0,Math.hypot(x1-x0,z1-z0)); }
       plate(zg,'산악 짚라인','ZIP LINE · 정상→계곡','#e8453f',2.2,0.6,A.x-1.2,ya+2.2,A.z-1.25,PI);

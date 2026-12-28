@@ -1008,6 +1008,6 @@ function update(dt,Gx){
   inst.lf.geometry.attributes.position.needsUpdate=true;
 }
 
-window.LIFE={ents:ents,npcUpd:npcUpd,resUpd:resUpd,bad:bad,lineOK:lineOK};
+window.LIFE={ents:ents,props:resProps,npcUpd:npcUpd,resUpd:resUpd,bad:bad,lineOK:lineOK};
 G3.register('life',{build:build,update:update});
 })();
