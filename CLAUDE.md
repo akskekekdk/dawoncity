@@ -62,6 +62,7 @@
 - 오디오: 모든 AudioContext를 추적해 앱이 백그라운드/종료될 때 전부 정지(`index.html`, `MainActivity.java`).
 
 ## 검증 방법
+- `T2.bx/cy/cn/sp` 로 만든 물건은 마을 전체가 **같은 geometry 하나를 함께 쓴다**. geometry(정점·index)를 그 자리에서 고치지 말고 `clone()` 해서 그 물건에만 넣는다(안 그러면 마을의 원기둥·공이 전부 사라진다).
 - 배치·땅·도로를 바꾸면 `node christmas-tree/tools/make_groundmap.js`(발 높이표, 약 8분) → `make_solidmap.js`(충돌표, 약 5분) 순서로 다시 돌린다.
 - Playwright(Chromium, swiftshader)로 페이지를 열어 `page.evaluate`로 상태를 확인한다. 테스트 스크립트는 저장소 밖 스크래치패드에 둔다.
 - 변경 후 확인: 콘솔 오류 0, 걷기/도로 이동 시 `INSOLID`·`GHNaN` 0, 차량 `vehBad` 0.

@@ -35,10 +35,16 @@ function walk(o,out,cam,dm){ if(!o.visible) return; if(o.userData&&(o.userData.d
   if(o.isMesh&&!o.isInstancedMesh){ var m=o.material; if(m&&!Array.isArray(m)&&m.visible!==false&&!(m.transparent&&m.opacity<.3)){ var g=o.geometry; if(g){ if(!g.boundingSphere) g.computeBoundingSphere(); var bs=g.boundingSphere; if(bs){ var sc=o.matrixWorld.getMaxScaleOnAxis(), d=cam.distanceTo(new T.Vector3().copy(bs.center).applyMatrix4(o.matrixWorld))-bs.radius*sc; if(d<130) out.push(o); } } } }
   for(var i=0;i<o.children.length;i++) walk(o.children[i],out,cam,dm); }
 function cands(){ var out=[], cam=G.camera.position; G.scene.updateMatrixWorld(true); G.scene.children.forEach(function(c){ walk(c,out,cam); }); return out; }
+/* 마을 전체를 합친 큰 묶음: '골라 그리기'(nearcull)가 나눠 둔 24m 칸 가운데 광선 토막이 지나는 칸의 삼각형만 잰다. 통째로 재면 한 번 누르는 데 1초가 넘게 걸린다 */
+var _im=null, _ray=null, _pa=null;
+function bigHit(r,a,b,dir,len){ var c=window.NEARCULL.cfg, o=r.o, P=o.geometry.attributes.position, S=r.src, B=r.b, pad=c.CLS[r.c]+.5, x0=Math.min(a.x,b.x)-pad, x1=Math.max(a.x,b.x)+pad, z0=Math.min(a.z,b.z)-pad, z1=Math.max(a.z,b.z)+pad, best=null, bd=len+.002, sd=o.material&&o.material.side; if(!_im){ _im=new T.Matrix4(); _ray=new T.Ray(); _pa=[new T.Vector3(),new T.Vector3(),new T.Vector3(),new T.Vector3(),new T.Vector3()]; } _im.copy(o.matrixWorld).invert(); _ray.origin.copy(a); _ray.direction.copy(dir); _ray.applyMatrix4(_im);
+  for(var i=0;i<B.ids.length;i++){ var id=B.ids[i]; if(id!==c.NC){ var cx=c.X0+(id%c.NX)*c.C, cz=c.Z0+Math.floor(id/c.NX)*c.C; if(cx>x1||cx+c.C<x0||cz>z1||cz+c.C<z0) continue; }
+    for(var q=B.at[i],e=q+B.num[i];q<e;q++){ var A=S[q*3], D=S[q*3+1], E=S[q*3+2]; _pa[0].fromBufferAttribute(P,A); _pa[1].fromBufferAttribute(P,D); _pa[2].fromBufferAttribute(P,E); var h=sd===T.BackSide?_ray.intersectTriangle(_pa[2],_pa[1],_pa[0],true,_pa[3]):_ray.intersectTriangle(_pa[0],_pa[1],_pa[2],sd!==T.DoubleSide,_pa[3]); if(!h) continue; _pa[4].copy(h).applyMatrix4(o.matrixWorld); var ds=_pa[4].distanceTo(a); if(ds<bd){ bd=ds; best={distance:ds,point:_pa[4].clone(),object:o,face:{a:A,b:D,c:E,normal:new T.Vector3().crossVectors(_pa[2].clone().sub(_pa[1]),_pa[0].clone().sub(_pa[1])).normalize()}}; } } }
+  return best; }
 function pickAt(cx,cy,list){ var cam=G.camera; cam.updateMatrixWorld(); var k=G.curve?G.curve():0.0042, nx=cx/window.innerWidth*2-1, ny=-(cy/window.innerHeight)*2+1, ty=Math.tan(cam.fov*PI/360), tx=ty*cam.aspect;
   function V(t){ return new T.Vector3(nx*tx*t,ny*ty*t+k*t*t,-t).applyMatrix4(cam.matrixWorld); }
-  list=list||cands(); var rc=new T.Raycaster(), t0=.25, N=32, tmax=120, r=Math.pow(tmax/t0,1/N), a=V(t0);
-  for(var i=0;i<N;i++){ var t1=t0*Math.pow(r,i+1), b=V(t1), d=b.clone().sub(a), len=d.length(); d.normalize(); rc.set(a,d); rc.near=0; rc.far=len+.002; var hits=rc.intersectObjects(list,false);
+  list=list||cands(); var bigs=list._big, rest=list._rest; if(!bigs){ bigs=[]; rest=[]; var NCR=window.NEARCULL&&NEARCULL.rec&&NEARCULL.cfg?NEARCULL.rec:null; list.forEach(function(o){ var r=NCR&&NCR(o); if(r&&r.src) bigs.push(r); else rest.push(o); }); list._big=bigs; list._rest=rest; } var rc=new T.Raycaster(), t0=.25, N=32, tmax=120, r=Math.pow(tmax/t0,1/N), a=V(t0);
+  for(var i=0;i<N;i++){ var t1=t0*Math.pow(r,i+1), b=V(t1), d=b.clone().sub(a), len=d.length(); d.normalize(); rc.set(a,d); rc.near=0; rc.far=len+.002; var hits=rc.intersectObjects(rest,false); for(var bi=0;bi<bigs.length;bi++){ var bh=bigHit(bigs[bi],a,b,d,len); if(bh) hits.push(bh); } if(bigs.length&&hits.length>1) hits.sort(function(p,q){ return p.distance-q.distance; });
     for(var j=0;j<hits.length;j++){ var h=hits[j]; if(!h.face) continue; var nm=new T.Matrix3().getNormalMatrix(h.object.matrixWorld), n=h.face.normal.clone().applyMatrix3(nm).normalize(); if(n.dot(d)>0) n.negate(); h.wn=n; h.dir=d; return h; }
     a=b; }
   return null; }
@@ -231,5 +237,15 @@ function init(){ if(inited) return; inited=true; mountAll(); var n=replay(); win
 G.register('paint',{ build:function(){}, update:function(){ if(!inited&&++frames>25) init(); } });
 setTimeout(function(){ if(!inited&&G.state&&G.state().MODE) init(); },9000);
 if(CG&&CG.bake&&!CG.bake.__pw){ var b0=CG.bake, bt=null; CG.bake=function(){ var r=b0.apply(this,arguments); if(inited){ clearTimeout(bt); bt=setTimeout(function(){ replay(); },500); } return r; }; CG.bake.__pw=1; }
-T2.paint={S:S,SAVE:SAVE,pickAt:pickAt,open:function(){ setOn(true); },close:function(){ setOn(false); },replay:replay,undo:undo,paintAt:paintAt,cands:cands,refOfHit:refOfHit,keyOf:keyOf,DEC:DEC,resetAll:resetAll};
+/* ───────────── 공사(bld_edit)로 건물이 바뀔 때: 칠·도배·스티커가 새 벽을 따라간다 ─────────────
+ *  hold(옛 모형, [가운데x,가운데z,반폭x,반폭z]) → 다시 지은 뒤 move(기억, 새 모형, 새 크기). 헐면 새 모형 자리에 null → 벽에 붙인 것도 없앤다 */
+function under(o,g){ for(;o;o=o.parent) if(o===g) return true; return false; }
+function cenOf(ref){ var m=ref.mesh; m.updateWorldMatrix(true,false); if(ref.t==='b'){ var P=m.userData.parts, i=ref.i*8; return new T.Vector3(P[i+2],P[i+3],P[i+4]).applyMatrix4(m.matrixWorld); } return new T.Vector3().setFromMatrixPosition(m.matrixWorld); }
+function hold(g,e){ var H={e:e,f:[],d:[]}; IDX=null; SAVE.fills.forEach(function(op){ if(!op.k||op.k.indexOf('|hub|')<0) return; var rs=resolve(op.k); if(!rs) return; for(var i=0;i<rs.length;i++) if(under(rs[i].mesh,g)){ H.f.push({op:op,c:cenOf(rs[i]),oc:colorOf(rs[i],true),s:sizeOf(rs[i])}); break; } });
+  (SAVE.dec.hub||[]).forEach(function(r){ if(r.t==='g') return; var c=recCenter(r); if(Math.abs(c.x-e[0])<e[2]+.7&&Math.abs(c.z-e[1])<e[3]+.7) H.d.push(r); }); return H; }
+function move(H,g,e){ if(!H||!H.f.length&&!H.d.length) return; IDX=null; if(!g){ var ids={}; H.d.forEach(function(r){ ids[r.id]=1; }); removeRecs('hub',function(r){ return ids[r.id]; }); return; }
+  function mp(v,a){ var o=v-H.e[a], q=H.e[2+a], w=e[2+a]; return Math.abs(o)>=q-.03?e[a]+Math.sign(o)*(w+Math.abs(o)-q):e[a]+o*w/q; }
+  if(H.f.length){ var L=gather(g), K={}; L.forEach(function(r){ K[keyOf(r)]=1; }); H.f.forEach(function(q){ if(K[q.op.k]) return; var x=mp(q.c.x,0), z=mp(q.c.z,1), best=null, bs=1e9; L.forEach(function(r){ var c=cenOf(r), oc=colorOf(r,true), sc=Math.abs(c.x-x)+Math.abs(c.z-z)+Math.abs(c.y-q.c.y)*.6+(Math.abs(oc.r-q.oc.r)+Math.abs(oc.g-q.oc.g)+Math.abs(oc.b-q.oc.b))*6+Math.abs(sizeOf(r)-q.s)*.3; if(sc<bs){ bs=sc; best=r; } }); if(best&&bs<6) q.op.k=keyOf(best); }); }
+  var ks={}; H.d.forEach(function(r){ ks[r.k]=1; if(r.t==='q'){ r.p[0]=rd(mp(r.p[0],0)); r.p[2]=rd(mp(r.p[2],1)); } else { for(var i=0;i<r.v.length;i+=3){ r.v[i]=rd(mp(r.v[i],0)); r.v[i+2]=rd(mp(r.v[i+2],1)); } r.c[0]=rd(mp(r.c[0],0)); r.c[2]=rd(mp(r.c[2],1)); } }); Object.keys(ks).forEach(function(k){ rebatch('hub',k); }); persist(); }
+T2.paint={hold:hold,move:move,S:S,SAVE:SAVE,pickAt:pickAt,open:function(){ setOn(true); },close:function(){ setOn(false); },replay:replay,undo:undo,paintAt:paintAt,cands:cands,refOfHit:refOfHit,keyOf:keyOf,DEC:DEC,resetAll:resetAll};
 })();

@@ -208,7 +208,7 @@ Tabs.terrain={label:'🛤️ 지형',render:function(el,re,api){ var tl=CZ().til
   el.appendChild(h('div','font-size:12px;color:#8a7a64;margin-bottom:8px','길·꽃밭·연못 타일을 깔아 마을을 직접 설계해요. 타일은 걸어 다닐 수 있고, 걸으며 칠하기로 길을 쭉 그릴 수 있어요. (최대 '+TMAX+'칸)'));
   el.appendChild(T2.btn('🛤️ 편집 시작','g',function(){ api.close(); setTimeout(startBrush,80); }));
   var g=h('div','display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px;margin-top:8px'); Object.keys(TILE).forEach(function(k){ g.appendChild(h('div','background:#fff;border:2px solid #f0e2c8;border-radius:12px;padding:6px;text-align:center;font-size:12px','<div style="width:34px;height:34px;margin:0 auto 4px;border-radius:6px;background:#'+('000000'+TILE[k][1].toString(16)).slice(-6)+'"></div>'+TILE[k][0]+'<br>🔔'+TILE[k][2]+' · 보유 '+(cnts[k]||0))); }); el.appendChild(g);
-  if(tl.length) el.appendChild(T2.btn('🗑 전부 지우기','k',function(){ if(!confirm('깐 타일 '+tl.length+'칸을 모두 지울까요?')) return; CZ().tiles=[]; rebuildTiles(); save(); re(); })); }};
+  if(tl.length) el.appendChild(T2.btn('🗑 전부 지우기','k',function(){ T2.ask('깐 타일 '+tl.length+'칸을 모두 지울까요?',function(){ CZ().tiles=[]; rebuildTiles(); save(); re(); }); })); }};
 
 /* ═══════════════ 🛒 마을 장터 ═══════════════ */
 var CATN={bug:'🦋 곤충',fish:'🐟 물고기',fossil:'🦴 화석',flower:'💐 꽃',mat:'🪵 재료',dish:'🍳 요리',crop:'🥕 작물',animal:'🥚 축산물',isl:'🏝️ 섬 특산물',misc:'✨ 잡화'};

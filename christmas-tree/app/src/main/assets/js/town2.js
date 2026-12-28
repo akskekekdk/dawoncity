@@ -49,6 +49,7 @@ var css=document.createElement('style'); css.textContent=
 '#t2chip{position:fixed;right:12px;top:80px;z-index:55;background:rgba(255,253,247,.92);color:#45372a;border-radius:14px;padding:4px 10px;font:800 12px "Noto Sans KR",system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2);display:none;pointer-events:none;text-align:right;line-height:1.35}'+
 '.t2conf{position:fixed;z-index:130;pointer-events:none;font-size:24px;animation:t2f 1.6s ease-out forwards}'+
 '@keyframes t2f{0%{transform:translate(0,0) scale(.6);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(1.1);opacity:0}}'+
+'.t2b input:not([type=range]):not([type=checkbox]):not([type=color]),.t2b textarea,.t2b select{background:#fff;color:#3a2a1a;color-scheme:light}.t2b input::placeholder,.t2b textarea::placeholder{color:#a89a84}'+
 '.t2bar{height:10px;background:#eadcc2;border-radius:6px;overflow:hidden}.t2bar>i{display:block;height:100%;background:#ff8a4c}';
 document.head.appendChild(css);
 
@@ -61,6 +62,8 @@ T2.modal=function(title,build,opt){ opt=opt||{}; var m=document.createElement('d
   var api={el:b,head:ht,card:c,closed:false,close:function(){ if(api.closed) return; api.closed=true; try{ if(opt.onClose) opt.onClose(); }catch(e){} m.remove(); var i=openModals.indexOf(api); if(i>=0) openModals.splice(i,1); try{ if(window.joy){ joy.active=false; joy.dx=joy.dy=0; } }catch(e){} }};
   x.onclick=api.close; m.addEventListener('click',function(e){ if(e.target===m&&!opt.sticky) api.close(); });
   openModals.push(api); build(b,api); return api; };
+/* 되물어 보기: 브라우저 기본 confirm 창은 앱에서 웹 주소가 제목으로 뜨고 음악·화면이 멈춘다 */
+T2.ask=function(msg,yes){ if(window.JOSA) msg=JOSA(msg); return T2.modal('🤔 확인',function(el,api){ var p=document.createElement('div'); p.style.cssText='font-weight:800;font-size:15px;line-height:1.5;margin:4px 2px 12px;word-break:keep-all'; p.textContent=msg; el.appendChild(p); var r=document.createElement('div'); r.style.cssText='display:flex;gap:8px;justify-content:flex-end'; r.appendChild(T2.btn('아니요','k',api.close)); r.appendChild(T2.btn('네','g',function(){ api.close(); yes(); })); el.appendChild(r); }); };
 T2.anyModal=function(){ return openModals.length>0; };
 T2.btn=function(txt,cls,fn){ var b=document.createElement('button'); b.className='t2btn '+(cls||''); b.textContent=txt; b.onclick=fn; return b; };
 T2.confetti=function(n){ var em=['🎉','✨','🎊','⭐','🌸','🎈']; n=n||22; for(var i=0;i<n;i++){ var e=document.createElement('div'); e.className='t2conf'; e.textContent=em[i%em.length]; e.style.left=(30+Math.random()*40)+'vw'; e.style.top=(30+Math.random()*20)+'vh'; e.style.setProperty('--dx',((Math.random()-.5)*60)+'vw'); e.style.setProperty('--dy',((Math.random()-.4)*55)+'vh'); e.style.setProperty('--r',((Math.random()-.5)*720)+'deg'); document.body.appendChild(e); setTimeout(function(el){ el.remove(); }.bind(null,e),1700); } };

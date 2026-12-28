@@ -2222,7 +2222,7 @@ function updateBldName(){
   const el=document.getElementById('bldName'); if(!el) return;
   let name='';
   if(MODE==='hub' && !(window.CAR&&CAR.driving) && !(window.BOAT&&BOAT.riding)){ let best=1e9;
-    for(const b of (window.BLD_REG||[])){ const dx=Math.max(0,Math.abs(P.px-b.x)-(b.hw||2)), dz=Math.max(0,Math.abs(P.pz-b.z)-(b.hd||2)), d=Math.hypot(dx,dz); if(d<7 && d<best){ best=d; name=b.name||''; } } }
+    for(const b of (window.BLD_REG||[])){ const dx=Math.max(0,Math.abs(P.px-b.x)-(b.hw||2)), dz=Math.max(0,Math.abs(P.pz-b.z)-(b.hd||2)), dd=b.door?Math.hypot(P.px-b.door.x,P.pz-b.door.z):99, d=dd<4?dd-5:Math.hypot(dx,dz); /* 문 앞에 서면 옆 건물 벽이 더 가까워도 그 문의 건물 이름을 보여 준다 */ if(d<7 && d<best){ best=d; name=b.name||''; } } }
   if(name!==_bnLast){ _bnLast=name; if(name) el.textContent='📍 '+name; el.classList.toggle('on',!!name); }
 }
 function updateNearest(){
