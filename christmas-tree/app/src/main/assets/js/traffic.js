@@ -319,7 +319,7 @@
 
   /* 지금 화면에 보이는가(보이는 차를 눈앞에서 지우지 않으려고) */ var SV=null; function seen(v,d){ if(d>60) return false; var c=G3.camera; if(!c) return true; SV=SV||new THREE.Vector3(); SV.set(v.x,gy(v.x,v.z)+.7,v.z).project(c); return SV.z<1&&Math.abs(SV.x)<1.08&&Math.abs(SV.y)<1.1; }
   var NIGHTV=0;
-  function updateVehicles(dt,P){ try{ NIGHTV=G3b.night(); }catch(e){}
+  function updateVehicles(dt,P){ try{ NIGHTV=G3.night(); }catch(e){}
     var o={x:0,z:0,h:0}, i;
     for(i=0;i<TR.V.length;i++){ var v=TR.V[i];
       if(v.taken){ if(v.respawnT>0){ v.respawnT-=dt; if(v.respawnT<=0) respawn(v); } if(v.mesh.g.visible && v.type==='car' && v.hiddenCar) v.mesh.g.visible=false; if(!v.ridden) continue; }
@@ -484,7 +484,7 @@
     update:function(dt,G3){
       if(!ready){ if(this._tried||!TR.routes.length) return; this._tried=true; try{ sanitizeRoutes(); buildLinks(); seed(); ready=TR.V.length>0; }catch(e){ console.warn('[traffic] seed',e); } if(!ready) return; }
       if(dt>0.1) dt=0.1; var P=G3.state().P;
-      if(window.UTURN) UTURN.step(2.5); topUp(dt,P); updateVehicles(dt,P); collidePlayerVehicle(dt); stepEj(dt); if(HEAD) HEAD.emissiveIntensity=0.1+1.6*Math.max(0,Math.min(1,(G3b.night()-0.25)/0.5)); honk(dt,P);
+      if(window.UTURN) UTURN.step(2.5); topUp(dt,P); updateVehicles(dt,P); collidePlayerVehicle(dt); stepEj(dt); if(HEAD) HEAD.emissiveIntensity=0.1+1.6*Math.max(0,Math.min(1,(G3.night()-0.25)/0.5)); honk(dt,P);
     }
   });
 })();

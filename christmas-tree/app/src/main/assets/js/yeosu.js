@@ -223,6 +223,19 @@ function decorMesh(){
   b.mesh=Bld.prototype.mesh; return [b.mesh(MV),gl.mesh(MG)];
 }
 function boatModel(col,col2){ var b=new Bld(); b.bx(col,0,.3,0,1.3,.5,2.6); b.bx(col,0,.45,1.6,.9,.5,.9,0,0,0); b.cone(col,0,.38,1.9,.5,1.0,PI/2,0); b.bx(col2,0,.54,0,1.34,.1,2.64); b.bx(0x8a6a44,0,.5,-.4,1.1,.06,.3); b.bx(0x8a6a44,0,.5,.45,1.1,.06,.3); b.bx(0xffffff,0,.66,-1.0,1.1,.4,.5); return b; }
+/* 네모 칸을 inside 의 경계에서 잘라 세모로 (마칭 스퀘어 + 이분법) */
+function clip(x,z,s,ins){ var P=[[x,z],[x,z+s],[x+s,z+s],[x+s,z]], f=P.map(function(p){ return ins(p[0],p[1]); }), n=f[0]+f[1]+f[2]+f[3], O=[], T3=[]; if(!n) return T3; if(n===4) return [[P[0],P[1],P[2]],[P[0],P[2],P[3]]];
+  for(var k=0;k<4;k++){ var a=P[k], b=P[(k+1)%4], fa=f[k], fb=f[(k+1)%4]; if(fa) O.push(a); if(fa!==fb){ var u=fa?a:b, w=fa?b:a; for(var i=0;i<7;i++){ var m=[(u[0]+w[0])/2,(u[1]+w[1])/2]; if(ins(m[0],m[1])) u=m; else w=m; } O.push(u); } } for(k=1;k+1<O.length;k++) T3.push([O[0],O[k],O[k+1]]); return T3; }
+function sm(t){ t=t<0?0:t>1?1:t; return t*t*(3-2*t); }
+/* 찻길(둑길)과 양 끝에서는 모래톱이 서서히 사라진다 */
+function beachK(x,z){ var m=1e9; for(var i=0;i<2;i++){ var c=CAUSE[i], dx=Math.max(c[0]-x,x-c[1],0), dz=Math.max(c[2]-z,z-c[3],0); m=Math.min(m,Math.hypot(dx,dz)); } return sm((m-.3)/1.6)*sm((z-187)/4)*sm((x-8)/3); }
+function berm(x,z){ var d=distSea(x,z); return d<-.6||d>2.4?0:.27*sm(1-Math.max(0,d)/2.4)*beachK(x,z); }
+function onBeach(x,z){ if(z<187||x<8||inCause(x,z,.1)) return false; var d=distSea(x,z); return d>-1.6&&d<2.7+.45*Math.sin(x*.55+z*.31)+.3*Math.sin(z*.83-x*.4); }
+/* 배치가 다 끝난 뒤(solidfill) 부른다: 모래톱만큼 발 높이도 올린다 */
+window.YEOSEA_BEACH=function(){ var g0=window.GH; if(!g0||g0.__beach) return; var g=function(x,z){ var h=g0(x,z); if(x<8||x>57||z<187||z>303) return h; var b=berm(x,z); return b>h?b:h; }; Object.keys(g0).forEach(function(k){ g[k]=g0[k]; }); g.__beach=1; window.GH=g;
+  /* 나중에 난 길(둑길 모퉁이 보도·북쪽 큰길) 위로 물판이 겹쳐 덮던 것: 포장 둘레 1.5m 의 물·거품·모래는 노면 아래로 */
+  var PV=window.T2&&T2.pave; if(!PV||!ext.sheets) return; var K={}; function by(x,z){ var k=Math.round(x*2)+','+Math.round(z*2), v=K[k]; if(v!==undefined) return v; v=false; for(var r=0;r<=1.5&&!v;r+=.5) for(var a=0;a<(r?10:1)&&!v;a++) if(PV(x+Math.cos(a*.628)*r,z+Math.sin(a*.628)*r)) v=true; return K[k]=v; }
+  ext.sheets.forEach(function(m){ var p=m.geometry.attributes.position, n=0; for(var i=0;i<p.count;i++) if(p.getY(i)>.12&&by(p.getX(i),p.getZ(i))){ p.setY(i,m.name==='water_foam'?.125:m===ext.sheets[0]?.1:.12); n++; } if(n) p.needsUpdate=true; }); };
 function sea(){
   // 바다 격자(셀 단위) — 깊이(해안 거리)에 따라 청록→짙은 청색
   var C=2, ps=[], cs=[], ns=[], fp=[], sd=[], sdc=[], bed=[], bedc=[];
@@ -233,18 +246,20 @@ function sea(){
   function foamA(x,z){ var d=distLand(x,z); if(d>1.7||d>50) return 0; d=Math.max(0,d)+.28*Math.sin(x*1.9+z*.7)+.2*Math.sin(z*2.3-x*1.1); return Math.max(0,Math.min(1,1.25-d*.95)); }
   var shal=new T.Color(0x5fe0e0), deep=new T.Color(0x0a4a9a), cc=new T.Color(), sandC=new T.Color(0xf2e3a8), bedC=new T.Color(0xcfc29a);
   for(var x=XMIN-1;x<70;x+=C) for(var z=182;z<340;z+=C){ var mx=x+C/2, mz=z+C/2, wet=isSea(mx,mz), nw=0, W4=[], wi, wj; for(wi=0;wi<4;wi++) for(wj=0;wj<4;wj++){ var w1=isSea(x+wi*.5+.25,z+wj*.5+.25); W4.push(w1); if(w1) nw++; }
-    if(nw>0&&nw<16){ /* 해안선이 지나는 칸은 0.5m 로 잘게 → 계단 모양이 줄어든다 */ for(wi=0;wi<4;wi++) for(wj=0;wj<4;wj++) if(W4[wi*4+wj]){ pushV(ps,cs,x+wi*.5,.3,z+wj*.5,.5,0); pushV(bed,bedc,x+wi*.5,.06,z+wj*.5,.5,.35); } }
+    if(nw<16&&(nw>0||distSea(mx,mz)<1.6)){ /* 해안선이 지나는 칸은 0.5m 로 잘게 나누고, 물가에서는 곡선을 따라 잘라 계단이 보이지 않게 한다 */ for(wi=0;wi<4;wi++) for(wj=0;wj<4;wj++) clip(x+wi*.5,z+wj*.5,.5,isSea).forEach(function(t){ t.forEach(function(q){ ps.push(q[0],.3,q[1]); vc(q[0],q[1],vq); cs.push(vq.r,vq.g,vq.b); bed.push(q[0],.06,q[1]); vq.lerp(bedC,.35); bedc.push(vq.r,vq.g,vq.b); }); }); }
     if(nw>0){ if(nw===16){ pushV(ps,cs,x,.3,z,C,0); pushV(bed,bedc,x,.06,z,C,.35); } for(var q=0;q<18;q++) ns.push(0,1,0);
       // 해안 접한 셀에 거품
       if(distLand(mx,mz)<3.2) for(var fi=0;fi<4;fi++) for(var fj=0;fj<4;fj++){ var fx=x+fi*.5, fz=z+fj*.5, a4=[foamA(fx,fz),foamA(fx,fz+.5),foamA(fx+.5,fz+.5),foamA(fx+.5,fz)]; if(a4[0]+a4[1]+a4[2]+a4[3]<.02) continue; [[0,0,0],[0,.5,1],[.5,.5,2],[0,0,0],[.5,.5,2],[.5,0,3]].forEach(function(q){ fp.push(fx+q[0],.31,fz+q[1]); fcol.push(1,1,1,a4[q[2]]); }); } }
-    else if(distSea(mx,mz)<2.6 && z>190){ pushQuad(sd,sdc,x,.045,z,C,sandC); } }
+  }
+  /* 모래톱: 물가(수면 .30)까지 살짝 솟았다가 뭍 쪽으로 낮아지고, 물속으로 비스듬히 잠긴다 */
+  for(x=6.5;x<57;x+=.5) for(z=184;z<303;z+=.5){ var ds=distSea(x+.25,z+.25); if(ds<-2.2||ds>4.6) continue; clip(x,z,.5,onBeach).forEach(function(t){ t.forEach(function(q){ var d=distSea(q[0],q[1]), k=beachK(q[0],q[1]), y=d>=0?.045+berm(q[0],q[1]):.06+(.255*k)*sm(1+d/1.5); sd.push(q[0],y,q[1]); var g=d<.5?.86+.14*Math.max(0,Math.min(1,(d+.1)/.6)):1; sdc.push(sandC.r*g,sandC.g*g,sandC.b*g*(.94+.06*g)); }); }); }
   function mk(pos,cols,mat,flatNormals){ var g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); var nn=[]; for(var i=0;i<pos.length/3;i++) nn.push(0,1,0); g.setAttribute('normal',new T.Float32BufferAttribute(nn,3)); if(cols&&cols.length) g.setAttribute('color',new T.Float32BufferAttribute(cols,3)); return new T.Mesh(g,mat); }
   var wm=G3.mat(0xffffff,{transparent:true,opacity:.62,roughness:.25}); wm.vertexColors=true; var water=mk(ps,cs,wm);
   var seabed=mk(bed,bedc,(function(){ var m=G3.mat(0xffffff); m.vertexColors=true; m._fw=1; return m; })());
   var sand=mk(sd,sdc,(function(){ var m=G3.mat(0xffffff); m.vertexColors=true; m._fw=1; /* 보도블록 무늬 제외 */ return m; })());
   var fm=G3.mat(0xffffff,{transparent:true,opacity:.5}); fm.depthWrite=false; fm.vertexColors=true; var foam=mk(fp,null,fm); foam.geometry.setAttribute('color',new T.Float32BufferAttribute(fcol,4)); foam.name='water_foam'; ext.foamMat=fm;
   [water,seabed,sand,foam].forEach(function(m){ m.frustumCulled=false; });
-  ext.waterMat=wm; return [seabed,sand,water,foam];
+  ext.waterMat=wm; ext.sheets=[sand,water,foam]; return [seabed,sand,water,foam];
 }
 function distLand(x,z){ // 가까운 육지까지 거리(근사)
   var dx=x-shoreX(z), dz=z-coastZ(x); var d=Math.min(dx<0?1e9:dx, dz<0?1e9:dz);

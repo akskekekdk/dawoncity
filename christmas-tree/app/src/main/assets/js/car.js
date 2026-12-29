@@ -166,7 +166,7 @@
       var n=G3.night(), k=clamp((n-0.25)/0.5,0,1);
       R.headMat.emissiveIntensity=0.1+1.7*k;
       var bk=CAR.driving&&(CAR.speed<(CAR._pv||0)-0.02||Math.abs(CAR.speed)<0.1); CAR._pv=CAR.speed; R.tail.emissive.setRGB(bk?1:0.10+0.3*k,bk?0.09:0.01,bk?0.04:0.01);
-      R.pool.visible=k>0.02; R.poolMat.opacity=0.45*k;
+      R.pool.visible=k>0.02&&!window.HEADGLOW; R.poolMat.opacity=0.45*k;
     }
   });
 })();

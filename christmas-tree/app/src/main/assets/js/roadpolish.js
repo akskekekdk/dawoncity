@@ -41,17 +41,14 @@ G3.register('roadpolish',{
       var st=new T.Mesh(new T.PlaneGeometry(0.5,0.5),new T.MeshBasicMaterial({map:signTex('bus'),side:T.DoubleSide})); st.position.set(1.25,2.0,0.1); gg.add(st);
       var lamp=new T.Mesh(new T.BoxGeometry(1.7,0.04,0.2),white); lamp.position.set(0,1.84,-0.25); lamp.material=new T.MeshBasicMaterial({color:0xfff2c0}); lamp.userData.lampy=1; gg.add(lamp); eyes.push(lamp);
       g.add(gg); (window.__RP_STOPS=window.__RP_STOPS||[]).push(gg); COL.circle(x-0.55,z,0.5); COL.circle(x+0.55,z,0.5); /* COL.box 는 (x,z,반폭,반깊이) — 예전엔 모서리 좌표를 넣어 거대한 벽이 생겼음 */ }
-    function zebra(x,z,dx,dz,w){ // 도로 진행방향 (dx,dz)에 수직으로 줄무늬
-      var nx=-dz, nz=dx, n=Math.floor(w/0.7);
-      for(var i=-n/2;i<=n/2;i++){ var o=i*0.6, px=x+nx*o, pz=z+nz*o; var s=new T.Mesh(new T.PlaneGeometry(0.34,1.6),new T.MeshBasicMaterial({color:0xf0f0ea,transparent:true,opacity:0.92,polygonOffset:true,polygonOffsetFactor:-3}));
-        s.rotation.order='YXZ'; s.rotation.x=-PI/2; s.rotation.y=Math.atan2(dx,dz); s.position.set(px,gy(px,pz)+0.075,pz); g.add(s); } }
-    ROADS.forEach(function(r,ri){ var P=r.pts, acc=0, nextS=14+ri*5, nextB=60+ri*11, nextZ=34+ri*9, nextE=0, side=1;
+    /* 옛 횡단보도(여섯 곳)는 뺐다: 새 차선이 그 위를 지나가고 보행 신호도 없다. 횡단보도는 signals.js·crosswalk.js 가 만든다 */
+    ROADS.forEach(function(r,ri){ var P=r.pts, acc=0, nextS=14+ri*5, nextB=60+ri*11, nextE=0, side=1;
       for(var i=0;i<P.length-1;i++){ var ax=P[i][0], az=P[i][1], bx=P[i+1][0], bz=P[i+1][1], L=Math.hypot(bx-ax,bz-az); if(L<1) continue; var dx=(bx-ax)/L, dz=(bz-az)/L, nx=-dz, nz=dx;
         for(var t=0;t<L;t+=0.5){ var d=acc+t, x=ax+dx*t, z=az+dz*t;
           if(d>=nextE){ nextE+=2.4; var ex=x, ez=z; if(!solid(ex,ez,0.3)){ var e=new T.Mesh(eyeGeo,eyeMat); e.position.set(ex,gy(ex,ez)+0.075,ez); g.add(e); } }
           if(d>=nextS){ nextS+=44; side=-side; var o=r.w/2+1.0, sx=x+nx*o*side, sz=z+nz*o*side; if(!solid(sx,sz,0.5)) sign(sx,sz,kinds[(sc++)%kinds.length],Math.atan2(-dx,-dz)*0+ (side>0?PI/2:-PI/2)+Math.atan2(dx,dz)*0); }
           if(d>=nextB){ nextB+=95; var o2=r.w/2+1.7, bx2=x+nx*o2, bz2=z+nz*o2, s=side; if(!solid(bx2,bz2,1.1)) busStop(bx2,bz2,Math.atan2(-nx,-nz)); }
-          if(d>=nextZ){ nextZ+=70; zebra(x,z,dx,dz,r.w); } } acc+=L; } });
+          } acc+=L; } });
     this._eyeMat=eyeMat;
   },
   update:function(dt,G3){

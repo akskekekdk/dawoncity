@@ -72,7 +72,7 @@ var booting=false;
 function rebuild(d,reroom){ var root=BL.root(), so=d._sol, pt=null; try{ if(!booting&&d._g&&so&&so.t===1&&T2.paint&&T2.paint.hold) pt=T2.paint.hold(d._g,[so.x,so.z,so.hw+.05,so.hd+.05]); }catch(e){ console.warn('[bld_edit] 칠',e); }
   function repaint(){ if(!pt) return; try{ var e=eff(d); T2.paint.move(pt,d.gone?null:d._g,[d.x,d.z,e[0],e[1]]); T2.paint.replay(); }catch(e2){ console.warn('[bld_edit] 칠',e2); } }
   if(d._g) dropParts(d); if(d._g&&d._g.parent) d._g.parent.remove(d._g); if(d._dg&&d._dg.parent) d._dg.parent.remove(d._dg); if(d._sol) d._sol.dead=true; d._g=d._dg=null;
-  if(d.gone){ pave(d); setDoorState(d); repaint(); return; }
+  if(d.gone){ /* 헐린 건물은 택시·지도·배달 목록에서도 뺀다(다시 지으면 문을 만들 때 들어온다) */ var RG=window.BLD_REG||[]; for(var ri=RG.length-1;ri>=0;ri--) if(RG[ri].id===d.id) RG.splice(ri,1); pave(d); setDoorState(d); repaint(); return; }
   if(!d.exists&&!d.interior){ d._g=BL.ext(d); addParts(d); } var dp=d.exists&&d._door&&!d.door?[d._door.x,d._door.z]:doorXZ(d), dx=dp[0], dz=dp[1]; d._dg=BL.door(d,dx,dz); pave(d); if(reroom){ try{ BL.room(d); }catch(e){} } setDoorState(d); repaint(); }
 function overlaps(d,x,z,hw,hd){ var oe; for(var i=0;i<DEFS.length;i++){ var o=DEFS[i]; if(o===d||o.interior||o.gone||o.hw==null||o.x==null) continue; oe=eff(o); if(Math.abs(o.x-x)<oe[0]+hw+.6&&Math.abs(o.z-z)<oe[1]+hd+.6) return o; } return null; }
 /* ── 오버라이드 적용 ── */

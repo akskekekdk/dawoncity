@@ -17,6 +17,9 @@
 
   var renderer=new THREE.WebGLRenderer({canvas:gl, antialias:true, alpha:false});
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
+  /* 길·보도·선은 겹친 면의 순서를 polygonOffset(-13~-24)으로 정한다. 첫 값(기울기 배수)이 그대로면 비스듬히 볼 때 길이 화면에서 16픽셀쯤 앞으로 나와
+     바퀴·발·난간 밑동이 길에 묻혔다 → 순서는 그대로 두고 기울기 배수만 1/10(선·건널목·그림자는 길에 묻히지 않게 3/10) */
+  (function(){ var gl=renderer.getContext(), po=gl.polygonOffset; gl.polygonOffset=function(f,u){ po.call(gl,f*(f<-17.6?.3:.1),u); }; })();
   renderer.outputEncoding=THREE.sRGBEncoding;
   var scene=new THREE.Scene();
   scene.fog=new THREE.Fog(0xbfd7ea, 120, 330);   // 멀리까지 보이도록 안개를 멀리
@@ -25,6 +28,8 @@
   var camPos=new THREE.Vector3(0,CAM_H,-CAM_BACK), camLook=new THREE.Vector3(0,LOOK_H,LOOK_AHEAD);
 
   // ── 곡면 월드 셰이더 주입 (모든 재질이 공유 uniform 사용 → 실내선 0으로 평탄화) ──
+  /* 모듈 하나가 멈춰도 나머지는 돌게 오류를 삼키되, 무엇이 몇 번 났는지는 적어 둔다(처음 한 번은 콘솔에도) */
+  var OOPS={}; function oops(n,e){ var k=n+' '+(e&&e.message), o=OOPS[k]; if(o) o.n++; else { OOPS[k]={n:1,at:String(e&&e.stack||'').split('\n').slice(0,3).join(' ')}; if(Object.keys(OOPS).length<40&&window.console) console.warn('[update]',k); } }
   var uCurveU={value:CURVE};
   // 구름 그림자(skyfx.js 가 텍스처·세기를 채움): x=시간, y=세기(0이면 건너뜀). 실내(곡률≈0)에서는 꺼짐.
   var uCS={value:new THREE.Vector4(0,0,0,0)}, tCS={value:null};
@@ -112,7 +117,7 @@
   var modules=[], built=false;
   var G3={ WX:uWx,
     THREE:THREE, scene:scene, camera:camera, renderer:renderer,
-    mat:mat, curveMat:curveMat, cloudShadow:{u:uCS,tex:tCS}, lights:{hemi:hemi,sun:sun,ambient:ambient}, toScreen:toScreen, night:night, curve:function(){ return uCurveU.value; }, setCurveOnly:function(v){ uCurveU.value=v; }, setOut:function(v){ uOut.value=v==null?(mode==='room'?0:1):v; },
+    oops:OOPS, mat:mat, curveMat:curveMat, cloudShadow:{u:uCS,tex:tCS}, lights:{hemi:hemi,sun:sun,ambient:ambient}, toScreen:toScreen, night:night, curve:function(){ return uCurveU.value; }, setCurveOnly:function(v){ uCurveU.value=v; }, setOut:function(v){ uOut.value=v==null?(mode==='room'?0:1):v; },
     CAM:{ get H(){return CAM_H;}, get BACK(){return CAM_BACK;} },
     // 게임 상태 읽기(쓰기 금지)
     state:function(){ return {
@@ -169,8 +174,8 @@
       camera.position.lerp(roomCamPos, 1-Math.pow(.8,Math.min(dt||.033,.1)*30)); camera.lookAt(roomCamLook);
       applyDayNight(); roomLight();
       // 캐릭터 모듈만 갱신(마을 소품은 숨김), 방 모듈 갱신
-      for(var j=0;j<modules.length;j++){ if(modules[j]._name==='characters' && modules[j].update){ try{modules[j].update(dt,G3);}catch(e){} } }
-      if(roomsMod && roomsMod.update){ try{roomsMod.update(dt,G3,roomId);}catch(e){} }
+      for(var j=0;j<modules.length;j++){ if(modules[j]._name==='characters' && modules[j].update){ try{modules[j].update(dt,G3);}catch(e){ oops('characters',e); } } }
+      if(roomsMod && roomsMod.update){ try{roomsMod.update(dt,G3,roomId);}catch(e){ oops('rooms',e); } }
       uCS.value.w=0; renderer.render(scene,camera); return;
     }
     try{ ground.position.set(P.px,0,P.pz); farGround.position.set(P.px,-.16,P.pz); path.position.set(0,0.012,P.pz); }catch(e){}
@@ -186,7 +191,7 @@
     }catch(e){}
     applyDayNight();
     if(window.FPV) try{ FPV.pre(dt); }catch(e){}   // 👁️ 1인칭 시점 켜기/끄기(js/fpv.js)
-    for(var i=0;i<modules.length;i++){ if(modules[i].update){ try{modules[i].update(dt,G3);}catch(e){} } }
+    for(var i=0;i<modules.length;i++){ if(modules[i].update){ try{modules[i].update(dt,G3);}catch(e){ oops(modules[i]._name,e); } } }
     if(window.FPV&&FPV.on){ FPV.frame(renderer,scene,camera,dt); if(window.AVM) AVM.frame(renderer,scene,dt); return; }
     uCS.value.w=.52*(1-.75*night());
     renderer.render(scene,camera); if(window.CUTAWAY) try{ CUTAWAY.frame(renderer,scene,camera,dt); }catch(e){ CUTAWAY.on=false; console.warn('[cutaway]',e); } if(window.AVM) AVM.frame(renderer,scene,dt);
