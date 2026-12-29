@@ -137,7 +137,7 @@ ACT.result=showResult;
 
 /* ───────── 탑승 수명주기 ───────── */
 /* 날씨: 뇌우·안개·큰비에는 하늘을 못 날고, 뇌우에는 배도 쉰다(경비행기·크루즈와 같은 규칙) */
-ACT.wxStop=function(d){ var W=window.WEATHER; if(!W||!d) return null; var air=d.kind==='air'&&!W.canFly(), sea=d.kind==='sea'&&!W.canSail(), zip=d.id==='zipline'&&W.target==='storm'; return air||sea||zip?({rain:'🌧️ 비',storm:'⛈️ 뇌우',fog:'🌫️ 안개',snow:'🌨️ 눈'})[W.target]||'날씨':null; };
+ACT.wxStop=function(d){ var W=window.WEATHER; if(!W||!d) return null; var air=d.kind==='air'&&!W.canFly(), sea=d.kind==='sea'&&!W.canSail(), zip=(d.id==='zipline'||d.id==='ferris')&&W.target==='storm'; return air||sea||zip?({rain:'🌧️ 비',storm:'⛈️ 뇌우',fog:'🌫️ 안개',snow:'🌨️ 눈'})[W.target]||'날씨':null; };
 ACT.start=function(id,arg){ var d=ACT.defs[id]; if(!d||!ACT.canStart()) return false; var bad=ACT.wxStop(d); if(bad){ T2.toast(bad+' 때문에 지금은 쉬어요: '+d.emoji+' '+d.name+'. 개면 다시 와 주세요 (📒 수첩의 날씨에서 바꿀 수도 있어요)'); return false; } var st=G3.state();
   try{ joy.active=false; joy.dx=joy.dy=0; }catch(e){}
   ACT.audioPrime(); ACT.vx=ACT.vz=0; ACT._t=0; ACT.cur=d; ACT.riding=true; ACT._ended=false; st.P.vx=st.P.vz=0; st.P.moving=st.M3.moving=st.D3.moving=false;

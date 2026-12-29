@@ -17,10 +17,11 @@ var GEST=[
   function(t){ var q=Math.sin(t*24); return [1.0+q*.06,.55,1.0-q*.06,-.55,-.15+q*.035,0,Math.abs(q)*.012]; },                        // 😂 배 잡고 웃기
   function(t){ return [0,.10,1.62,-.06,-.03+Math.max(0,Math.sin(t*7))*-.07,0,0]; }                                                    // 👍 엄지 내밀기
 ];
+/* 팔이 몸 옆에 내려오는 각(왼팔 기준). 새 몸(herobody.js)은 팔이 몸통에 박히지 않게 바깥으로 살짝 벌린다 */ var AZ0=window.HEROBODY?-HEROBODY.AZ:.18;
 function gesture(c,g,s,dt,isDog){ var E=s.emo, D=1.7; E.t+=dt; var e=Math.max(0,Math.min(1,E.t/.18,(D-E.t)/.28)); e=e*e*(3-2*e); var end=E.t>=D;
   if(isDog){ var q=Math.abs(Math.sin(E.t*8)); if(!s.moving){ g.position.y+=q*.12*e; g.rotation.x+=q*.22*e; c.legL.rotation.x+=q*.7*e; c.legR.rotation.x+=q*.7*e; } if(c.tail) c.tail.rotation.z=Math.sin(E.t*24)*.6*e; }
-  else if(GEST[E.k]){ var v=GEST[E.k](E.t), m=s.moving?0:e; c.armL.rotation.x+=(v[0]-c.armL.rotation.x)*e; c.armR.rotation.x+=(v[2]-c.armR.rotation.x)*e; c.armL.rotation.z=.18+(v[1]-.18)*e; c.armR.rotation.z=-.18+(v[3]+.18)*e; g.rotation.x+=v[4]*m; g.rotation.z=v[5]*m; g.position.y+=v[6]*m; }
-  if(end){ s.emo=null; if(!isDog){ c.armL.rotation.z=.18; c.armR.rotation.z=-.18; g.rotation.z=0; } } }
+  else if(GEST[E.k]){ var v=GEST[E.k](E.t), m=s.moving?0:e; c.armL.rotation.x+=(v[0]-c.armL.rotation.x)*e; c.armR.rotation.x+=(v[2]-c.armR.rotation.x)*e; c.armL.rotation.z=AZ0+(v[1]-AZ0)*e; c.armR.rotation.z=-AZ0+(v[3]+AZ0)*e; g.rotation.x+=v[4]*m; g.rotation.z=v[5]*m; g.position.y+=v[6]*m; }
+  if(end){ s.emo=null; if(!isDog){ c.armL.rotation.z=AZ0; c.armR.rotation.z=-AZ0; g.rotation.z=0; } } }
 
 G3.register('characters', {
   build:function(G3){
@@ -205,6 +206,8 @@ G3.register('characters', {
     var dog  =makeDog();
 
     try{ if(window.RealHead){ woman.real=RealHead.apply(THREE,G3.mat,woman,'woman'); man.real=RealHead.apply(THREE,G3.mat,man,'man'); } }catch(e){ console.warn('[realhead]',e); }
+    try{ if(window.HEROBODY){ HEROBODY.apply(woman,'woman'); HEROBODY.apply(man,'man'); HEROBODY.dog(dog,DOG,DOG2); } }catch(e){ console.warn('[herobody]',e); }
+    [woman,man,dog].forEach(function(c){ c.group.traverse(function(o){ if(o.isGroup) o.renderOrder=1; }); });   // 발밑 그림자(realtown.js) 다음에 그린다
     root.add(woman.group); root.add(man.group); root.add(dog.group);
     G3.scene.add(root);
 
@@ -273,7 +276,7 @@ G3.register('characters', {
       var h0=this._pp&&this._pp[k], WP=h0&&h0.ph||0, WA=h0&&h0.am||0;   // 걸음: 실제 빠르기에 맞춘 위상·세기(천천히 걸으면 천천히 작게 젓는다)
       if(s.moving){ bounce=Math.abs(Math.sin(WP))*0.035*Math.min(1,WA+.25); }
       else { bounce=Math.sin(performance.now()*0.002 + (k.length))*0.006; }
-      g.position.y=bounce+(s.yoff||0)+(window.GH?GH(s.px,s.pz):0);
+      g.position.y=bounce+(s.yoff||0)+(window.GH?GH(s.px,s.pz):0)+(window.HEROBODY?(k==='D3'?HEROBODY.DOG_GROUND:HEROBODY.GROUND*g.scale.y):0);   // 신발 밑창이 땅에 닿게(예전에는 발이 반쯤 잠겼다)
 
       // 바라보는 방향: 실제로 걸어가는 방향을 본다(북=뒷머리, 남=정면, 동/서=옆얼굴, 대각선=45°).
       // 얼굴은 로컬 -z → rotation.y=θ 일 때 얼굴 방향 = (-sinθ, -cosθ). 가만히 서 있으면 잠시 뒤 카메라(정면)로 천천히 돌아선다.
@@ -299,7 +302,7 @@ G3.register('characters', {
         var arm=1.45+Math.sin(ph)*1.55*mv; c.armL.rotation.x=arm; c.armR.rotation.x=arm;
         if(c.armL.rotation.z!==undefined){ var sp=0.12+0.14*Math.max(0,Math.sin(ph)); c.armL.rotation.z=-sp; c.armR.rotation.z=sp; }
         var kick=Math.sin(ph*2-0.4)*0.55*mv; c.legL.rotation.x=kick; c.legR.rotation.x=kick; continue; }
-      if(s.swimPrev){ s.swimPrev=false; if(!isDog&&c.armL){ c.armL.rotation.z=0.18; c.armR.rotation.z=-0.18; } }
+      if(s.swimPrev){ s.swimPrev=false; if(!isDog&&c.armL){ c.armL.rotation.z=AZ0; c.armR.rotation.z=-AZ0; } }
 
       // 걷기 애니메이션
       var sw = s.carried ? 0 : Math.sin(WP)*WA;

@@ -195,7 +195,7 @@ function wetAll(){ var GM={}; G3.scene.traverse(function(o){ var m=o.material; i
 G3.register('fpv',{build:function(){ try{ wetAll(); }catch(e){ console.warn('[fpv] water',e); } }});
 
 /* ── 렌더 ── */
-var FB=null, cs=null, cc=null, cl=null, kit=null, kitK=null, sunV=new T.Vector3(), saved=null, mir=null, mirT=0, slow=0, avg=.033;
+var FB=null, cs=null, cc=null, cl=null, kit=null, kitK=null, sunV=new T.Vector3(), saved=null, mir=null, mirT=0, mirS=-1e9, slow=0, avg=.033;
 function layout(){ var W=window.innerWidth, H=window.innerHeight; return {w:W>H,asp:W/H}; }
 function mkOverlay(){ cs=new T.Scene(); cc=new T.PerspectiveCamera(58,1,.02,12); cs.add(cc); cl={h:new T.HemisphereLight(0xe8f0ff,0x3a3632,.62),s:new T.DirectionalLight(0xfff0d8,1.0),a:new T.AmbientLight(0xffffff,.22)}; cs.add(cl.h); cs.add(cl.s); cs.add(cl.a); cs.add(cl.s.target);
   try{ var pm=new T.PMREMGenerator(G3.renderer), es=new T.Scene(), g=new T.Mesh(new T.SphereGeometry(5,24,16),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 v; void main(){ v=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',fragmentShader:'varying vec3 v; void main(){ float y=v.y; vec3 c=mix(vec3(.10,.10,.11),vec3(.55,.68,.85),smoothstep(-.05,.35,y)); c+=vec3(1.,.95,.85)*smoothstep(.93,.99,dot(v,normalize(vec3(.4,.7,.5))))*2.; gl_FragColor=vec4(c,1.);\n#include <encodings_fragment>\n}'})); es.add(g); cs.environment=pm.fromScene(es).texture; pm.dispose(); }catch(e){ console.warn('[fpv] env',e); }
@@ -257,7 +257,7 @@ FPV.frame=function(R,scene,cam,dt){ var d=FPV._d; if(!d) { R.render(scene,cam); 
   sky.visible=true;
   try{ kitFor(K[d.k].kit); }catch(e){ console.warn('[fpv] kit',e); kit=null; }
   // 거울: 몇 프레임에 한 번만 뒤쪽을 그린다(느린 기기면 더 드물게)
-  if(kit&&kit.mirror){ mirT-=1; if(mirT<=0){ mirT=avg>.055?22:avg>.042?12:6; mirror(R,scene,cam,d); } }
+  if(kit&&kit.mirror){ mirT-=1; var mn=performance.now(); if(mn-mirS>400) mirT=0; mirS=mn; /* 막 탔을 때 첫 장면부터 거울을 그린다 */ if(mirT<=0){ mirT=avg>.055?22:avg>.042?12:6; mirror(R,scene,cam,d); } }
   R.render(scene,cam);
   if(kit){ var L=layout(), F=FPV.fovs(L); if(cc.aspect!==L.asp||cc.fov!==F.c){ cc.fov=F.c; cc.aspect=L.asp; cc.updateProjectionMatrix(); }
     var na=G3.night(), LL=G3.lights; sunV.copy(LL.sun.position).normalize().applyQuaternion(cam.quaternion.clone().invert()); cl.s.position.copy(sunV).multiplyScalar(4); cl.s.position.y=Math.max(cl.s.position.y,1.2); cl.s.color.copy(LL.sun.color); cl.s.intensity=1.05*(1-na)+.10; cl.h.color.copy(LL.hemi.color); cl.h.intensity=.62*(1-na)+.14; cl.a.intensity=.2*(1-na)+.10; FPV.night=na;

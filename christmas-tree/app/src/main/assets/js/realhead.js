@@ -19,7 +19,7 @@ function apply(THREE, mat, P, kind){
 
   /* ── 1. 변위된 머리 구 ── */
   var NY=W?-0.23:-0.40, MY=W?-0.58:-0.67;            // 코끝·입 높이(사진 기준, 머리 반경 단위)
-  var geo=new THREE.SphereGeometry(R,96,72); var p=geo.attributes.position, n=p.count, i;
+  var geo=new THREE.SphereGeometry(R,60,44); var p=geo.attributes.position, n=p.count, i;
   for(i=0;i<n;i++){
     var x=p.getX(i)/R, y=p.getY(i)/R, z=p.getZ(i)/R, fz=-z;         // fz>0: 앞(-z)쪽. 변위는 앞쪽에서만
     var f=Math.max(0,Math.min(1,(fz+0.1)/0.5));                      // 앞면 가중
@@ -97,7 +97,7 @@ function apply(THREE, mat, P, kind){
       cx.drawImage(off,0,0); }
     cx.restore();
     tex.needsUpdate=true;
-    var m=/rgb\((\d+),(\d+),(\d+)\)/.exec(skinNow); if(m){ var L=function(v){ v=v/255; return Math.pow(v,2.2); }; var lc=new THREE.Color(L(+m[1]),L(+m[2]),L(+m[3])); if(skinM) skinM.color.copy(lc); if(innerM) innerM.color.copy(lc).multiplyScalar(0.82); g.traverse(function(o){ if(o.isMesh&&o.userData.part==='skin'&&o.visible&&o.geometry.type==='CylinderGeometry'&&o.material&&o.material.color) o.material.color.copy(lc); }); }
+    var m=/rgb\((\d+),(\d+),(\d+)\)/.exec(skinNow); if(m){ var L=function(v){ v=v/255; return Math.pow(v,2.2); }; var lc=new THREE.Color(L(+m[1]),L(+m[2]),L(+m[3])); if(skinM) skinM.color.copy(lc); if(innerM) innerM.color.copy(lc).multiplyScalar(0.82); g.traverse(function(o){ if(o.isMesh&&o.userData.part==='skin'&&(o.userData.hbSkin||o.visible&&o.geometry.type==='CylinderGeometry')&&o.material&&o.material.color){ var q=o.userData.hbSkin?1.32:1;   /* 손은 아래를 보고 있어 얼굴보다 어둡게 보인다 */ o.material.color.copy(lc).multiplyScalar(q); if(o.userData.base) o.userData.base.copy(o.material.color); } }); }
   }
   var skinM=null, innerM=null;
   paint(null);

@@ -261,63 +261,20 @@ function box(p,c,x,y,z,w,h,d,rr){ return put(p,BOX(),c,x,y,z,w,h,d,rr&&rr[0],rr&
 function own(p,geo,c,x,y,z,rr){ var m=new T.Mesh(geo,mat(c)); m.position.set(x,y,z); if(rr){ m.rotation.set(rr[0]||0,rr[1]||0,rr[2]||0); } m.userData.fx=1; m.userData.own=1; m.userData.slot=CURSLOT; p.add(m); return m; }
 function shade(hex,k){ var r=((hex>>16)&255)*k, g=((hex>>8)&255)*k, b=(hex&255)*k; return (Math.min(255,r|0)<<16)|(Math.min(255,g|0)<<8)|Math.min(255,b|0); }
 function mix(hex,t,k){ var a=[(hex>>16)&255,(hex>>8)&255,hex&255], b=[(t>>16)&255,(t>>8)&255,t&255]; return ((a[0]+(b[0]-a[0])*k)<<16)|((a[1]+(b[1]-a[1])*k)<<8)|(a[2]+(b[2]-a[2])*k)|0; }
-function tz(y){ var t=(y-.44)/.256; t=Math.max(-.98,Math.min(.98,t)); return -.172*Math.sqrt(1-t*t); }
+var HW=window.HEROWEAR, CTX={inf:0}; function tz(y){ var t=HEROBODY.tool, R=t.rowAt(t.rows(false),y); return R[2]-R[4]-.004-CTX.inf; }   /* 가슴 앞면(겉옷을 입으면 그만큼 앞으로) */
 function band(p,c,y,cy0,ry0,rx0,rz0,th){ var t=(y-cy0)/ry0; if(Math.abs(t)>=.99) return null; var s=Math.sqrt(1-t*t)*1.02; return ell(p,c,0,y,0,rx0*s,th,rz0*s); }
-function skinC(ch){ var s=partsOf(ch).skin[0]; return s?s.material.color.clone():lin(0xf2c9a6); }
+function skinC(ch){ var L=partsOf(ch).skin, s=L.filter(function(m){ return m.userData.hbSkin; })[0]||L[0]; return s?s.material.color.clone():lin(0xf2c9a6); }
 
 function partsOf(ch){ if(ch._pp) return ch._pp; var pp={top:[],bottom:[],shoes:[],skin:[],hair:[]}; ch.group.traverse(function(o){ if(o.isMesh&&o.userData.part&&!o.userData.fx&&pp[o.userData.part]){ pp[o.userData.part].push(o); if(!o.userData.base) o.userData.base=o.material.color.clone(); } }); ch._pp=pp; return pp; }
 function setPart(ch,part,hex){ partsOf(ch)[part].forEach(function(m){ if(hex==null) m.material.color.copy(m.userData.base); else m.material.color.copy(lin(hex)); }); }
 
 var B={}; /* 슬롯별 빌더: (ch, item, 대표색) */
-B.top=function(ch,it,c1){ var g=ch.group, c2=it.c2, st=it.st; setPart(ch,'top',c1); var sk=skinC(ch);
-  if(st==='tee'||st==='polo'||st==='graphic'){ [ch.armL,ch.armR].forEach(function(a){ cyl(a,sk,0,-.178,0,.0445,.13); }); }
-  if(st==='hoodie'){ ell(g,c1,0,.64,.1,.095,.075,.07); box(g,shade(c1,.86),0,.34,tz(.34)-.01,.15,.07,.02); box(g,c2,-.032,.56,tz(.56)-.006,.01,.09,.01); box(g,c2,.032,.56,tz(.56)-.006,.01,.09,.01); }
-  else if(st==='shirt'||st==='polo'){ box(g,st==='polo'?c1:W0,-.045,.655,-.12,.07,.035,.025,[0,0,.5]); box(g,st==='polo'?c1:W0,.045,.655,-.12,.07,.035,.025,[0,0,-.5]); [.58,.5,.42].slice(0,st==='polo'?2:3).forEach(function(y){ ell(g,c2,0,y,tz(y)-.004,.011,.011,.008); }); }
-  else if(st==='knit'){ [.3,.38,.46,.54,.62].forEach(function(y){ band(g,shade(c1,.9),y,.44,.256,.2,.172,.009); }); }
-  else if(st==='stripe'){ [.3,.38,.46,.54,.62].forEach(function(y){ band(g,c2,y,.44,.256,.2,.172,.017); }); [ch.armL,ch.armR].forEach(function(a){ [-.06,-.12,-.18].forEach(function(y){ cyl(a,c2,0,y,0,.0425,.016); }); }); }
-  else if(st==='graphic'){ box(g,c2,0,.48,tz(.48)-.005,.13,.1,.012); ell(g,mix(c2,W0,.5),0,.48,tz(.48)-.012,.03,.03,.008); }
-  else if(st==='trackjacket'){ box(g,c2,0,.46,tz(.46)-.006,.012,.34,.01); cyl(g,c1,0,.665,0,.075,.04); [ch.armL,ch.armR].forEach(function(a){ box(a,c2,0,-.1,-.04,.012,.2,.01); box(a,c2,0,-.1,.04,.012,.2,.01); }); }
+B.top=function(ch,it,c1){ setPart(ch,'top',c1); HW.put(ch,'top',it.st,c1,it.c2,{outer:CTX.outer}); };
+B.bottom=function(ch,it,c1){ setPart(ch,'bottom',c1); HW.put(ch,'bottom',it.st,c1,it.c2,{outer:CTX.outer}); };
+B.shoes=function(ch,it,c1){ var c2=it.c2, st=it.st; setPart(ch,'shoes',c1); var sk=skinC(ch), sh=new T.Color().copy(sk).convertLinearToSRGB().getHex(), g=HEROBODY.shoeKit(st,c1,c2,sh);
+  [ch.legL,ch.legR].forEach(function(l){ if(st==='slide') l.children[1].material.color.copy(sk); var m=new T.Mesh(g,HEROBODY.shoe.mat()); m.userData.fx=1; m.userData.slot=CURSLOT; l.add(m); });
 };
-B.bottom=function(ch,it,c1){ var g=ch.group, c2=it.c2, st=it.st; setPart(ch,'bottom',c1); var sk=skinC(ch), L=[ch.legL,ch.legR];
-  if(st==='shorts'){ L.forEach(function(l){ cyl(l,sk,0,-.165,0,.0515,.14); }); }
-  else if(st==='skirt'){ L.forEach(function(l){ cyl(l,sk,0,-.12,0,.0515,.23); }); var sg=own(g,new T.CylinderGeometry(.13,.225,.2,20),c1,0,.2,0); sg.userData.skirt=1; ell(g,c2===c1?shade(c1,.8):c2,0,.105,0,.226,.012,.226); }
-  else if(st==='jogger'){ L.forEach(function(l){ cyl(l,c2,0,-.205,0,.058,.03); }); box(g,c2,0,.33,0,.34,.02,.2); }
-  else if(st==='cargo'){ L.forEach(function(l,i){ box(l,shade(c1,.82),(i?1:-1)*.058,-.09,0,.04,.06,.05); }); }
-  else if(st==='slacks'){ ell(g,shade(c1,.5),0,.325,0,.176,.012,.158); }
-  else if(st==='jeans'){ ell(g,shade(c1,.7),0,.325,0,.176,.01,.158); L.forEach(function(l){ cyl(l,mix(c1,W0,.18),0,-.085,0,.05,.06); }); }
-};
-B.shoes=function(ch,it,c1){ var c2=it.c2, st=it.st; setPart(ch,'shoes',c1); var sk=skinC(ch);
-  [ch.legL,ch.legR].forEach(function(l,i){ var sd=i?1:-1;
-    function sole(h,c,rx,rz){ var m=cyl(l,c,0,-.285+h/2,-.004,1,h); m.scale.set(rx||.083,h,rz||.096); return m; }
-    if(st==='sneaker'||st==='runner'||st==='hightop'){ var sh=st==='runner'?.034:.022; sole(sh,st==='runner'?c2:W0); box(l,c2,sd*.079,-.262,-.004,.006,.03,.06); ell(l,W0,0,-.272,-.075,.05,.035,.04);
-      if(st==='runner'){ box(l,mix(c2,W0,.4),0,-.248,.06,.07,.03,.03); }
-      if(st==='hightop'){ cyl(l,c1,0,-.2,0,.05,.075); cyl(l,W0,0,-.165,0,.052,.012); ell(l,c2,sd*.05,-.2,0,.006,.02,.02); } }
-    else if(st==='boots'){ cyl(l,c1,0,-.185,0,.06,.115); sole(.032,K0,.086,.1); cyl(l,c2,0,-.268,0,.07,.008); cyl(l,shade(c1,.8),0,-.14,0,.063,.016); }
-    else if(st==='clog'){ ell(l,c1,0,-.255,-.012,.092,.065,.118); [-.03,.03].forEach(function(x){ ell(l,K0,x,-.232,-.07,.008,.008,.01); ell(l,K0,x*1.4,-.25,-.045,.008,.008,.01); }); cyl(l,c2,0,-.225,.05,.056,.012); }
-    else if(st==='loafer'){ sole(.016,K0); ell(l,c1,0,-.262,-.012,.074,.048,.1); box(l,c2,0,-.238,-.085,.045,.014,.012); }
-    else if(st==='ugg'){ ell(l,mix(c2,c1,.3),0,-.262,-.012,.085,.052,.108); cyl(l,c1,0,-.195,0,.062,.105); cyl(l,c2,0,-.138,0,.067,.026); sole(.014,0x8a6a48,.086,.1); }
-    else if(st==='slide'){ setPart(ch,'shoes',null); l.children[1].material.color.copy(sk); sole(.03,c1,.082,.1); box(l,c2,0,-.262,-.03,.125,.022,.05); } });
-};
-function shell(ch,c1,o){ var g=ch.group, rx=o.rx, ry=o.ry, rz=o.rz, cy0=.44;
-  ell(g,c1,0,cy0,0,rx,ry,rz);
-  (o.bands||[]).forEach(function(y){ band(g,shade(c1,o.bk||.78),y,cy0,ry,rx,rz,.013); });
-  cyl(g,c1,0,.685,0,o.neck||.085,.075);
-  [ch.armL,ch.armR].forEach(function(a){ cyl(a,c1,0,-.12,0,o.sl,.23); (o.sbands||[]).forEach(function(y){ cyl(a,shade(c1,o.bk||.78),0,y,0,o.sl*1.035,.016); }); if(o.cuff) cyl(a,o.cuff,0,-.228,0,o.sl*1.02,.026); });
-}
-B.outer=function(ch,it,c1){ var g=ch.group, c2=it.c2, st=it.st, o=it.o||'';
-  if(st==='puffer'||st==='longpuffer'){ shell(ch,c1,{rx:.238,ry:.3,rz:.21,bands:[.27,.34,.41,.48,.55,.62],sl:.064,sbands:[-.05,-.11,-.17],cuff:shade(c1,.7)});
-    box(g,c2,0,.44,-.212,.012,.3,.01); ell(g,shade(c1,.8),0,.15,0,.215,.02,.19);
-    if(st==='longpuffer'){ var sg=own(g,new T.CylinderGeometry(.205,.255,.24,22),c1,0,.2,0); sg.userData.skirt=1; [.12,.19,.26].forEach(function(y){ cyl(g,shade(c1,.78),0,y,0,.248,.013); }); [ch.legL,ch.legR].forEach(function(l){ cyl(l,mix(c1,K0,.2),0,-.05,0,.058,.09); }); }
-    if(o.indexOf('hood')>=0){ ell(g,c1,0,.7,.13,.12,.085,.09); if(o.indexOf('fur')>=0){ var tr=own(g,new T.TorusGeometry(.115,.034,8,18),0xf0e8dc,0,.69,.12,[PI/2.4,0,0]); tr.scale.set(1,1.1,1); } }
-    box(g,c2,0,.62,-.205,.04,.014,.008); }
-  else if(st==='coat'||st==='blazer'){ shell(ch,c1,{rx:.226,ry:.29,rz:.2,sl:.052,bk:.9,cuff:null});
-    var sg2=own(g,new T.CylinderGeometry(.2,.25,.3,22),c1,0,.17,0); sg2.userData.skirt=1; [ch.legL,ch.legR].forEach(function(l){ cyl(l,mix(c1,K0,.15),0,-.03,0,.057,.06); });
-    box(g,shade(c1,.7),-.055,.58,-.2,.06,.15,.014,[0,0,.4]); box(g,shade(c1,.7),.055,.58,-.2,.06,.15,.014,[0,0,-.4]); box(g,c2,0,.36,-.21,.01,.2,.01); ell(g,c2,0,.5,-.21,.013,.013,.01); ell(g,c2,0,.4,-.21,.013,.013,.01);
-    if(st==='coat') ell(g,c2,0,.31,0,.225,.016,.2); }
-  else if(st==='denim'){ shell(ch,c1,{rx:.222,ry:.275,rz:.195,sl:.051,bk:.88,cuff:shade(c1,.85)}); box(g,c1,-.045,.62,-.19,.06,.03,.02,[0,0,.5]); box(g,c1,.045,.62,-.19,.06,.03,.02,[0,0,-.5]); [.56,.48,.4,.32].forEach(function(y){ ell(g,c2,0,y,-.196,.011,.011,.008); }); box(g,shade(c1,.8),-.09,.5,-.188,.06,.05,.012); box(g,shade(c1,.8),.09,.5,-.188,.06,.05,.012); }
-  else if(st==='fleece'){ shell(ch,c1,{rx:.23,ry:.28,rz:.2,sl:.056,bk:.9,cuff:c2}); ell(g,c2,0,.6,0,.215,.04,.19); box(g,c2,0,.44,-.202,.012,.28,.01); ell(g,mix(c1,W0,.35),0,.43,-.195,.07,.04,.01); }
-  else { shell(ch,c1,{rx:.222,ry:.272,rz:.193,sl:.05,bk:.88,cuff:shade(c1,.85)}); box(g,c2,0,.44,-.196,.012,.28,.01); box(g,c2,0,.54,-.197,.16,.03,.01); box(g,c2,0,.5,-.197,.16,.012,.01); }
-};
+B.outer=function(ch,it,c1){ var tp=partsOf(ch).top[0], q=tp?tp.material.color:lin(W0); HW.put(ch,'outer',it.st,c1,it.c2,{o:it.o,inner:[+q.r.toFixed(2),+q.g.toFixed(2),+q.b.toFixed(2)]}); };
 B.hat=function(ch,it,c1){ var g=ch.group, c2=it.c2, st=it.st, hg=new T.Group(); hg.position.set(0,.9,.045); hg.rotation.x=.5; hg.userData.fx=1; g.add(hg);
   if(st==='cap'){ put(hg,HEM(),c1,0,0,0,.245,.2,.25); box(hg,c2,0,.1,-.248,.015,.015,.015); own(hg,new T.CylinderGeometry(.16,.16,.014,16,1,false,PI-1.15,2.3),c1,0,.0,-.09); cyl(hg,shade(c1,.8),0,.0,0,.248,.02).scale.set(.248,.02,.253); ell(hg,c2,0,.21,0,.02,.012,.02); }
   else if(st==='beanie'){ put(hg,HEM(),c1,0,-.02,0,.245,.23,.255); cyl(hg,c2,0,-.02,0,.249,.07); ell(hg,c2,0,.215,0,.05,.05,.05); }
@@ -340,39 +297,39 @@ function dgeo(w,h){ var k=w+'x'+h; return DGEO[k]||(DGEO[k]=new T.PlaneGeometry(
 function dmat(tex){ var k=tex.uuid; if(!DMAT[k]){ var m=G3.mat(0xffffff,{roughness:.9,transparent:true}); m.map=tex; m.depthWrite=false; m.polygonOffset=true; m.polygonOffsetFactor=-2; m.polygonOffsetUnits=-2; DMAT[k]=m; } return DMAT[k]; }
 /* 마크 한 장 붙이기. p 부모, w×h 크기, ry=PI → -z(앞) 방향, ry=±PI/2 → ±x 옆, rx=-PI/2 → 위 */
 function decalT(p,tex,w,h,x,y,z,ry,rx){ if(!tex) return null; var m=new T.Mesh(dgeo(w,h),dmat(tex)); m.position.set(x,y,z); m.rotation.set(rx||0,ry||0,0); m.renderOrder=2; m.userData.fx=1; m.userData.slot=CURSLOT; p.add(m); return m; }
+function decalG(p,geo,tex){ if(!tex) return null; var m=new T.Mesh(geo,dmat(tex)); m.renderOrder=2; m.userData.fx=1; m.userData.slot=CURSLOT; p.add(m); return m; }   /* 몸 곡면을 따라 붙는 상표(모양은 herowear.js 가 만들어 나눠 쓴다) */
+function pat(key,hex){ return BM&&BM.patch(key,hex==null?0x888888:hex); }
 function decal(p,key,s,x,y,z,ry,rx,hex){ return decalT(p,BM&&BM.patch(key,hex==null?0x888888:hex),s,s,x,y,z,ry,rx); }
 /* 아디다스 세 줄(바지·트랙재킷 옆선) */
 function sideStripes(hex){ var light=BM.lum('#'+('000000'+hex.toString(16)).slice(-6))<.55, k=light?1:0; if(!STX[k]){ var c=document.createElement('canvas'); c.width=48; c.height=128; var g=c.getContext('2d'); g.fillStyle=light?'#f6f6f6':'#16161a'; [4,19,34].forEach(function(x){ g.fillRect(x,0,10,128); }); var t=new T.CanvasTexture(c); if(T.sRGBEncoding) t.encoding=T.sRGBEncoding; STX[k]=t; } return STX[k]; }
-function shellZ(rx,ry,rz,x,y){ var t=(y-.44)/ry, u=x/rx, q=Math.max(.04,1-t*t-u*u); return -rz*1.03*Math.sqrt(q)-.006; }
 var NOMARK={zara:1,hm:1,musinsa:1,spao:1,gentle:1,ugg:0};
 var BIG={fila:.1,mlb:.1,gap:.1,champion:.09,patagonia:.09,gucci:.09,nb:.085,converse:.085,kanken:.085,uniqlo:.08,discovery:.08};
-var SHELL={puffer:[.238,.3,.21],longpuffer:[.238,.3,.21],coat:[.226,.29,.2],blazer:[.226,.29,.2],denim:[.222,.275,.195],fleece:[.23,.28,.2],windbreaker:[.222,.272,.193]};
 var MARKS={
- top:function(ch,it,c1,key){ var g=ch.group, st=it.st; if(NOMARK[key]) return; var s=BIG[key]||((st==='polo'||st==='shirt'||st==='knit')?.06:(st==='hoodie'||st==='graphic')?.085:.07), y=.6, x=BIG[key]?0:.075; if(key==='fila'||key==='mlb'||key==='gap'||key==='champion') y=.52;
-   decal(g,key,s,x,y,shellZ(.2,.256,.172,x,y)+(-.002),PI,0,c1);
-   if(key==='adidas'&&(st==='trackjacket'||st==='hoodie')) [ch.armL,ch.armR].forEach(function(a,i){ var sd=i?1:-1; decalT(a,sideStripes(c1),.05,.17,sd*.047,-.09,0,sd*PI/2); });
-   if(key==='moncler'||key==='goose') decal(ch.armL,key,.06,-.046,-.1,0,-PI/2,0,c1); },
- outer:function(ch,it,c1,key){ var g=ch.group, sh=SHELL[it.st]||SHELL.windbreaker; if(NOMARK[key]) return; var big=(key==='patagonia'||key==='tnf'||key==='prada'||key==='burberry'), s=big?.085:.065, x=.08, y=.6;
-   if(key==='moncler'||key==='goose'){ decal(ch.armL,key,.07,-sh[0]*0+(-.068),-.11,0,-PI/2,0,c1); if(key==='goose') decal(g,'goose',.06,x,y,shellZ(sh[0],sh[1],sh[2],x,y)-.006,PI,0,c1); return; }
-   decal(g,key,s,x,y,shellZ(sh[0],sh[1],sh[2],x,y)-.006,PI,0,c1); },
- bottom:function(ch,it,c1,key){ var st=it.st; if(NOMARK[key]||st==='skirt') return; var L=[ch.legL,ch.legR], y=st==='shorts'?-.045:-.07;
-   if(key==='adidas'||key==='asics'||key==='fila'||key==='puma'||key==='champion'){ L.forEach(function(l,i){ var sd=i?1:-1; if(key==='adidas') decalT(l,sideStripes(c1),.05,.2,sd*.057,-.12,0,sd*PI/2); else decal(l,key,.06,sd*.057,y,0,sd*PI/2,0,c1); }); }
-   else if(key==='levis'){ decal(ch.group,'levis',.05,-.08,.34,shellZ(.18,.15,.16,-.08,.33)+.0,PI,0,c1); decal(L[0],'levis',.05,-.057,-.04,0,-PI/2,0,c1); }
-   else decal(L[0],key,.06,-.057,y,0,-PI/2,0,c1); },
+ top:function(ch,it,c1,key){ if(NOMARK[key]||CTX.outer) return; var st=it.st, s=BIG[key]||(st==='polo'||st==='shirt'||st==='knit'?.052:st==='hoodie'||st==='graphic'?.08:.062), big=BIG[key]&&st!=='graphic', x=big?0:.072, y=big?.500:st==='graphic'?.545:.530; if(st==='graphic') s=.055; if(st==='shirt'){ y=.545; s=.040; }
+   decalG(ch.group,HW.markFront(ch,x,y,s,s,st==='knit'||st==='hoodie'?.0085:.0072),pat(key,c1));
+   if(key==='adidas'&&st==='hoodie') [ch.armL,ch.armR].forEach(function(a,i){ decalG(a,HW.markSide('arm',i?1:-1,-.088,.046,.165,.0046),sideStripes(c1)); });
+   if(key==='moncler'||key==='goose') decalG(ch.armL,HW.markSide('arm',-1,-.095,.05,.05,.0050),pat(key,c1)); },
+ outer:function(ch,it,c1,key){ if(NOMARK[key]) return; var k=HW.inf(it.st), pf=/puffer/.test(it.st), off=k+(pf?.0125:.0085), big=(key==='patagonia'||key==='tnf'||key==='prada'||key==='burberry'), s=big?.080:.060;
+   if(key==='moncler'||key==='goose'){ decalG(ch.armL,HW.markSide('arm',-1,-.098,.062,.062,pf?.031:.016),pat(key,c1)); if(key==='goose') decalG(ch.group,HW.markFront(ch,.082,.540,.06,.06,off),pat('goose',c1)); return; }
+   decalG(ch.group,HW.markFront(ch,.082,it.st==='windbreaker'?.560:.540,s,s,off),pat(key,c1)); },
+ bottom:function(ch,it,c1,key){ var st=it.st; if(NOMARK[key]||st==='skirt') return; var L=[ch.legL,ch.legR], y=st==='shorts'?-.072:-.085;
+   if(key==='adidas'||key==='asics'||key==='fila'||key==='puma'||key==='champion'){ L.forEach(function(l,i){ var sd=i?1:-1; if(key==='adidas') decalG(l,HW.markSide('leg',sd,-.105,.05,.19,.0052),sideStripes(c1)); else decalG(l,HW.markSide('leg',sd,y,.05,.05,st==='shorts'?.0085:.0056),pat(key,c1)); }); }
+   else if(key==='levis') decalG(L[0],HW.markSide('leg',-1,-.055,.045,.045,.0056),pat(key,c1));
+   else decalG(L[0],HW.markSide('leg',-1,y,.05,.05,st==='shorts'?.0085:st==='cargo'?.0165:.0056),pat(key,c1)); },
  shoes:function(ch,it,c1,key){ var st=it.st; [ch.legL,ch.legR].forEach(function(l,i){ var sd=i?1:-1;
-   if(st==='sneaker'||st==='runner'){ if(key==='adidas') decalT(l,sideStripes(it.c2),.06,.034,sd*.083,-.255,-.004,sd*PI/2).rotation.z=PI/2; else decal(l,key,.065,sd*.083,-.258,-.004,sd*PI/2,0,c1); }
-   else if(st==='hightop') decal(l,key,.06,sd*.055,-.2,0,sd*PI/2,0,c1);
-   else if(st==='boots') decal(l,key,.06,sd*.064,-.19,0,sd*PI/2,0,c1);
-   else if(st==='ugg') decal(l,key,.06,sd*.064,-.2,0,sd*PI/2,0,c1);
-   else if(st==='clog') decal(l,key,.05,sd*.094,-.255,-.012,sd*PI/2,0,c1);
-   else if(st==='loafer') decal(l,key,.04,0,-.236,-.1,PI,-.3,c1); }); },
+   if(st==='sneaker'||st==='runner'){ if(key==='adidas') decalT(l,sideStripes(it.c2),.040,.028,sd*.0420,-.240,-.012,sd*PI/2).rotation.z=PI/2; else decal(l,key,.036,sd*.0420,-.241,-.008,sd*PI/2,0,c1); }
+   else if(st==='hightop') decal(l,key,.030,sd*.0578,-.205,.002,sd*PI/2,0,it.c2);
+   else if(st==='boots') decal(l,key,.05,sd*.0625,-.185,.002,sd*PI/2,0,c1);
+   else if(st==='ugg') decal(l,key,.05,sd*.0655,-.2,.002,sd*PI/2,0,c1);
+   else if(st==='clog') decal(l,key,.032,sd*.0525,-.246,-.030,sd*PI/2,0,c1);
+   else if(st==='loafer') decal(l,key,.026,0,-.2255,-.066,PI,-1.15,c1); }); },
  hat:function(ch,it,c1,key){ var st=it.st, hg=null; ch.group.children.forEach(function(o){ if(o.userData.fx&&o.isGroup) hg=o; }); if(!hg) return; if(NOMARK[key]) return;
    if(st==='cap') decal(hg,key,.1,0,.075,-.232,PI,-.28,c1); else if(st==='beanie') decal(hg,key,.07,0,-.02,-.254,PI,0,it.c2); else if(st==='bucket') decal(hg,key,.08,0,.0,-.243,PI,-.1,c1); },
  bag:function(ch,it,c1,key){ var g=ch.group, st=it.st;
    if(st==='pack') decal(g,key,.085,0,.36,.2635+.0175-.0175+.0,0,0,it.c2);
    else if(st==='shoulder'){ var pt=(key==='gucci')?BM.pat('gucci'):null; if(pt) decalT(g,pt,.14,.1,-.215,.3,-.0715,PI); else decal(g,key,.08,-.215,.3,-.0715,PI,0,c1); decal(g,key,.045,-.215,.33,-.0815,PI,0,it.c2); }
    else if(st==='tote') decal(g,key,.09,.265,.26,-.03,PI,0,c1);
-   else decal(g,key,.06,0,.4,shellZ(.2,.256,.172,0,.4)-.042,PI,0,c1); }
+   else decal(g,key,.06,0,.4,tz(.4)-.0425,PI,0,c1); }
 };
 function brandMarks(ch,slot,it,c1){ var key=it.b&&it.b.id; if(!BM||!key||!BM.has(key)||!MARKS[slot]) return; try{ MARKS[slot](ch,it,c1,key); }catch(e){ if(window.console) console.warn('[fashion] mark',key,slot,e); } }
 
@@ -380,7 +337,7 @@ var ORDER=['shoes','bottom','top','outer','hat','bag','glasses'];
 function curColor(who,slot,it){ var f=FA(), d=f.dye[who+'.'+slot]; return d!=null?d:it.c1; }
 function clearFx(ch){ var del=[]; ch.group.traverse(function(o){ if(o.userData&&o.userData.fx) del.push(o); }); del.forEach(function(o){ if(o.parent) o.parent.remove(o); if(o.userData.own&&o.geometry) o.geometry.dispose(); }); }
 function chOf(w){ return G3.chars&&G3.chars[w]; }
-function dress(who){ var ch=chOf(who); if(!ch||!ch.group) return; var f=FA(), W=f.wear[who]||{}; clearFx(ch); var pp=partsOf(ch);
+function dress(who){ var ch=chOf(who); if(!ch||!ch.group) return; var f=FA(), W=f.wear[who]||{}; clearFx(ch); if(window.HEROBODY) HEROBODY.sync(ch,{top:W.top&&IT[W.top],bottom:W.bottom&&IT[W.bottom],shoes:W.shoes&&IT[W.shoes],outer:W.outer&&IT[W.outer]?IT[W.outer].st:0}); var ot=W.outer&&IT[W.outer]?IT[W.outer].st:0; CTX={outer:ot,inf:ot?HW.inf(ot)+(/puffer/.test(ot)?.010:0):0}; var pp=partsOf(ch);
   ['top','bottom','shoes','skin','hair'].forEach(function(p){ var d=f.dye[who+'.'+p]; setPart(ch,p,d!=null?d:null); });
   ORDER.forEach(function(slot){ var id=W[slot], it=id&&IT[id]; if(!it){ return; } CURSLOT=slot; try{ var cc=curColor(who,slot,it); B[slot](ch,it,cc); brandMarks(ch,slot,it,cc); }catch(e){ if(window.console) console.warn('[fashion]',id,e); } CURSLOT=null; });
 }
