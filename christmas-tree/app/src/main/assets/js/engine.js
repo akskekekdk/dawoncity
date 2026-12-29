@@ -7,6 +7,10 @@
 (function(){
   if(typeof THREE==='undefined'){ console.warn('[engine] THREE 미로딩'); return; }
 
+  /* 묶음 그림은 태어날 때부터 색 칸(흰색)을 갖는다. 색을 쓰는 묶음과 안 쓰는 묶음이 재질을 함께 쓰면
+     r128 은 색 없는 쪽을 그리다 멈춘다(새와 나비가 함께 나오는 날 등) */
+  (function(){ var B=THREE.InstancedMesh; if(!B||B._white) return; class InstancedMesh extends B{ constructor(g,m,n){ super(g,m,n||0); if(!this.instanceColor){ var c=new Float32Array((n||0)*3); c.fill(1); this.instanceColor=new THREE.InstancedBufferAttribute(c,3); } } } InstancedMesh._white=1; try{ THREE.InstancedMesh=InstancedMesh; }catch(e){ console.warn('[engine] 묶음 색',e); } })();
+
   // ── 조정 상수(카메라/곡률) ──
   var FOV=36, CAM_H=7.2, CAM_BACK=6.2, LOOK_AHEAD=2.6, LOOK_H=0.35;
   var CURVE=0.0016;        // 뷰공간 곡률(깊이²에 곱)

@@ -30,9 +30,10 @@
     EXP.active=e; e.open(function(){ EXP.active=null; box.hidden=!cur.length; }); }
 
   /* 전체화면 오버레이 만들기 공통 */
+  { var st=document.createElement('style'); st.textContent='@media (orientation:landscape) and (max-height:520px){.exT{flex:0 1 26vw!important;font-size:12.5px!important;line-height:1.35}.exT+*{margin-left:auto}}'; document.head.appendChild(st); }   /* 가로로 눕힌 전화기: 제목을 왼쪽 좁은 칸에 모아 가운데 안내 글과 겹치지 않게 */
   EXP.overlay=function(bg){ var o=document.createElement('div'); o.style.cssText='position:fixed;inset:0;z-index:9000;background:'+(bg||'#000')+';touch-action:none;user-select:none;-webkit-user-select:none';
     ['pointerdown','pointermove','pointerup','touchstart','touchmove','click'].forEach(function(t){ o.addEventListener(t,function(e){ e.stopPropagation(); },{passive:true}); });
-    document.body.appendChild(o); return o; };
+    document.body.appendChild(o); /* 두 줄 넘게 접힌 제목은 7초 뒤 이름만 남긴다(안내 글과 겹치지 않게) */ setTimeout(function(){ var t=o.querySelector('.exT'); if(!t||t.offsetHeight<26) return; var x=t.textContent; setTimeout(function(){ if(t.textContent===x&&x.indexOf(' — ')>0) t.textContent=x.split(' — ')[0]; },7000); },60); return o; };
   EXP.btn=function(txt,css,fn){ var b=document.createElement('button'); b.textContent=txt; b.style.cssText='border:1.5px solid rgba(255,255,255,.8);background:rgba(20,28,60,.72);color:#fff;border-radius:18px;padding:7px 14px;font:700 14px system-ui,sans-serif;'+(css||''); b.addEventListener('click',function(e){ e.stopPropagation(); fn(e); }); return b; };
 
   /* ═════════ ① 별 관측 ═════════ */

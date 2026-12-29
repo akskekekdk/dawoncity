@@ -54,9 +54,13 @@ function mkCtx(S){
   var top=h('div','display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px'); c.dots=h('span','font-size:16px;letter-spacing:2px;color:#e0803a'); c.info=h('span','font-weight:800;font-size:13px;text-align:right;color:#6a5a44;flex:1'); top.appendChild(c.dots); top.appendChild(c.info);
   c.box=h('div','position:relative;margin:0 auto;max-width:100%'); c.msg=h('div','min-height:22px;text-align:center;font-weight:800;margin-top:6px;font-size:14px');
   S.el.appendChild(top); S.el.appendChild(c.box); S.el.appendChild(c.msg);
-  c.setStage=function(i,n,txt){ var s=''; for(var k=0;k<n;k++) s+=k<i?'●':(k===i?'◉':'○'); c.dots.textContent=s; if(txt!=null) c.info.textContent=txt; };
+  /* 작은 전화기: 창 아래로 넘치면 그림(또는 글판)을 그만큼 줄여 한 화면에 담는다 */
+  function fit(){ if(c.dead) return; var p=S.el; while(p&&p!==document.body&&!/auto|scroll/.test(getComputedStyle(p).overflowY)) p=p.parentElement; if(!p||p===document.body) return; var over=p.scrollHeight-p.clientHeight; if(over<3) return; var cv=c.box.querySelector('canvas');
+    if(cv&&cv.offsetHeight>150){ var h0=cv.offsetHeight, w0=c.box.offsetWidth; c.w0=c.w0||w0; c.box.style.width=Math.floor(Math.max(c.w0*.52,w0*(h0-over-3)/h0))+'px'; } else { var h1=c.box.offsetHeight, z=+c.box.style.zoom||1; c.box.style.zoom=Math.max(.74,z*(h1-over-3)/h1).toFixed(3); } }
+  var fitT=0; c.fit=function(){ if(fitT) return; fitT=c.after(50,function(){ fitT=0; fit(); }); };
+  c.setStage=function(i,n,txt){ c.fit(); var s=''; for(var k=0;k<n;k++) s+=k<i?'●':(k===i?'◉':'○'); c.dots.textContent=s; if(txt!=null) c.info.textContent=txt; };
   c.setInfo=function(t){ c.info.textContent=t; };
-  c.say=function(t,col){ c.msg.textContent=t; c.msg.style.color=col||'#4a3a28'; };
+  c.say=function(t,col){ c.fit(); c.msg.textContent=t; c.msg.style.color=col||'#4a3a28'; };
   c.finish=function(r){ if(c.dead) return; endCtx(S); result(S,r||{rate:0,lines:[]}); };
   return c;
 }

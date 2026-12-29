@@ -12,6 +12,9 @@ var DAY={d:null,n:'N'}, SPEC={
    cz:{wear:'o',ward:'o',col:'o',tiles:'P',ach:'o',album:'a',q:{base:'N',done:'o',ids:'a',wbase:'N'},dream:'o',farm:{plots:'L'},live:{ani:'A',pets:'A'},home:{w:'n',f:'n',ow:'o',of:'o',ml:'n'},gal:'o',locks:'a'}}},
  act_v1:{best:'o',runs:'o',lv:'o',day:DAY}, ig_v1:{best:'o',runs:'o',rank:'o',day:{n:'o',t:'o'}},
  capsule_v1:{L:'A'}, cave3d_v1:{_:{s:'a',n:'n',t:'n'}}, bedit1:{ov:'O',nw:'P'}, paint1:{fills:'A',dec:'o'}, home_layout:{rooms:'o'}, fpv_v1:{}, autoq_v1:{} };
+/* 고친 값을 적는다. 저장 공간이 가득 차 못 적으면 이번에 켜 있는 동안만 고친 값을 읽게 한다(다시 적히는 순간 풀린다) */
+var MEM=null;
+function keep(k,t){ try{ localStorage.setItem(k,t); }catch(e){ if(!MEM){ MEM={}; var SP=Storage.prototype, g=SP.getItem, w=SP.setItem; SP.getItem=function(q){ return this===localStorage&&MEM[q]!==undefined?MEM[q]:g.call(this,q); }; SP.setItem=function(q,v){ w.call(this,q,v); if(this===localStorage) delete MEM[q]; }; } MEM[k]=t; } }
 var LOG=[]; window.SAVEFIX={log:LOG,spec:SPEC};
 function isO(v){ return !!v&&typeof v==='object'&&!Array.isArray(v); } function num(v){ return typeof v==='number'&&isFinite(v); }
 function ok(v,r){ if(r===null) return true; if(typeof r==='object'||/[oON]/.test(r)) return isO(v); if(/[aAPL]/.test(r)) return Array.isArray(v); return r==='n'?num(v):typeof v==='string'; }
@@ -25,7 +28,7 @@ function fix(v,r,b,path){ var k, n;
 function read(k){ var t=null; try{ t=localStorage.getItem(k); }catch(e){} if(t==null) return [null,undefined]; try{ return [t,JSON.parse(t)]; }catch(e){ return [t,undefined]; } }
 SAVEFIX.run=function(){ Object.keys(SPEC).forEach(function(k){ try{ var m=read(k); if(m[0]==null) return; var b=read(k+'_bak')[1], n0=LOG.length, v=fix(m[1],SPEC[k],b,k); if(LOG.length===n0) return;
   try{ if(m[0].length<200000) localStorage.setItem(k+'_bad',m[0]); }catch(e){}
-  if(v===undefined) localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(v)); }catch(e){ console.warn('[savefix]',k,e); } });
+  if(v===undefined) localStorage.removeItem(k); else keep(k,JSON.stringify(v)); }catch(e){ console.warn('[savefix]',k,e); } });
  if(LOG.length) console.info('[savefix] 고친 자리 '+LOG.length+': '+LOG.slice(0,12).join(', ')); return LOG; };
 SAVEFIX.run();
 })();

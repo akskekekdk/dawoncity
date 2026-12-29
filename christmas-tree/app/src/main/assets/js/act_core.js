@@ -42,7 +42,7 @@ ACT.marker=function(g,x,z,color,text,y0,face){ y0=y0==null?(window.GH?GH(x,z):0)
 /* 타는 곳 등록: T2.spot(상호작용 칩) + 표지. fn 이 true 를 돌려주는 동안만 보인다. */
 ACT.stops=[];
 ACT.stop=function(def,x,z,label,arg,o){ o=o||{}; var s=T2.spot({id:'ax_'+def.id+'_'+ACT.stops.length,x:x,z:z,r:o.r||2.6,label:label,when:function(){ return ACT.canStart(); },act:function(){ ACT.start(def.id,arg); }}); ACT.stops.push(s); AC.addSite(x,z,o.res||5); return s; };
-ACT.canStart=function(){ try{ return !ACT.riding&&T2.hub()&&!(typeof transitioning!=='undefined'&&transitioning)&&!T2.anyModal()&&!(window.CAR&&CAR.driving)&&!(window.RIDE&&RIDE.riding)&&!(window.BOAT&&BOAT.riding)&&!(window.BALLOON&&BALLOON.riding)&&!(window.CABLE&&CABLE.riding)&&!(window.TAXI&&TAXI.active)&&!(window.BUS&&BUS.riding)&&!(window.TRAFFIC&&TRAFFIC.riding)&&!(window.PIGGY&&PIGGY.on); }catch(e){ return false; } };
+ACT.canStart=function(){ try{ return !ACT.riding&&!(window.ONISLE&&ONISLE())&&T2.hub()&&!(typeof transitioning!=='undefined'&&transitioning)&&!T2.anyModal()&&!(window.CAR&&CAR.driving)&&!(window.RIDE&&RIDE.riding)&&!(window.BOAT&&BOAT.riding)&&!(window.BALLOON&&BALLOON.riding)&&!(window.CABLE&&CABLE.riding)&&!(window.TAXI&&TAXI.active)&&!(window.BUS&&BUS.riding)&&!(window.TRAFFIC&&TRAFFIC.riding)&&!(window.PIGGY&&PIGGY.on); }catch(e){ return false; } };
 
 /* ───────── 좌석 / 하차 ───────── */
 var SEATS=[[0.28,0,0],[-0.28,0,0],[0,0.1,-0.4]];

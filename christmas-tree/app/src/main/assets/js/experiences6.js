@@ -21,7 +21,7 @@ function ov(title,bg,done){
   var S={g:cv.getContext('2d'),cv:cv,W:0,H:0,alive:true,ptr:{}};
   function fit(){ var d=Math.min(2,devicePixelRatio||1); S.W=innerWidth; S.H=innerHeight; cv.width=S.W*d; cv.height=S.H*d; S.g.setTransform(d,0,0,d,0,0); if(S.onfit) S.onfit(); } fit(); addEventListener('resize',fit);
   var tp=document.createElement('div'); tp.style.cssText='position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);display:flex;align-items:center;gap:8px;pointer-events:none;z-index:2';
-  var tt=document.createElement('div'); tt.style.cssText='flex:1;color:#fff;font:700 15px system-ui;text-shadow:0 1px 6px #000'; tt.textContent=title; tp.appendChild(tt); o.appendChild(tp); S.title=tt;
+  var tt=document.createElement('div'); tt.className='exT'; tt.style.cssText='flex:1;color:#fff;font:700 15px system-ui;word-break:keep-all;text-shadow:0 1px 6px #000'; tt.textContent=title; tp.appendChild(tt); o.appendChild(tp); S.title=tt;
   S.close=function(){ S.alive=false; removeEventListener('resize',fit); try{ document.body.removeChild(o); }catch(e){} done(); };
   tp.appendChild(EXP.btn('✕ 나가기','pointer-events:auto',S.close));
   S.loop=function(fn){ var l=performance.now(); (function f(){ if(!S.alive) return; requestAnimationFrame(f); var n=performance.now(), dt=Math.min(0.1,(n-l)/1000); l=n; try{ fn(dt,n/1000); }catch(e){ console.warn('[exp6]',e); } })(); };
@@ -29,7 +29,7 @@ function ov(title,bg,done){
   cv.addEventListener('pointerleave',function(e){ if(S.ptr.up) S.ptr.up(e.clientX,e.clientY,e); });
   S.bar=function(items,pos){ var b=document.createElement('div'); b.style.cssText='position:absolute;left:0;right:0;'+(pos==='top'?'top:calc(env(safe-area-inset-top,0px) + 54px)':'bottom:calc(env(safe-area-inset-bottom,0px) + 16px)')+';display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 10px;z-index:2';
     items.forEach(function(it){ var x=EXP.btn(it[0],it[2]||'',it[1]); b.appendChild(x); }); o.appendChild(b); return b; };
-  S.text=function(t,x,y,size,col,w){ var g=S.g; g.fillStyle=col||'rgba(255,255,255,.85)'; g.font=fontKR(size||16,w||'700'); g.textAlign='center'; g.fillText(t,x,y); };
+  S.text=function(t,x,y,size,col,w){ var g=S.g; g.fillStyle=col||'rgba(255,255,255,.85)'; g.font=fontKR(size||16,w||'700'); g.textAlign='center'; g.fillText(t,x,y,S.W*.95); };
   return S; }
 
 EXP.ov6=ov; EXP.tone6=tone; EXP.thud6=thud; EXP.rnd6=rnd;   // 야외 지형 활동(terrain_acts.js)에서 재사용
@@ -170,8 +170,11 @@ EXP.reg({id:'pottery',match:/^(nl_delft|nl_clog|geojung|hs_museum|workshop|nl_ch
   S.bar([['⚪ 흰색',function(){ col='#f2ede4'; shade='#d8cfc0'; }],['🔴 토기',function(){ col='#c8704a'; shade='#9a4a2a'; }],['🟢 청자',function(){ col='#9ac8b0'; shade='#6a9a84'; }],['🔵 델프트 무늬 켜기/끄기',function(){ delft=!delft; }],['🧽 처음 모양',function(){ for(var i=0;i<N;i++) prof[i]=0.42; }]]);
   S.loop(function(dt,t){ var W=S.W,H=S.H, G=geo(); spin+=dt*(drag?2.2:1.3); g.fillStyle='#2a2018'; g.fillRect(0,0,W,H);
     g.fillStyle='#5a4a3a'; g.beginPath(); g.ellipse(G.cx,G.bot+22,G.maxR*1.25,22,0,0,PI*2); g.fill(); g.fillStyle='#7a6a58'; g.fillRect(G.cx-14,G.bot+22,28,H*0.12); g.fillStyle='#9a8a74'; g.beginPath(); g.ellipse(G.cx,G.bot+14,G.maxR*1.25,20,0,0,PI*2); g.fill();
-    var rowH=(G.bot-G.top)/(N-1);
-    for(var i=N-1;i>=0;i--){ var r=prof[i]*G.maxR, y=G.top+i*rowH; var gr=g.createLinearGradient(G.cx-r,0,G.cx+r,0); gr.addColorStop(0,shade); gr.addColorStop(0.35,col); gr.addColorStop(0.6,col); gr.addColorStop(1,shade); g.fillStyle=gr; g.beginPath(); g.ellipse(G.cx,y,r,r*0.16+3,0,0,PI*2); g.fill();
+    var rowH=(G.bot-G.top)/(N-1), P=function(k){ return prof[k<0?0:k>N-1?N-1:k]; }, at=function(v){ var k=Math.floor(v), u=v-k, a=P(k-1), b=P(k), c=P(k+1), d=P(k+2); return Math.max(.1,b+.5*u*(c-a+u*(2*a-5*b+4*c-d+u*(3*(b-c)+d-a)))); };
+    /* 옆면: 매끈한 윤곽을 가는 띠로 칠한다(물레 자국이 돌면서 어른거린다) */ var bR=at(N-1)*G.maxR; g.fillStyle=shade; g.beginPath(); g.ellipse(G.cx,G.bot,bR,bR*.16+3,0,0,PI); g.fill();
+    for(var yy=G.bot;yy>=G.top;yy-=2){ var v=(yy-G.top)/rowH, r=at(v)*G.maxR, rg=Math.sin(v*2.1+spin*.8)*.05, gr=g.createLinearGradient(G.cx-r,0,G.cx+r,0); gr.addColorStop(0,shade); gr.addColorStop(.26+rg,col); gr.addColorStop(.36+rg,'#fffdf6'); gr.addColorStop(.46+rg,col); gr.addColorStop(.7,col); gr.addColorStop(1,shade); g.fillStyle=gr; g.fillRect(G.cx-r,yy-1.2,r*2,2.6); }
+    g.strokeStyle='rgba(60,40,25,.10)'; g.lineWidth=1.2; for(var q=3;q<N-1;q+=4){ var qr=at(q)*G.maxR; g.beginPath(); g.ellipse(G.cx,G.top+q*rowH,qr,qr*.16+3,0,.12,PI-.12); g.stroke(); }
+    for(var i=N-1;i>=0;i--){ var r=prof[i]*G.maxR, y=G.top+i*rowH;
       if(delft&&i>2&&i<N-3){ var band=(i%11); if(band===0||band===10){ g.fillStyle='#2a4a9a'; g.beginPath(); g.ellipse(G.cx,y,r,r*0.16+3,0,0,PI); g.fill(); } else if(band>=3&&band<=7){ for(var k=0;k<6;k++){ var a=spin+k*PI/3+(band%2)*PI/6, c=Math.cos(a); if(c>0.05){ g.fillStyle='rgba(42,74,154,'+(0.4+c*0.55)+')'; g.beginPath(); g.ellipse(G.cx+Math.sin(a)*r*0.93,y,Math.max(1.5,4*c),rowH*0.6,0,0,PI*2); g.fill(); } } } } }
     // 입구(윗면)
     g.fillStyle='#3a2a20'; g.beginPath(); g.ellipse(G.cx,G.top,prof[0]*G.maxR*0.9,prof[0]*G.maxR*0.14,0,0,PI*2); g.fill(); g.strokeStyle=col; g.lineWidth=3; g.beginPath(); g.ellipse(G.cx,G.top,prof[0]*G.maxR,prof[0]*G.maxR*0.16+3,0,0,PI*2); g.stroke();
@@ -198,7 +201,7 @@ EXP.reg({id:'swirl',match:/^(nl_vangogh|nl_rijks|nl_annefrank|ddp_hall|ddp_media
 EXP.reg({id:'cavelight',match:/^(cave_\d+|cave_.*|tunnel_.*|dx_mushroom.*)$/,label:'🔦 동굴 탐험',open:function(done){
   var id=EXP.roomOverride||curRoom(), nm=roomName(id)||id, kind='crystal';
   if(/박쥐/.test(nm)) kind='bat'; else if(/광산/.test(nm)) kind='mine'; else if(/이끼/.test(nm)) kind='moss'; else if(/얼음/.test(nm)) kind='ice'; else if(/호박/.test(nm)) kind='amber';
-  var K={crystal:{bg:'#241a3a',em:['💎','🔮','✨'],tx:'수정'},bat:{bg:'#1a1a24',em:['🦇','🦇','🕷️'],tx:'박쥐'},mine:{bg:'#2a2218',em:['⛏️','🪨','🔦','🪙'],tx:'광석'},moss:{bg:'#142418',em:['🍄','🌿','🐛'],tx:'이끼 버섯'},ice:{bg:'#18283a',em:['❄️','🧊','🐧'],tx:'얼음'},amber:{bg:'#2a1a10',em:['🟠','🪲','🦂'],tx:'호박'}}[kind];
+  var K={crystal:{bg:'#241a3a',em:['💎','🔮','✨'],tx:'수정'},bat:{bg:'#1a1a24',em:['🦇','🦇','✨'],tx:'박쥐'},mine:{bg:'#2a2218',em:['⛏️','🪨','🔦','🪙'],tx:'광석'},moss:{bg:'#142418',em:['🍄','🌿','🍃'],tx:'이끼 버섯'},ice:{bg:'#18283a',em:['❄️','🧊','🐧'],tx:'얼음'},amber:{bg:'#2a1a10',em:['🟠','🔶','🍯'],tx:'호박'}}[kind];
   var S=ov(JOSA('🔦 '+nm+' — 손전등을 움직이며 숨은 '+K.tx+'을(를) 찾아 눌러요'),K.bg,done), g=S.g;
   var R=rnd(hashStr(id)), items=[], found=0, lx=0.5, ly=0.5, lit=false, off=document.createElement('canvas'), rock=[];
   for(var i=0;i<14;i++) items.push({u:0.08+R()*0.84,v:0.2+R()*0.7,e:K.em[i%K.em.length],f:0,ph:R()*6,s:30+R()*18});
@@ -208,7 +211,7 @@ EXP.reg({id:'cavelight',match:/^(cave_\d+|cave_.*|tunnel_.*|dx_mushroom.*)$/,lab
   S.loop(function(dt,t){ var W=S.W,H=S.H, rad=Math.min(W,H)*0.22; if(off.width!==W||off.height!==H){ off.width=W; off.height=H; }
     g.fillStyle=K.bg; g.fillRect(0,0,W,H); rock.forEach(function(r){ g.fillStyle='rgba(255,255,255,'+r.a+')'; g.beginPath(); g.ellipse(r.u*W,r.v*H,r.r*1.4,r.r,r.u*3,0,PI*2); g.fill(); });
     g.fillStyle='rgba(0,0,0,.35)'; g.beginPath(); g.moveTo(0,0); for(var x=0;x<=W;x+=24) g.lineTo(x,H*0.1+Math.sin(x*0.03)*12); g.lineTo(W,0); g.fill(); for(var s=0;s<9;s++){ var sx=W*(s+0.5)/9; g.fillStyle='rgba(0,0,0,.4)'; g.beginPath(); g.moveTo(sx-14,0); g.lineTo(sx,H*0.1+Math.sin(sx*0.03)*12+30+(s%3)*14); g.lineTo(sx+14,0); g.fill(); }
-    items.forEach(function(it){ var bob=kind==='bat'?Math.sin(t*3+it.ph)*8:0; g.font=fontKR(it.s*(it.f?1.25:1)); g.textAlign='center'; g.globalAlpha=it.f?1:0.95; g.fillText(it.e,it.u*W+(kind==='bat'?Math.cos(t*2+it.ph)*10:0),it.v*H+bob); g.globalAlpha=1; if(it.f){ g.strokeStyle='rgba(255,230,120,.9)'; g.lineWidth=3; g.beginPath(); g.arc(it.u*W,it.v*H-it.s*0.3,it.s*0.8,0,PI*2); g.stroke(); } });
+    items.forEach(function(it){ var bob=kind==='bat'?Math.sin(t*3+it.ph)*8:0; g.font=fontKR(it.s*(it.f?1.25:1)); g.textAlign='center'; g.globalAlpha=it.f?1:0.95; g.fillStyle='#000'; g.fillText(it.e,it.u*W+(kind==='bat'?Math.cos(t*2+it.ph)*10:0),it.v*H+bob); g.globalAlpha=1; if(it.f){ g.strokeStyle='rgba(255,230,120,.9)'; g.lineWidth=3; g.beginPath(); g.arc(it.u*W,it.v*H-it.s*0.3,it.s*0.8,0,PI*2); g.stroke(); } });
     // 어둠 마스크 + 손전등 구멍
     var m=off.getContext('2d'); m.globalCompositeOperation='source-over'; m.fillStyle='rgba(0,0,0,'+(lit?0.965:0.985)+')'; m.fillRect(0,0,W,H); m.globalCompositeOperation='destination-out';
     var cx=(lit?lx:0.5)*W, cy=(lit?ly:0.55)*H, fl=1+Math.sin(t*9)*0.015, gr=m.createRadialGradient(cx,cy,rad*0.15,cx,cy,rad*fl); gr.addColorStop(0,'rgba(0,0,0,1)'); gr.addColorStop(0.7,'rgba(0,0,0,.85)'); gr.addColorStop(1,'rgba(0,0,0,0)'); m.fillStyle=gr; m.beginPath(); m.arc(cx,cy,rad*fl,0,PI*2); m.fill();

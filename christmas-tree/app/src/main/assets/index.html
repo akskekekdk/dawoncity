@@ -1153,7 +1153,7 @@ let joy={active:false, ox:0, oy:0, dx:0, dy:0, id:null};
 let worldInit=false, transitioning=false;
 // 지금 타고 있는 것(없으면 '') / 지금 새로 타도 되는가: 화면이 바뀌는 0.4초 사이나 다른 탈것 위에서 겹쳐 타지 않게 모든 탑승이 거친다
 window.rideNow=function(ex){ if(window.CAR&&CAR.driving&&ex!=='CAR') return 'CAR'; if(window.TAXI&&TAXI.active&&ex!=='TAXI') return 'TAXI'; for(const k of ['BUS','RIDE','ACT','BALLOON','BOAT','TRAFFIC','CABLE']) if(k!==ex&&window[k]&&window[k].riding) return k; return ''; };
-window.rideOK=function(ex){ return MODE==='hub'&&!transitioning&&!window.rideNow(ex); };
+window.rideOK=function(ex){ return MODE==='hub'&&!transitioning&&!(window.ONISLE&&ONISLE())&&!window.rideNow(ex); };
 // 3D(의사원근) 허브용 플레이어/강아지 월드좌표 + 허브 눈
 let P ={px:0, pz:0, vx:0, vz:0, dir:1, bob:0, moving:false};
 let D3={px:-0.6, pz:-0.6, dir:1, bob:0, moving:false};
@@ -2841,7 +2841,7 @@ var SCRIPTS=[
   ["js/groundmap.js",3],
   ["js/cutaway.js",3],["js/signposts.js",3],
   ["js/solidmap.js",6],
-  ["js/islands.js",3],["js/brooks.js",2],["js/truewater.js",1],["js/firepit.js",1],
+  ["js/islands.js",3],["js/brooks.js",2],["js/truewater.js",1],["js/firepit.js",1],["js/corners.js",1],
   ["js/solidfill.js",4],
   ["js/lampglow.js",2],["js/headglow.js",1],["js/wake.js",1],
   ["js/curvefix.js",3],
@@ -2854,7 +2854,7 @@ var SCRIPTS=[
   ["js/cave_deco.js",22],
   ["js/cave_snd.js",6],
   ["js/cave_play.js",20],
-  ["js/backkey.js",3],
+  ["js/backkey.js",3],["js/twofinger.js",1],
   ["js/preload.js",6]
 ];
 var total=0; SCRIPTS.forEach(function(e){ if(typeof e==='string') e=[e,30]; total+=e[1]; });

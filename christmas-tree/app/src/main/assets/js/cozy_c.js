@@ -32,6 +32,7 @@ var THEMES={
 var TKEYS=['tropical','snow','autumn'];
 Object.keys(THEMES).forEach(function(tk){ var t=THEMES[tk]; t.items.forEach(function(i){ Z.defItem('isl_'+tk+'_'+i[0],i[1],i[2],i[3],'isl'); }); t.fish.forEach(function(i){ Z.defItem('isl_'+tk+'_f_'+i[0],i[1],i[2],i[3],'isl'); }); t.bugs.forEach(function(i){ Z.defItem('isl_'+tk+'_b_'+i[0],i[1],i[2],i[3],'isl'); }); });
 var isl={on:false,root:null,theme:null,nodes:[],ret:null,saved:null,boat:null};
+window.ONISLE=function(){ return isl.on; };   /* 무인도에 있는 동안은 마을 탈것을 부르지 못한다(이동 범위가 섬 안이라 돌아올 수 없다) */
 function islData(){ var cz=CZ(); cz.isl=cz.isl||{trips:0,free:0}; return cz.isl; }
 function themeFor(){ var d=islData(); return TKEYS[Math.floor(T2.hash(ymd()*7+d.trips*3+1)*3)]; }
 function wpick(list){ var tot=0; list.forEach(function(l){ tot+=l[l.length-1]; }); var r=RND()*tot; for(var i=0;i<list.length;i++){ r-=list[i][list[i].length-1]; if(r<=0) return list[i]; } return list[0]; }

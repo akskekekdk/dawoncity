@@ -33,8 +33,11 @@ function water(x,z){
 var OBS=[], OB=[];
 function blocked(x,z,r){ for(var i=0;i<OB.length;i++){ var o=OB[i], dx=x-o[0], dz=z-o[1], q=o[2]+r; if(dx*dx+dz*dz<q*q) return true; } return false; }
 /* 솔리드/물 인지: COL(나무·건물·울타리·물) + 레거시 근사. leg=false 면 레거시 근사 원 무시(주민용) */
+var settled=false, RC={};
+/* 찻길 위인가(가게 앞 포장 마당은 아님). 길 찾기가 느려서 1칸(1m)마다 한 번만 재어 둔다 */
+function onRoad(x,z){ if(!window.T2||!T2.pave||T2.pave(x,z)!==1) return false; var k=Math.round(x)*4096+Math.round(z), v=RC[k]; if(v===undefined){ v=true; try{ var r=window.TRAFFIC&&TRAFFIC.nearestRoad&&TRAFFIC.nearestRoad(x,z,null,16); v=!!r&&Math.hypot(r.x-x,r.z-z)<(r.rt&&r.rt.w?r.rt.w/2+.9:3.9); }catch(_){} RC[k]=v; } return v; }
 function bad(x,z,r,leg){
-  if(water(x,z)) return true;
+  if(settled?onRoad(x,z):water(x,z)) return true;   /* 배치가 끝나면 옛 물 근사(x>25.6 은 모두 바다)는 쓰지 않는다 — 동쪽 사람·동물이 한 발짝도 못 걸었다 */
   if(CL){ if(CL.inWater(x,z)) return true; var p=CL.resolve(x,z,r), dx=p[0]-x, dz=p[1]-z; if(dx*dx+dz*dz>0.0009) return true; }
   return leg!==false && blocked(x,z,r);
 }
@@ -251,10 +254,13 @@ function mkCat(c,sit){ var b=new Builder(), D=0xfaf4ea;
     b.sp(0x2a2220,0.04,0.395,0.105,0.012); b.sp(0x2a2220,-0.04,0.395,0.105,0.012); b.sp(0xe8a8a8,0,0.37,0.115,0.012);
     b.sp(D,0,0.14,0.1,0.07,0.1,0.04); b.add(TOR,c,0.06,0.07,-0.1,0.13,0.13,0.13,Math.PI/2,0,0);
   } else {
-    b.sp(c,0,0.2,0,0.1,0.1,0.2); b.sp(c,0,0.29,0.2,0.085); b.co(c,0.05,0.37,0.2,0.032,0.06,0.028,0,0,-0.2); b.co(c,-0.05,0.37,0.2,0.032,0.06,0.028,0,0,0.2);
-    b.sp(0x2a2220,0.035,0.3,0.27,0.011); b.sp(0x2a2220,-0.035,0.3,0.27,0.011);
-    b.cy(c,0,0.32,-0.3,0.022,0.3,0.022,-0.9,0,0); b.sp(D,0,0.1,0.13,0.07,0.04,0.06);
-    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){ b.cy(c,q[0]*0.06,0.07,q[1]*0.14,0.025,0.14,0.025); });
+    var K=new T.Color(c).multiplyScalar(.72).getHex();
+    b.sp(c,0,0.205,0,0.082,0.085,0.17); b.sp(c,0,0.21,0.12,0.078,0.088,0.09); b.sp(c,0,0.212,-0.12,0.084,0.092,0.095); b.sp(c,0,0.265,0.18,0.05,0.07,0.06,0.5,0,0); b.sp(c,0,0.325,0.225,0.08,0.072,0.074);
+    b.co(c,0.048,0.402,0.215,0.03,0.062,0.024,0,0,-0.2); b.co(c,-0.048,0.402,0.215,0.03,0.062,0.024,0,0,0.2); b.co(0xe8a8a8,0.047,0.396,0.226,0.017,0.04,0.012,0,0,-0.2); b.co(0xe8a8a8,-0.047,0.396,0.226,0.017,0.04,0.012,0,0,0.2);
+    b.sp(D,0,0.302,0.285,0.036,0.026,0.026); b.sp(0xe07a80,0,0.314,0.31,0.009,0.007,0.006); b.sp(0x2a2220,0.034,0.337,0.289,0.011,0.014,0.008); b.sp(0x2a2220,-0.034,0.337,0.289,0.011,0.014,0.008);
+    b.sp(D,0,0.17,0.15,0.055,0.055,0.06); [-.13,-.05,.03].forEach(function(z){ b.sp(K,0,0.262,z,0.05,0.036,0.014); });
+    [[0.275,-0.215,-0.95,0.022],[0.345,-0.262,-0.35,0.019],[0.42,-0.263,0.35,0.017],[0.478,-0.225,0.95,0.014]].forEach(function(q,i){ b.cy(i===3?K:c,0,q[0],q[1],q[3],0.1,q[3],q[2],0,0); b.sp(i===3?K:c,0,q[0]+Math.cos(q[2])*.05,q[1]+Math.sin(q[2])*.05,q[3]); });
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){ b.cy(c,q[0]*0.05,0.09,q[1]*0.125,0.021,0.18,0.021); b.sp(D,q[0]*0.05,0.018,q[1]*0.125+0.012,0.026,0.018,0.034); });
   } return b; }
 function mkSquirrel(){ var b=new Builder(), C=0xb5703a;
   b.sp(C,0,0.15,0,0.07,0.09,0.1,0.4,0,0); b.sp(C,0,0.25,0.07,0.06); b.sp(0xf3e7d6,0,0.12,0.08,0.05,0.06,0.04);
@@ -341,8 +347,13 @@ function addStatic(builder,x,y,z,yaw,upd,R,sc){
 var RVL=[], RVT=0;
 function rvPoint(s,out){ var d=s*RVT; for(var i=0;i<RVL.length;i++){ if(d<=RVL[i]||i===RVL.length-1){ var a=RV[i], b=RV[i+1], u=Math.min(1,d/RVL[i]); out[0]=a[0]+(b[0]-a[0])*u; out[1]=a[1]+(b[1]-a[1])*u; return; } d-=RVL[i]; } }
 var _rp=[0,0];
+/* 부두·다리를 뚫고 지나가지 않게: 타원 뱃길에서 몸집만큼 둘레가 모두 물인 가장 긴 구간만 오간다 */
+function wet(x,z,p){ for(var i=-1;i<8;i++){ var a=i*.785, q=i<0?0:p, X=x+Math.cos(a)*q, Z=z+Math.sin(a)*q; if(!CL.inWater(X,Z)||CL.onBridge&&CL.onBridge(X,Z)) return false; } return true; }
+function arcOf(at,p){ var N=96, ok=[], i, j, b=0, bi=0; for(i=0;i<N;i++) ok[i]=wet.apply(null,at(i/N*6.2832).concat(p)); if(ok.every(function(v){ return v; })) return null; for(i=0;i<N;i++){ if(!ok[i]||ok[(i+N-1)%N]) continue; for(j=0;j<N&&ok[(i+j)%N];j++); if(j>b){ b=j; bi=i; } } return b<5?false:[bi/N*6.2832,(bi+b-1)/N*6.2832]; }
+function sail(e,dt,at,p,ease){ if(e.arc===undefined){ if(!settled||!CL){ e.a+=dt*e.w; return; } var A=false, k; for(k=0;k<6&&!A&&A!==null;k++){ e.k=[1,.8,1.15,.62,1.3,.45][k]; A=arcOf(at,p); } e.arc=A; if(A===false){ e.R2=-1; e.g.visible=false; } else if(A){ var a=((e.a-A[0])%6.2832+6.2832)%6.2832+A[0]; e.a=a>A[1]?A[0]+rnd()*(A[1]-A[0]):a; } e.cw=e.w; }
+  if(e.arc){ if(e.a>e.arc[1]) e.w=-Math.abs(e.w); else if(e.a<e.arc[0]) e.w=Math.abs(e.w); } e.cw+=(e.w-e.cw)*Math.min(1,dt*ease); e.a+=dt*e.cw; if(e.arc) e.a=Math.max(e.arc[0]-.04,Math.min(e.arc[1]+.04,e.a)); }
 function lakeFowlUpd(e,dt,t){
-  e.a+=dt*e.w; var r=e.r+Math.sin(t*0.2+e.seed)*1.0, ca=Math.cos(e.a), sa=Math.sin(e.a);
+  sail(e,dt,function(a){ var r=e.r*(e.k||1); return [LAKE_X+Math.cos(a)*r,LAKE_Z+Math.sin(a)*r*.95]; },1.35,1.5); var r=e.r*(e.k||1)+Math.sin(t*0.2+e.seed)*.7, ca=Math.cos(e.a), sa=Math.sin(e.a);
   var nx=LAKE_X+ca*r, nz=LAKE_Z+sa*r*0.95; var dx=nx-e.x, dz=nz-e.z; e.x=nx; e.z=nz;
   if(dx*dx+dz*dz>1e-8) e.ty=Math.atan2(dx,dz);
   e.yaw+=angd(e.ty-e.yaw)*Math.min(1,dt*5);
@@ -356,15 +367,15 @@ function riverDuckUpd(e,dt,t){
   e.g.position.set(e.x,e.wy+Math.sin(t*2.2+e.seed)*0.012,e.z); e.g.rotation.y=e.yaw;
 }
 function boatUpd(e,dt,t){
-  e.a+=dt*e.w; var ca=Math.cos(e.a), sa=Math.sin(e.a), nx=e.cx+ca*e.rx, nz=e.cz+sa*e.rz, dx=(nx-e.x), dz=(nz-e.z); e.x=nx; e.z=nz;
-  if(dx*dx+dz*dz>1e-9) e.ty=Math.atan2(dx,dz)*1; e.yaw+=angd((e.w<0?e.ty:e.ty)-e.yaw)*Math.min(1,dt*3);
+  sail(e,dt,function(a){ var k=e.k||1; return [e.cx+Math.cos(a)*e.rx*k,e.cz+Math.sin(a)*e.rz*k]; },1.7,.6); var kk=e.k||1, ca=Math.cos(e.a), sa=Math.sin(e.a), nx=e.cx+ca*e.rx*kk, nz=e.cz+sa*e.rz*kk, dx=(nx-e.x), dz=(nz-e.z); e.x=nx; e.z=nz;
+  if(dx*dx+dz*dz>1e-9) e.ty=Math.atan2(dx,dz)*1; e.yaw+=angd(e.ty-e.yaw)*Math.min(1,dt*(e.arc?1.3:3));
   e.g.position.set(nx,e.wy+Math.sin(t*1.3+e.seed)*0.03,nz); e.g.rotation.y=e.yaw; e.rig.rotation.z=Math.sin(t*0.9+e.seed)*0.06; e.rig.rotation.x=Math.sin(t*0.7+e.seed*2)*0.03;
 }
 var rings=[], ringI=0;
 function splash(x,z,s){ var r=rings[ringI]; ringI=(ringI+1)%rings.length; r.age=0; r.sz=s; r.m.position.set(x,r.wy,z); r.m.visible=true; r.m.scale.setScalar(0.2); r.m.material.opacity=0.7; }
 function fishUpd(e,dt,t){
   e.timer-=dt;
-  if(e.state===0){ if(e.timer<=0){ e.state=1; e.u=0; var a=rnd()*6.28; e.vx=Math.sin(a); e.vz=Math.cos(a); e.sx=e.hx+rr(-e.hr,e.hr); e.sz=e.hz+rr(-e.hr,e.hr); e.g.visible=true; e.g.rotation.y=Math.atan2(e.vx,e.vz); splash(e.sx,e.sz,e.big?1.6:1); } else { e.g.visible=false; } return; }
+  if(e.state===0){ if(e.timer<=0){ e.state=1; e.u=0; var a=rnd()*6.28; e.vx=Math.sin(a); e.vz=Math.cos(a); e.sx=e.hx+rr(-e.hr,e.hr); e.sz=e.hz+rr(-e.hr,e.hr); if(CL&&![0,.25,.5,.75,1].every(function(u){ return wet(e.sx+e.vx*e.len*u,e.sz+e.vz*e.len*u,.45); })){ e.state=0; e.timer=rr(.4,1.5); e.g.visible=false; return; }   /* 부두·물가로 튀어 오르지 않게 */ e.g.visible=true; e.g.rotation.y=Math.atan2(e.vx,e.vz); splash(e.sx,e.sz,e.big?1.6:1); } else { e.g.visible=false; } return; }
   e.u+=dt/e.dur; var u=e.u;
   if(u>=1){ e.state=0; e.timer=rr(e.t0,e.t1); splash(e.sx+e.vx*e.len,e.sz+e.vz*e.len,e.big?1.6:1); e.g.visible=false; return; }
   e.g.position.set(e.sx+e.vx*e.len*u,e.wy+e.H*4*u*(1-u),e.sz+e.vz*e.len*u); e.g.rotation.x=-(1-2*u)*0.9; e.g.rotation.y=Math.atan2(e.vx,e.vz);
@@ -661,12 +672,12 @@ var RESM={
     var p=wp(B,1.5,1.6); resAnimal(mkDog(0xc99a6a,0x7a5a44,false),p[0],p[1],{wr:2.2,wd:1.5,spd:0.45,ps:9,idle:3,p0:1,p1:4,kind:'dog',eh:0.7});
   },
   barn:function(B){
-    var x0=(B.hw||1.5)+1.0, pts=[wp(B,x0,0.4,true),wp(B,x0+3.4,0.4,true),wp(B,x0+3.4,3.9,true),wp(B,x0,3.9,true)];
-    var pn=new T.Mesh(penFence(pts,2).geo(),MV); life.add(pn); resProps.push({g:pn,pene:true});
-    var cx=(pts[0][0]+pts[2][0])/2, cz=(pts[0][1]+pts[2][1])/2;
-    function pen(builder,o){ return resAnimal(builder,cx+rr(-0.4,0.4),cz+rr(-0.4,0.4),{wr:o.wr||1.15,wd:o.wd||1.2,spd:0.2,ps:4,idle:1,p0:3,p1:8,rad:o.rad||0.3,sc:o.sc||1,d1:1.8,kind:o.k,eh:o.eh||0.9}); }
+    /* 우리는 헛간에 딸린 울타리(buildings.js) 하나만 쓴다: 두 겹이 겹쳐 동물 여덟 마리가 두 칸짜리 구석에 몰려 있었다 */
+    var K=(B.hw||1.5)/1.5, x0=(B.hw||1.5)+1.0, pa=wp(B,3.65*K,1.05*K,true), pb=wp(B,5.35*K,3.35*K,true);
+    var cx=(pa[0]+pb[0])/2, cz=(pa[1]+pb[1])/2, PW=Math.abs(pb[0]-pa[0])/2, PD=Math.abs(pb[1]-pa[1])/2;
+    function pen(builder,o){ return resAnimal(builder,cx+rr(-0.4,0.4),cz+rr(-0.4,0.4),{wr:PW,wd:PD,spd:0.2,ps:4,idle:1,p0:3,p1:8,rad:o.rad||0.3,sc:o.sc||1,d1:1.8,kind:o.k,eh:o.eh||0.9}); }
     pen(mkCow(),{k:'cow',rad:0.4,eh:1.0,wr:1.0,wd:1.1}); pen(mkCow(),{k:'cow',rad:0.4,eh:1.0,wr:1.0,wd:1.1}); pen(mkSheep(),{k:'sheep',rad:0.3}); pen(mkSheep(),{k:'sheep',rad:0.3});
-    pen(mkPig(),{k:'pig',rad:0.3}); for(var i=0;i<3;i++) resAnimal(mkChicken(),cx+rr(-0.5,0.5),cz+rr(-0.5,0.5),{wr:1.3,wd:1.4,spd:0.45,ps:12,idle:2,p0:1,p1:3,rad:0.15,d1:1.4,kind:'chicken',eh:0.5});
+    pen(mkPig(),{k:'pig',rad:0.3}); for(var i=0;i<3;i++) resAnimal(mkChicken(),cx+rr(-0.5,0.5),cz+rr(-0.5,0.5),{wr:PW,wd:PD,spd:0.45,ps:12,idle:2,p0:1,p1:3,rad:0.15,d1:1.4,kind:'chicken',eh:0.5});
     H(B,x0-1.15,2.7,{abs:true,kind:'farmer',an:13,face:[1,0],look:{hat:1,hatc:0xe79ab0,hs:1,hair:0x6a4a30,top:0x79b38a,bot:0x4a6aa0}});
   },
   lighthouse:function(B){
@@ -923,6 +934,7 @@ function update(dt,Gx){
   if(frame===40&&CL){ try{ ents.forEach(function(e){ if(!e.res||e.camp||e.sit||e.swing||e.y0>0.01||e.kind==='guest') return; var q=CL.resolve(e.x,e.z,0.22); if(Math.abs(q[0]-e.x)+Math.abs(q[1]-e.z)>0.05){ e.x=q[0]; e.z=q[1]; e.tx=q[0]; e.tz=q[1]; e.mode=0; e.g.position.x=q[0]; e.g.position.z=q[1]; } }); }catch(er){} }
   if(frame===40){ try{ scanBuildings(); ents.forEach(function(e){ if(e.upd===npcUpd||e.upd===walkUpd){ if(bad(e.x,e.z,0.3,e.leg)){ var rc=e.rect, p=spawnPt(rc,0.4,e.leg); e.x=e.tx=p[0]; e.z=e.tz=p[1]; e.moving=false; e.mode=0; } } }); }catch(er){} }
 
+  if(!settled&&window.SOLIDFILL&&SOLIDFILL.done){ try{ LIFE.moved=settle(); }catch(er){ console.warn('[life]',er); } }
   if(resFallback&&clock<8&&window.BLD_REG&&window.BLD_REG.length){ clearRes(); buildResidents(); }
   /* 엔티티 */
   for(i=0;i<ents.length;i++){ var e=ents[i], dx=e.x-px, dz=e.z-pz;
@@ -930,6 +942,8 @@ function update(dt,Gx){
     if(!e.g.visible && e.upd!==fishUpd) e.g.visible=true;
     var ox0=e.x, oz0=e.z, wk=(e.upd===npcUpd||e.upd===walkUpd||e.upd===resUpd);
     e.upd(e,dt,t); if(e.pet) petReact(e,dt,t);
+    /* 걷는 동안 발은 늘 땅에: 포장 마당(+0.17)과 잔디를 오가도 뜨거나 묻히지 않는다 */
+    if(wk&&settled&&!e.legL&&(e.y0||0)<.5&&!e.swing&&!e.camp&&(e.x!==ox0||e.z!==oz0)){ var hy=window.GH(e.x,e.z); if(hy>-.3&&hy<.6){ var ny=(e.y0||0)+(hy-(e.y0||0))*Math.min(1,dt*10); e.y0=ny; if(!e.pet||!(e.hopT>0)) e.g.position.y=ny; } }
     /* 건물·모형 통과 금지: 이동 후 솔리드 안이면 이전 위치로 되돌리고 목적지를 취소(이미 안에 있으면 밖으로 밀어냄) */
     if(wk&&CL&&(e.x!==ox0||e.z!==oz0)&&bad(e.x,e.z,0.2,e.leg)){
       if(!bad(ox0,oz0,0.2,e.leg)){ e.x=ox0; e.z=oz0; e.mode=0; e.moving=false; e.timer=rr(0.6,1.6); e.tx=ox0; e.tz=oz0; }
@@ -1008,6 +1022,17 @@ function update(dt,Gx){
   inst.lf.geometry.attributes.position.needsUpdate=true;
 }
 
-window.LIFE={ents:ents,props:resProps,npcUpd:npcUpd,resUpd:resUpd,bad:bad,lineOK:lineOK};
+/* 배치가 다 끝난 뒤 한 번: ① 보도가 올라온 만큼 발·물건을 올린다(가게 앞 사람들의 다리가 땅에 묻혀 있었다) ② 나중에 난 찻길에 서 있던 사람·동물을 길 밖으로 옮긴다 */
+function settle(){ settled=true; var up=[], n=[0,0,0], gh=window.GH; if(!gh) return n; function P(e){ return e.g&&e.g.position; }
+  var road=onRoad;
+  ents.forEach(function(e){ if(!e.g||e.wy!=null||e.camp||e.swing) return; if(e.upd!==npcUpd&&e.upd!==walkUpd&&e.upd!==resUpd&&!e.res) return; if(resProps.indexOf(e)>=0||!road(e.x,e.z)||e.y0>.3) return;
+    for(var r=.8;r<9;r+=.6) for(var i=0;i<16;i++){ var a=i*.3927+(e.seed||0), x=e.x+Math.cos(a)*r, z=e.z+Math.sin(a)*r; if(bad(x,z,.3,e.leg)||road(x+.5,z)||road(x-.5,z)||road(x,z+.5)||road(x,z-.5)) continue; if(ents.some(function(o){ return o!==e&&o.g&&Math.hypot(o.x-x,o.z-z)<.6; })) continue; var dx=x-e.x, dz=z-e.z; e.x=x; e.z=z; e.tx=x; e.tz=z; e.moving=false; e.mode=0; if(e.rect){ e.rect=[Math.min(e.rect[0],x-1),Math.max(e.rect[1],x+1),Math.min(e.rect[2],z-1),Math.max(e.rect[3],z+1)]; } e.route=null; e.g.position.x=x; e.g.position.z=z; n[0]++; return; } });
+  /* 울타리·건초 속에 낀 채 굳어 있던 동물: 제 구역 안 빈자리로, 서로 떨어뜨려서 */
+  ents.forEach(function(e){ if(e.upd!==walkUpd||!e.rect||!bad(e.x,e.z,Math.min(.3,e.rad),e.leg)&&!ents.some(function(o){ return o!==e&&o.upd===walkUpd&&Math.hypot(o.x-e.x,o.z-e.z)<.45; })) return; for(var k=0;k<60;k++){ var x=rr(e.rect[0],e.rect[1]), z=rr(e.rect[2],e.rect[3]); if(bad(x,z,Math.min(.3,e.rad),e.leg)) continue; if(k<45&&ents.some(function(o){ return o!==e&&o.g&&Math.hypot(o.x-x,o.z-z)<(k<25?.9:.6); })) continue; e.x=e.tx=x; e.z=e.tz=z; e.moving=false; e.g.position.x=x; e.g.position.z=z; n[3]=(n[3]||0)+1; return; } });
+  function lift(e){ var p=P(e); if(!p||e.wy!=null||e.up||e.legL) return;   /* 사람 키높이는 events.js 가 맞춘다 */ var h=gh(p.x,p.z), y=e.y0!=null?e.y0:p.y; if(p.y<.03&&p.y>-.03&&h-p.y>.05&&h<.6){ e.up=h-p.y; p.y+=e.up; e.y0=y+e.up; up.push([p.x,p.z,e.up]); n[1]++; } }
+  ents.forEach(lift); resProps.forEach(lift);
+  ents.concat(resProps).forEach(function(e){ var p=P(e); if(!p||e.wy!=null||e.up||e.legL||p.y<.3||p.y>2.6) return; var q=up.filter(function(u){ return Math.hypot(u[0]-p.x,u[1]-p.z)<3; })[0]; if(!q) return; e.up=q[2]; p.y+=q[2]; if(e.y0!=null) e.y0+=q[2]; n[2]++; });
+  return n; }
+window.LIFE={settle:settle,ents:ents,props:resProps,npcUpd:npcUpd,resUpd:resUpd,bad:bad,lineOK:lineOK};
 G3.register('life',{build:build,update:update});
 })();
