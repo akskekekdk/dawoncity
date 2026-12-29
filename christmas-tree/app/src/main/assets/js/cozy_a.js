@@ -192,7 +192,7 @@ function umbrellaTick(){ var G3c=window.G3&&G3.chars; if(!G3c) return; var wet0=
 var TILE={stone:['돌길',0x9a9aa2,6],brick:['벽돌길',0xc0643c,8],wood:['나무길',0xa8824e,6],sand:['모랫길',0xe8d49a,4],bed:['꽃밭',0x7a5238,14],pond:['연못',0x5ab0e8,25],grass:['잔디 패치',0x6bc060,3]};
 var TMAX=400, tileMesh={}, root=null, brush={on:false,type:'stone',paint:false,last:null,erase:false}, brushBar=null, ghost=null, lastDir=[0,1];
 function tileMat(k){ var m=window.G3.mat(TILE[k][1],{roughness:k==='pond'?0.25:0.95}); if(k==='pond'){ m.emissive=new T.Color(0x2a78c0); m.emissiveIntensity=0.35; } return m; }
-function rebuildTiles(){ var tiles=CZ().tiles; Object.keys(TILE).forEach(function(k){ var im=tileMesh[k]; if(!im){ im=new T.InstancedMesh(new T.BoxGeometry(1,1,1),tileMat(k),TMAX); im.frustumCulled=false; root.add(im); tileMesh[k]=im; } var n=0, m4=new T.Matrix4(), q=new T.Quaternion(), s=new T.Vector3(), p=new T.Vector3();
+function rebuildTiles(){ var tiles=window.CZ_TILES=CZ().tiles; if(window.SCATTER) SCATTER.reset(); Object.keys(TILE).forEach(function(k){ var im=tileMesh[k]; if(!im){ im=new T.InstancedMesh(new T.BoxGeometry(1,1,1),tileMat(k),TMAX); im.frustumCulled=false; root.add(im); tileMesh[k]=im; } var n=0, m4=new T.Matrix4(), q=new T.Quaternion(), s=new T.Vector3(), p=new T.Vector3();
     tiles.forEach(function(t){ if(t.t!==k||n>=TMAX) return; var gy=GH(t.x,t.z), hgt=k==='pond'?0.03:0.07; p.set(t.x,gy+(k==='pond'?0.015:0.035),t.z); s.set(k==='bed'?0.98:1.0,hgt,k==='bed'?0.98:1.0); m4.compose(p,q,s); im.setMatrixAt(n++,m4); });
     im.count=n; im.instanceMatrix.needsUpdate=true; });
   // 꽃밭 꽃 장식
