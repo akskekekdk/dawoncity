@@ -40,11 +40,28 @@
   var uOut={value:1};   // 1=야외(마을), 0=실내 — 실내 벽그림은 이미 좌우 보정이 되어 있어 뒷면 뒤집기를 하지 않는다
   // 날씨 덮임·창문 불빛(realtown.js 가 채움): x=쌓인 눈, y=젖음, z=불 켜진 창 비율, w=마른 잔디(겨울·늦가을). 재질마다 uSn(눈·비를 맞나)·uLt(창문: 1=색으로, 2=아파트 그림)로 켠다
   var uWx={value:new THREE.Vector4(0,0,0,0)}, WGL=['7f9fb0','9dbccb','5f8294','7596a8','7a9ccf','9fc0d8'].map(function(h){ var c=new THREE.Color('#'+h); return 'step(distance(c,vec3('+c.r.toFixed(4)+','+c.g.toFixed(4)+','+c.b.toFixed(4)+')),.012)'; });
-  var WXF=['#include <normal_fragment_maps>','#ifdef STANDARD','if(uOut>.5&&(uSn>0.||uLt>0.)){','  float wy=inverseTransformDirection(normal,viewMatrix).y;','  if(uSn>0.&&vCsW.w>-1.5&&(uWx.x>0.||uWx.y>0.||uWx.w>0.)){ vec2 q=vCsW.xy;','    float gn=smoothstep(.02,.12,diffuseColor.g-max(diffuseColor.r,diffuseColor.b)); float up=smoothstep(mix(.42,.10,gn),mix(.8,.62,gn),wy); up*=1.-step(.2,diffuseColor.b-diffuseColor.r)*step(vCsW.w,1.2); float dry=uWx.w*gn*step(.9,wy)*step(vCsW.w,1.2); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.945,.54)*dot(diffuseColor.rgb,vec3(.32,.56,.12)),dry); float w=uWx.y*up*min(1.,uSn*2.); diffuseColor.rgb*=1.-w*mix(.36,.16,gn); roughnessFactor=mix(roughnessFactor,.34,w*(1.-gn*.7));','    float n=.5+.25*sin(q.x*.9+1.7*sin(q.y*.53))+.25*sin(q.y*1.1+1.9*sin(q.x*.47)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.745,.82)+vec3(.075)*n,clamp(uWx.x*uSn*1.7-n*.7,0.,.96)*up); }','  if(uLt>0.&&uWx.z>0.&&abs(wy)<.4) uLit=wxLit(diffuseColor.rgb);','}','#endif'].join('\n');
+  var WXF=['#include <normal_fragment_maps>','#ifdef STANDARD','if(uTm>.5&&uTx.x+uTx.y>0.) txGo(diffuseColor.rgb,inverseTransformDirection(normal,viewMatrix));','if(uOut>.5&&(uSn>0.||uLt>0.)){','  float wy=inverseTransformDirection(normal,viewMatrix).y;','  if(uSn>0.&&vCsW.w>-1.5&&(uWx.x>0.||uWx.y>0.||uWx.w>0.)){ vec2 q=vCsW.xy;','    float gn=smoothstep(.02,.12,diffuseColor.g-max(diffuseColor.r,diffuseColor.b)); float up=smoothstep(mix(.42,.10,gn),mix(.8,.62,gn),wy); up*=1.-step(.2,diffuseColor.b-diffuseColor.r)*step(vCsW.w,1.2); float dry=uWx.w*gn*step(.9,wy)*step(vCsW.w,1.2); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.945,.54)*dot(diffuseColor.rgb,vec3(.32,.56,.12)),dry); float w=uWx.y*up*min(1.,uSn*2.); diffuseColor.rgb*=1.-w*mix(.36,.16,gn); roughnessFactor=mix(roughnessFactor,.34,w*(1.-gn*.7));','    float n=.5+.25*sin(q.x*.9+1.7*sin(q.y*.53))+.25*sin(q.y*1.1+1.9*sin(q.x*.47)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.745,.82)+vec3(.075)*n,clamp(uWx.x*uSn*1.7-n*.7,0.,.96)*up); }','  if(uLt>0.&&uWx.z>0.&&abs(wy)<.4) uLit=wxLit(diffuseColor.rgb);','}','#endif'].join('\n');
+  /* 진짜 재질 무늬(texmap.js 가 그림을 채운다): k.x=바닥 세기, k.y=벽 세기, k.z=울퉁불퉁함. 재질마다 uTm(0 없음 1 땅 2 건물·소품 3 찻길 4 방) */
+  var TX={a:{value:null},b:{value:null},k:{value:new THREE.Vector4(0,0,0,0)}};
+  var TXF=['float txV=0.;','void txGo(inout vec3 c,vec3 wn){','  float up=wn.y, y=vCsW.w; vec2 xz=vCsW.xy; float hz=length(wn.xz); vec2 t=hz>.05?vec2(-wn.z,wn.x)/hz:vec2(1.,0.); bool bd=uTm>1.5, rm=uTm>3.5, sl=bd&&!rm&&up>.22&&up<.93&&y>1.2, fl=up>.6&&!sl;',
+    '  vec2 q=fl?xz:bd?vec2(dot(xz,t),sl?y/max(hz,.2):y):vec2(abs(wn.x)>abs(wn.z)?xz.y:xz.x,y);',
+    '  float mx=max(c.r,max(c.g,c.b)), mn=min(c.r,min(c.g,c.b)), g=rm?0.:smoothstep(.02,.10,c.g-max(c.r,c.b)), v=0., k=uTx.x;',
+    '  float gr=c.g/(c.r+.001), bg=c.b/(c.g+.001); bool wd=gr>.58&&gr<.88&&bg<.725&&mx<.86, br=!wd&&gr>.36&&gr<.72&&bg>.62&&bg<.93&&mx<.90;',   // 색으로 나무·벽돌을 가린다
+    '  if(rm) wd=wd||gr>.62&&gr<.86&&bg<.80&&mx<.75;',
+    '  bool nb=rm?(fl?wd&&(y<.0085||y>.2):br||wd):fl?!bd&&(up<.93||y>1.8)||wd&&(bd||c.r-c.b<=.16):sl?g<=.5:g<=.3&&(!bd||br||wd);',   // 한 점에 그림 한 장만 읽는다
+    '  vec4 A=vec4(0.), B=vec4(0.); if(nb) B=texture2D(tTB,q*.4167)-.5; else A=texture2D(tTA,q*.4167)-.5;',
+    '  float ma=.13*sin(xz.x*.43+1.7*sin(xz.y*.29+y*.2))*sin(xz.y*.51+1.3*sin(xz.x*.21))+.05*sin(xz.x*1.9+2.*sin(xz.y*1.3))*sin(xz.y*2.1+y);',   // 넓은 얼룩
+    '  if(rm){ v=(fl?(y>.0085&&y<.2?A.r*.38:wd?B.g*.95:y<.3?A.b*.5:A.a*.3):br?B.r:wd?B.g*.8:A.a*.24)*step(c.b-c.r,.3); k=1.; }',   // 방 안: 마루·타일·깔개(바닥보다 살짝 높다)·벽지 결은 은은하게
+    '  else if(fl){ if(mx<.47&&mx-mn<.075) v=A.r*.72+ma*.55;',   // 어두운 회색 바닥 = 아스팔트(어느 묶음에 있든)
+    '    else if(c.b-c.r>.10) v=0.;',   // 물·하늘빛 바닥에는 무늬 없음
+    '    else { float f=(up<.93||y>1.8)&&!bd?B.a*.7+ma*.4:y>1.6&&bd?A.a*.4:!bd&&c.r-c.b>.16?A.a*.55+ma*.4:wd?B.g*.9:A.b*.62+ma*.2; v=mix(f,A.g*.82+ma*.7,g); } }',
+    '  else if(sl) v=g>.5?A.g*.8:B.b*.95;',
+    '  else { k=uTx.y; if(g>.3) v=A.g*.8+ma*.25; else if(!bd) v=B.a*.72+ma*.35; else if(c.b-c.r<=.10) v=(br?B.r*1.05:wd?B.g*.95:A.a*.34)+ma*.16; }',
+    '  txV=v*k; c*=max(.25,1.+txV);','}'].join('\n');
   function curveMat(m){
-    var sn={value:0}, lt={value:0}; m._sn=sn; m._lt=lt;
+    var sn={value:0}, lt={value:0}, tm={value:0}; m._sn=sn; m._lt=lt; m._tx=tm;
     m.onBeforeCompile=function(sh){
-      sh.uniforms.uWx=uWx; sh.uniforms.uSn=sn; sh.uniforms.uLt=lt;
+      sh.uniforms.uWx=uWx; sh.uniforms.uSn=sn; sh.uniforms.uLt=lt; sh.uniforms.uTm=tm; sh.uniforms.uTx=TX.k; sh.uniforms.tTA=TX.a; sh.uniforms.tTB=TX.b;
       sh.uniforms.uCurve=uCurveU; sh.uniforms.uOut=uOut; sh.uniforms.uCS=uCS; sh.uniforms.tCS=tCS;
       sh.vertexShader='uniform float uCurve;\nuniform float uOut;\nvarying vec4 vCsW;\nvarying float vFlp;\n'+sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n  vFlp=0.0;\n#ifdef USE_UV\n  if(uvTransform[0][0]>0.0) vFlp=uOut;\n#endif').replace('#include <project_vertex>',
         [ 'vec4 mvPosition = vec4( transformed, 1.0 );',
@@ -55,7 +72,7 @@
           'gl_Position = projectionMatrix * mvPosition;' ].join('\n'));
       // 양면 간판: 뒤에서 봐도 글자가 거꾸로 보이지 않게 뒷면에서는 그림을 좌우로 뒤집는다
       sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',['#if defined(USE_UV) && defined(DOUBLE_SIDED)','  vec2 uvS = (gl_FrontFacing || vFlp < 0.5) ? vUv : vec2( 1.0 - vUv.x, vUv.y );','#elif defined(USE_UV)','  vec2 uvS = vUv;','#endif',THREE.ShaderChunk.map_fragment.replace('vUv','uvS')].join('\n')).replace('#include <emissivemap_fragment>',THREE.ShaderChunk.emissivemap_fragment.replace('vUv','uvS')+'\n#ifdef STANDARD\n totalEmissiveRadiance+=uLit;\n#endif').replace('#include <clipping_planes_pars_fragment>','#include <clipping_planes_pars_fragment>\n'+['#ifdef STANDARD','vec3 wxLit(vec3 c){ float k; vec3 id;','  if(uLt>1.5){','    #ifdef USE_UV','    k=step(.05,c.b-c.r); id=vec3(floor(vUv.x*2.),floor(vUv.y*4.),floor(vCsW.x*.02)+floor(vCsW.y*.02)*7.);','    #else','    k=0.; id=vec3(0.);','    #endif','  } else { k=max(max(max('+WGL[0]+','+WGL[1]+'),max('+WGL[2]+','+WGL[3]+')),max('+WGL[4]+','+WGL[5]+')); id=vec3(floor(vCsW.x*.27),floor(vCsW.w*.36),floor(vCsW.y*.27)); }','  if(k<.5) return vec3(0.); float h=wxH(id+3.7); if(h>uWx.z) return vec3(0.); float t=wxH(id+91.3); return (t<.68?vec3(1.,.66,.30):t<.9?vec3(.95,.86,.68):vec3(.55,.72,1.))*(.45+.45*wxH(id+17.9)); }','#endif',''].join('\n')).replace('#include <normal_fragment_maps>',WXF);
-      sh.fragmentShader='uniform vec4 uCS;\nuniform sampler2D tCS;\nvarying vec4 vCsW;\nvarying float vFlp;\nuniform vec4 uWx;\nuniform float uSn,uLt,uOut;\nvec3 uLit=vec3(0.);\nfloat wxH(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }\n'+
+      sh.fragmentShader='uniform vec4 uCS;\nuniform sampler2D tCS;\nvarying vec4 vCsW;\nvarying float vFlp;\nuniform vec4 uWx;\nuniform float uSn,uLt,uOut,uTm;\nuniform vec4 uTx;\nuniform sampler2D tTA,tTB;\nvec3 uLit=vec3(0.);\n'+TXF+'\nfloat wxH(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }\n'+
         sh.fragmentShader.replace('#include <encodings_fragment>','#include <encodings_fragment>\n /* 바깥 3인칭: 하얗게 바랜 색을 눌러 준다(밤에는 약하게) */ if(vCsW.z>.5) gl_FragColor.rgb*=mix(vec3(1.),gl_FragColor.rgb,uCS.w);').replace('#include <dithering_fragment>',
         [ '#include <dithering_fragment>',
           'if(uCS.y>0.001 && vCsW.z>0.5){',
@@ -119,7 +136,7 @@
 
   // ── 모듈 API ──
   var modules=[], built=false;
-  var G3={ WX:uWx,
+  var G3={ WX:uWx, TX:TX,
     THREE:THREE, scene:scene, camera:camera, renderer:renderer,
     oops:OOPS, mat:mat, curveMat:curveMat, cloudShadow:{u:uCS,tex:tCS}, lights:{hemi:hemi,sun:sun,ambient:ambient}, toScreen:toScreen, night:night, curve:function(){ return uCurveU.value; }, setCurveOnly:function(v){ uCurveU.value=v; }, setOut:function(v){ uOut.value=v==null?(mode==='room'?0:1):v; },
     CAM:{ get H(){return CAM_H;}, get BACK(){return CAM_BACK;} },
@@ -180,6 +197,7 @@
       // 캐릭터 모듈만 갱신(마을 소품은 숨김), 방 모듈 갱신
       for(var j=0;j<modules.length;j++){ if(modules[j]._name==='characters' && modules[j].update){ try{modules[j].update(dt,G3);}catch(e){ oops('characters',e); } } }
       if(roomsMod && roomsMod.update){ try{roomsMod.update(dt,G3,roomId);}catch(e){ oops('rooms',e); } }
+      if(window.TEXMAP&&TEXMAP.room) try{ TEXMAP.room(roomId); }catch(e){ oops('texmap',e); }
       uCS.value.w=0; renderer.render(scene,camera); return;
     }
     try{ ground.position.set(P.px,0,P.pz); farGround.position.set(P.px,-.16,P.pz); path.position.set(0,0.012,P.pz); }catch(e){}
