@@ -186,7 +186,7 @@ G3.register('buildings', {
       shadow(g, 0.86);
       var body=mesh(box(W,bodyH,D), M(WALL_CREAM)); body.position.y=bodyH/2; g.add(body);
       var roof=mesh(gable(W+0.22,D+0.22,roofH), M(b.c1)); roof.material.side=THREE.DoubleSide; roof.position.y=bodyH; g.add(roof);
-      var chim=mesh(box(0.22,0.6,0.22), M(b.c2)); chim.position.set(0.42,bodyH+0.28,0.08); g.add(chim);
+      var chim=mesh(box(0.22,0.6,0.22), M(b.c2)); chim.position.set(0.42,bodyH+0.28,0.08); g.add(chim); (window.CHIMS=window.CHIMS||[]).push({o:g,v:new THREE.Vector3(0.42,bodyH+0.6,0.08),s:.6});
       var fz=-D/2-0.02;
       door(g, b.c1, fz, 0.4, 0.64);    // 분홍 문
       win(g, -0.44, 0.74, fz, 0.3, 0.32);
@@ -706,7 +706,7 @@ G3.register('buildings', {
         }
         else if(rt==='thatch'){ gb(0,h-0.02,0,w+0.42,d+0.42,rh+0.12,STRAW,0); bx(0,h+rh+0.04,0,w+0.46,0.1,0.18,0xb09a58); topY=h+rh+0.1; }
         else if(rt==='flat'){ bx(0,h,0,w+0.14,0.1,d+0.14,roof); bx(0,h+0.1,-d/2,w+0.14,0.12,0.06,roof); bx(0,h+0.1,d/2,w+0.14,0.12,0.06,roof); topY=h+0.2; }
-        if(o.chim){ var cxp=w*0.26, czp=d*0.15; bx(cxp,h*0.7,czp,0.26,topY-h*0.7+0.2,0.26,BRICK); bx(cxp,topY+0.2,czp,0.34,0.07,0.34,STONE2); }
+        if(o.chim){ var cxp=w*0.26, czp=d*0.15; bx(cxp,h*0.7,czp,0.26,topY-h*0.7+0.2,0.26,BRICK); bx(cxp,topY+0.2,czp,0.34,0.07,0.34,STONE2); (window.CHIMS=window.CHIMS||[]).push({v:wpos(cxp,topY+0.28,czp),s:.8}); }
         // 정면
         var fz=-d/2, dx=o.dx!=null?o.dx:0;
         if(o.shop){
@@ -1437,7 +1437,7 @@ G3.register('buildings', {
         var fid='campfire_'+String.fromCharCode(97+(COLSTAT.fires||0)); COLSTAT.fires=(COLSTAT.fires||0)+1; (window.CAMPFIRES=window.CAMPFIRES||[]).push({id:fid,kind:'campfire',x:fw.x,z:fw.z});   /* 모닥불은 건물이 아닌 장식: BLD_REG 에서 뺌(배치 규칙) */
         cC(0,0,0.5,0);
         var cone=new THREE.Mesh(sharedFlame,fireMat), cone2=new THREE.Mesh(sharedFlame,fireMat2), halo=new THREE.Mesh(sharedHalo,haloMat);
-        var pv=new THREE.Group(); pv.position.copy(fw); pv.add(cone); pv.add(cone2); pv.add(halo); curChunk.g.add(pv);
+        var pv=new THREE.Group(); pv.position.copy(fw); if(window.FIRE) FIRE.add({obj:pv,y:.06,s:.85}); else { pv.add(cone); pv.add(cone2); } pv.add(halo); curChunk.g.add(pv);
         halo.position.y=0.3; cone2.scale.set(0.6,0.6,0.6);
         var ph=(seed||0)*1.7;
         addAnim(function(t,dt,n){

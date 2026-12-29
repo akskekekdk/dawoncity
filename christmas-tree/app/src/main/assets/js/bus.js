@@ -127,11 +127,12 @@ function atLine(ln,s,o){ var L=ln.L; s=((s%L)+L)%L; var lo=0, hi=ln.cum.length-1
 var texCache={};
 function labelTex(txt,bg,fg,w,h,font){ var key=txt+bg+w+h; if(texCache[key]) return texCache[key]; var c=document.createElement('canvas'); c.width=w; c.height=h; var g=c.getContext('2d'); g.fillStyle=bg; g.fillRect(0,0,w,h); g.fillStyle=fg; g.font=font||('700 '+Math.floor(h*0.55)+'px "Noto Sans KR",system-ui'); g.textAlign='center'; g.textBaseline='middle'; g.fillText(txt,w/2,h/2+2); var t=new T.CanvasTexture(c); texCache[key]=t; return t; }
 function planeMat(tex){ return G3.curveMat(new T.MeshBasicMaterial({map:tex,side:T.DoubleSide})); }
+var DZ=.35;   // 문 가운데(차 길이 방향)
 function mkBus(line){
   var G=G3, M=function(c,o){ return G.mat(c,o); }, root=new T.Group(), body=new T.Group(); root.add(body);
   function box(w,h,d,c,x,y,z,o){ var m=new T.Mesh(new T.BoxGeometry(w,h,d),M(c,o)); m.position.set(x,y,z); body.add(m); return m; }
   var C=line.col, K=0x2a2a2e;
-  var RM=window.CARMODEL&&CARMODEL.bus; if(RM) body.add(CARMODEL.bus({w:1.9,l:5.2,h:2.12,belt:1.10,zf:1.6,zr:-1.5,r:.40,col:C})); else {
+  var RM=window.CARMODEL&&CARMODEL.bus; if(RM) body.add(CARMODEL.bus({w:1.9,l:5.2,h:2.12,belt:1.10,zf:1.6,zr:-1.5,r:.40,col:C,door:DZ,leaf:1})); else {
   box(1.9,0.85,5.2,C,0,0.78,0); box(1.92,0.12,5.22,0xf4f4f0,0,0.45,0);                    // 하부 + 흰 띠
   box(1.84,0.78,5.0,0xb9dcec,0,1.58,-0.05,{transparent:true,opacity:0.5});                 // 창 층
   for(var i=-2;i<=2;i++) box(1.88,0.78,0.07,C,0,1.58,i*0.95-0.05);                          // 기둥
@@ -144,9 +145,9 @@ function mkBus(line){
   // 행선지 표지(앞·옆)
   var tex=labelTex(line.name,'#'+('000000'+C.toString(16)).slice(-6),'#ffffff',256,64);
   var fs=new T.Mesh(new T.PlaneGeometry(RM?1.0:1.5,RM?.20:.36),planeMat(tex)); fs.position.set(0,RM?1.86:1.98,RM?2.612:2.64); body.add(fs);
-  [-1,1].forEach(function(s){ var sp=new T.Mesh(new T.PlaneGeometry(RM?1.5:2.2,RM?.34:.5),planeMat(tex)); sp.position.set(s*(RM?.962:.96),RM?.74:.8,0); sp.rotation.y=s*PI/2; body.add(sp); });
+  [-1,1].forEach(function(s){ var dr=RM&&s<0, sp=new T.Mesh(new T.PlaneGeometry(dr?.74:RM?1.5:2.2,dr?.185:RM?.34:.5),planeMat(tex)); sp.position.set(s*(RM?.962:.96),RM?.74:.8,dr?-.64:0); sp.rotation.y=s*PI/2; body.add(sp); });
   // 좌석 느낌(안쪽 벤치)
-  if(RM) return {root:root,body:body,wheels:wheels};
+  if(RM) return {root:root,body:body,wheels:wheels,leaves:body.children[0].userData.leaves};
   box(0.34,0.3,3.6,0x4a4a56,-0.62,0.72,-0.2); box(0.34,0.3,3.6,0x4a4a56,0.62,0.72,-0.2);
   var sh=new T.Mesh(new T.CircleGeometry(2.4,16),new T.MeshBasicMaterial({color:0,transparent:true,opacity:0.22,depthWrite:false})); sh.rotation.x=-PI/2; sh.position.y=0.03; sh.scale.set(0.55,1,1); root.add(sh);
   return {root:root,body:body,wheels:wheels};
@@ -199,8 +200,10 @@ var LKO={x:0,z:0,h:0};
 function stepBus(b,dt){ var ln=b.line, L=ln.L, o={x:0,z:0,h:0}, n=ln.stops.length;
   if(b.state==='dwell'){ b.t+=dt; b.v=0; var st=ln.stops[b.k];
     if(b.rider&&b.wantOff&&b.t>1.0){ BUS.disembark(); }
+    doors(b,dt,b.t>.5&&b.t<b.dwell-1.2);
     if(b.t>=b.dwell&&!(b.rider&&b.wantOff)&&!(b.t<b.dwell+10&&window.LOOKOUT&&LOOKOUT.passing(b))){ b.state='run'; b.t=0; }
     wheelSpin(b,0); return; }
+  doors(b,dt,false);
   // 달리는 중: 다음 정류장까지 남은 거리로 감속
   var tgt=ln.stopS[b.next], d=((tgt-b.s)%L+L)%L; if(d>L-0.4) d=0;
   var p1=atLine(ln,b.s,o), h1=p1.h, p2=atLine(ln,b.s+7,{x:0,z:0,h:0}), turn=Math.abs(wrap(p2.h-h1));
@@ -212,13 +215,18 @@ function stepBus(b,dt){ var ln=b.line, L=ln.L, o={x:0,z:0,h:0}, n=ln.stops.lengt
   b.s=(b.s+Math.min(b.v*dt,d>0?d:b.v*dt))%L;   // 정류장을 지나치거나 건너뛰지 않게 딱 맞춰 선다
   if(d<0.06||(((tgt-b.s)%L+L)%L>L-1.0&&b.v<1.5)){ b.s=tgt; b.v=0; b.state='dwell'; b.t=0; b.k=b.next; b.next=(b.next+1)%n; b.dwell=6; if(b.rider){ toast('🚌 '+ln.stops[b.k].name+' 정류장 도착'+(b.wantOff?'':' · 내리려면 [내리기]')); } }
   wheelSpin(b,dt); }
+/* 문: 서면 열리고 떠나기 전에 닫힌다. 문이 열려 있는 동안 손님이 바뀐다. 기사는 늘 앉아 있다 */
+var SEATS=[[.59,1.15],[.59,.29],[-.59,-1.43]];
+function doors(b,dt,op){ var d=b.dr||0, L=b.m.leaves; if(!L) return; var e=clamp(d+(op?dt*1.5:-dt*1.7),0,1); if(e!==d){ b.dr=e; var u=clamp(e*4,0,1), v=clamp((e-.2)/.8,0,1); v=v*v*(3-2*v); L.forEach(function(l){ l.position.x=l.userData.x-u*.06; l.position.z=l.userData.z+l.userData.q*v*.54; }); }
+  if(!b.ps&&window.CARMODEL&&CARMODEL.sitter&&b.m.root.visible&&b.m.root.parent===root){ var q=BUS.buses.indexOf(b), dv=CARMODEL.sitter(q*2+1); dv.position.set(.52,.86,1.62); b.m.body.add(dv); b.ps=SEATS.map(function(s,i){ var m=CARMODEL.sitter(q*3+i); m.position.set(s[0],.86,s[1]); m.visible=((q*7+i*5+b.k)%3)!==0; b.m.body.add(m); return m; }); }
+  if(b.ps&&op&&!b.swp&&b.t>2.2){ b.swp=1; var i=(b.k*5+(Math.random()*7|0))%3; b.ps[i].visible=!b.ps[i].visible; if(Math.random()<.4){ i=(i+1)%3; b.ps[i].visible=!b.ps[i].visible; } } if(!op) b.swp=0; }
 function wheelSpin(b,dt){ b.spin+=b.v*dt/0.4; for(var i=0;i<b.m.wheels.length;i++) b.m.wheels[i].rotation.x=b.spin; }
 function place(b,dt,P){ var o={x:0,z:0,h:0}; atLine(b.line,b.s,o); var by=b.by||0, dby=by-(b.pby||0); b.pby=by; b.x=o.x-Math.cos(o.h)*by; b.z=o.z+Math.sin(o.h)*by; if(dby&&dt>0) o.h-=clamp(Math.atan(dby/Math.max(.03,(b.v||0)*dt)),-.4,.4); b.h=wrap(b.h+clamp(wrap(o.h-b.h),-1.2*dt,1.2*dt)); b.m.root.position.set(b.x,window.DRIVE?DRIVE.ride(b,b.x,b.z,b.h,dt,1.6):gy(b.x,b.z),b.z); b.m.root.rotation.order='YXZ'; b.m.root.rotation.y=b.h; b.m.root.rotation.x=b.sp||0;
   var near=Math.abs(b.x-P.px)<150&&Math.abs(b.z-P.pz)<150; b.m.root.visible=near||b.rider; }
 
 /* ───────── 탑승/하차 ───────── */
 var CUR=null; BUS.cur=function(){ return CUR; }; BUS.mk=mkBus; BUS.at=atLine;
-function seats(b,P,M3,D3){ var s=Math.sin(b.h), c=Math.cos(b.h), by=gy(b.x,b.z);
+function seats(b,P,M3,D3){ var s=Math.sin(b.h), c=Math.cos(b.h), by=b.m.root.position.y;
   function w(lx,lz){ return [b.x+lx*c+lz*s, b.z-lx*s+lz*c]; }
   var a=w(0.62,-0.4); P.seat={x:a[0],y:by+0.62,z:a[1],h:b.h}; P.px=a[0]; P.pz=a[1];
   a=w(-0.62,-0.4); M3.seat={x:a[0],y:by+0.62,z:a[1],h:b.h}; M3.px=a[0]; M3.pz=a[1];
@@ -229,7 +237,7 @@ BUS.nearStop=function(x,z){ for(var i=0;i<BUS.stops.length;i++){ var st=BUS.stop
   return null; };
 BUS.board=function(b,P,M3,D3){ if(BUS.riding||!b||window.rideOK&&!rideOK()) return; CUR=b; b.rider=true; b.wantOff=false; BUS.riding=true; if(b.state==='dwell'&&b.dwell-b.t<2.2) b.t=b.dwell-2.2;
   seats(b,P,M3,D3); P.vx=P.vz=0; P.moving=false; M3.moving=D3.moving=false; toast('🚌 '+b.line.name+' 탑승! 다음 정류장: '+b.line.stops[b.next].name+' · 내리려면 [내리기]'); };
-BUS.drive=function(dt,P,M3,D3){ var b=CUR; if(!b){ BUS.riding=false; return; } seats(b,P,M3,D3); P.moving=false; window.CAM_MOVE={vx:Math.sin(b.h)*b.v,vz:Math.cos(b.h)*b.v,ref:WALK_REF,extra:1}; P.dir=Math.sin(b.h)*b.v>0.3?-1:(Math.sin(b.h)*b.v<-0.3?1:P.dir); };
+BUS.drive=function(dt,P,M3,D3){ var b=CUR; if(!b){ BUS.riding=false; return; } dt=Math.min(dt,.1); stepBus(b,dt); if(CUR!==b) return; place(b,dt,P); b.did=1; /* 버스를 먼저 움직이고 앉힌다(거꾸로면 손님이 한 프레임 뒤로 밀려 앉는다) */ seats(b,P,M3,D3); P.moving=false; window.CAM_MOVE={vx:Math.sin(b.h)*b.v,vz:Math.cos(b.h)*b.v,ref:WALK_REF,extra:1}; P.dir=Math.sin(b.h)*b.v>0.3?-1:(Math.sin(b.h)*b.v<-0.3?1:P.dir); };
 BUS.off=function(P,M3,D3){ var b=CUR; if(!b) return; if(b.state==='dwell'){ BUS.disembark(P,M3,D3); return; } b.wantOff=true; toast('🚌 다음 정류장 '+b.line.stops[b.next].name+' 에서 내려요'); };
 BUS.disembark=function(P,M3,D3){ var b=CUR; if(!b) return; var st=window.G3.state(); P=P||st.P; M3=M3||st.M3; D3=D3||st.D3;
   var stp=b.line.stops[b.k], s=Math.sin(b.h), c=Math.cos(b.h), cand=[[stp.x,stp.z],[b.x-c*2.4,b.z+s*2.4],[b.x+c*2.4,b.z-s*2.4]], pt=null;
@@ -247,7 +255,7 @@ G3.register('bus',{
       if(queue.length){ var q=queue.shift(); try{ makeLine(q[0],q[1]); }catch(e){ console.warn('[bus]',e); window.__busErr=String(e&&e.stack||e); } if(!queue.length){ finishStops(); BUS.ready=true; window.__bus={lines:BUS.lines.length,stops:BUS.stops.length,buses:BUS.buses.length}; } }
       return; }
     root.visible=st.MODE==='hub'; if(st.MODE!=='hub'){ if(BUS.riding&&CUR){ CUR.rider=false; BUS.riding=false; CUR=null; P.seat=null; st.M3.seat=null; st.D3.seat=null; } return; }
-    for(var i=0;i<BUS.buses.length;i++){ var b=BUS.buses[i]; if(b.off){ b.m.root.visible=false; continue; } /* 내가 기사일 때 같은 노선 버스는 쉰다 */ stepBus(b,dt); place(b,dt,P); }
+    for(var i=0;i<BUS.buses.length;i++){ var b=BUS.buses[i]; if(b.off){ b.m.root.visible=false; continue; } /* 내가 기사일 때 같은 노선 버스는 쉰다 */ if(b.did){ b.did=0; continue; } stepBus(b,dt); place(b,dt,P); }
     if(BUS.stale===undefined&&BUS.ready&&window.GROUNDMAP&&GROUNDMAP.stops2){ var BD=window.BUSLINE_DATA, sg=BD?BUS.sig():0; BUS.stale=BD&&Math.abs(sg-BD.sig)>2?[sg,BD.sig]:null; if(BUS.stale) console.warn('[bus] 도로망이 바뀜: tools/make_buslines.js 를 다시 돌려야 함'); }
     if(!BUS.dried&&BUS.ready&&window.GROUNDMAP&&GROUNDMAP.stops2){ try{ dryStops(); }catch(e){ BUS.dried=[]; console.warn('[bus]',e); } }
     for(var j=0;j<BUS.stops.length;j++){ var sp=BUS.stops[j]; if(sp.mesh) sp.mesh.visible=Math.abs(sp.x-P.px)<140&&Math.abs(sp.z-P.pz)<140; } }

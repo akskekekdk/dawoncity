@@ -9,9 +9,9 @@
 var PI=Math.PI;
 if(!window.COL) return;
 var CLS={
-  car:{R:[3.6,3.2],k:0.38,rad:1.0},
+  car:{R:[3.6,3.2,2.7],k:0.38,rad:1.0,hw:.7},
   bus:{R:[8.0,7.2],k:0.138,rad:1.8},
-  small:{R:[2.6,2.2],k:0.48,rad:0.6}
+  small:{R:[2.6,2.2],k:0.48,rad:0.6,hw:.2}
 };
 var SB=[0,-5,6,12,20,30,45,65,90,120,160,220];
 var SH=[0,-2.5,2.5,-5,5];
@@ -22,6 +22,8 @@ function segAt(rt,s,dir,lane,o){ s=clamp(s,0,rt.L); var P=rt.pts, c=rt.cum, i=1;
   var a=P[i-1], b=P[i], seg=c[i]-c[i-1]||1, f=(s-c[i-1])/seg, tx=(b[0]-a[0])/seg*dir, tz=(b[1]-a[1])/seg*dir;
   o.x=a[0]+(b[0]-a[0])*f-tz*lane; o.z=a[1]+(b[1]-a[1])*f+tx*lane; o.h=Math.atan2(tx,tz); return o; }
 function blocked(x,z,rad){ var q=COL.resolve(x,z,rad); return Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.06||COL.inWater(x,z); }
+/* 아스팔트 밖으로 나가는 정도(0 이면 바퀴까지 모두 찻길 위). 바닥 격자가 다 만들어진 뒤에만 잰다 */
+function offAsp(P,hw){ var F=window.T2&&T2.pave, n=0; if(!hw||!F||!window.SOLIDFILL||!SOLIDFILL.done) return 0; for(var i=0;i<P.length;i++){ var a=P[Math.max(0,i-1)], b=P[Math.min(P.length-1,i+1)], dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz)||1, nx=-dz/l*hw, nz=dx/l*hw, x=P[i][0], z=P[i][1]; if(F(x,z)!==1) n+=2; if(F(x+nx,z+nz)!==1) n++; if(F(x-nx,z-nz)!==1) n++; } return n; }
 function laneKey(l){ return Math.round(l*2)/2; }
 
 /* 국소 좌표(u=진행 방향, y=옆)에서 (0,y0) 진행 +u → (u1,y1) 진행 −u 로 도는 곡선. y0>y1(−y 쪽으로 좌회전). 램프(코사인)+반원+램프. */
@@ -39,7 +41,8 @@ function bulb(cx,cz,tx,tz,y0,y1,u1,R,k,shift,rad){
   return {pts:pts,cum:cum,L:L,types:['car','bike','kick'],w:3,nl:0,med:0,isUT:true,R:R,front:uc+R,ccx:cx+tx*uc+lx*yc,ccz:cz+tz*uc+lz*yc,bad:bad}; }
 
 /* 후보들을 돌며 첫 유효(bad=0) 곡선, 없으면 bad 최소 */
-function bestBulb(cx,cz,tx,tz,y0,y1,u1,cp){ var best=null, ri, si; for(ri=0;ri<cp.R.length;ri++) for(si=0;si<SH.length;si++){ var c=bulb(cx,cz,tx,tz,y0,y1,u1,cp.R[ri],cp.k,SH[si],cp.rad); if(!c) continue; if(c.bad===0) return c; if(!best||c.bad<best.bad) best=c; } return best; }
+function bestBulb(cx,cz,tx,tz,y0,y1,u1,cp){ var best=null, ri, si; for(ri=0;ri<cp.R.length;ri++) for(si=0;si<SH.length;si++){ var c=bulb(cx,cz,tx,tz,y0,y1,u1,cp.R[ri],cp.k,SH[si],cp.rad); if(!c) continue; c.off=c.bad?0:offAsp(c.pts,cp.hw); if(!c.bad&&!c.off) return c; if(!best||worse(best,c)) best=c; } return best; }
+function worse(a,b){ return a.bad*1000+a.off>b.bad*1000+b.off; }
 
 function dimsFront(cp,lane){ var R=Math.max(cp.R[0],lane+1.2), d=R-lane; return Math.max(5,PI*Math.sqrt(Math.max(d,0.5)/2/cp.k))+R; }
 function routeCurve(rt,e,lane,cp,s0){ var d=e?1:-1, o={x:0,z:0,h:0}; segAt(rt,s0,d,0,o); var c=bestBulb(o.x,o.z,Math.sin(o.h),Math.cos(o.h),lane,-lane,0,cp);
@@ -52,7 +55,8 @@ UT.gen=function(rt,e,lane,cls,sStart){
   if(sStart!=null){ c=routeCurve(rt,e,lane,cp,clamp(sStart,0,rt.L)); if(c){ c.dyn=true; return c; } }
   var front=dimsFront(cp,lane);
   for(k=0;k<SB.length;k++){ var s0=Lend-d*(front+SB[k]); if(s0<0||s0>rt.L) continue; c=routeCurve(rt,e,lane,cp,s0); if(!c) continue;
-    if(c.bad===0){ c.ok=true; return c; } if(!best||c.bad<best.bad) best=c; }
+    if(!c.bad&&!c.off){ c.ok=true; return c; } if(!best||worse(best,c)) best=c; }
+  if(best&&!best.bad){ if(best.off>8) best.soft=true; /* 잔디를 밟아야 도는 끝에는 마을 차가 들어가지 않는다 */ else best.ok=true; return best; }
   if(!best) best=routeCurve(rt,e,lane,cp,clamp(Lend-d*Math.min(front,rt.L*0.5),0,rt.L));
   if(best) best.soft=true; return best; };
 

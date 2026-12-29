@@ -130,12 +130,12 @@ function exterior(root,d){ var bx=T2.bx, plate=T2.plate, cy=T2.cy, sp=T2.sp, M=T
     else door(0x4a3a2a,1.3,2.0); for(var mf=glassy(d,st)?1:0;mf<=FL;mf++) windows(mf,1.8+mf*2.4,'modern'); bx(g,roof,dX,2.55,fz-.35,2.0,.12,.7); bx(g,0xffffff,x+hw*.5,hh+.5,z,.8,.5,.6); for(var fb=1;fb<=FL;fb++) bx(g,0xf4ecdc,x,1.8+fb*2.4-1.25,fz-.03,hw*2+.1,.12,.1); }
   if(/^(modern|cottage|brick|shopfront|civic|house|glass|lodge)$/.test(st)) sides(g,d,st,x,z,hw,hd,hh,FL,wall);
   if(rs==='gable'||st==='cottage'){ var L=hw+.3, a=.5, ln=L/Math.cos(a); bx(g,roof,x-L/2,hh+.2+L*Math.tan(a)/2,z,ln,.2,hd*2+.6,0,a); bx(g,roof,x+L/2,hh+.2+L*Math.tan(a)/2,z,ln,.2,hd*2+.6,0,-a); bx(g,wall,x,hh+.3+L*Math.tan(a)*.25,fz+.02,hw*.9,L*Math.tan(a)*.5,.1); }
-  if(rs==='hip'){ T2.cn(g,M(roof),x,hh+1.2,z,Math.max(hw,hd)*1.5,2.4).rotation.y=PI/4; }
+  if(rs==='hip'){ var hr=T2.cn(g,M(roof),x,hh+1.2,z,1,2.4); hr.geometry=hr.geometry.clone().rotateY(PI/4); hr.scale.set((hw*2+.7)/1.4142,1,(hd*2+.7)/1.4142); }
   if(rs==='dome') sp(g,M(roof),x,hh+.2,z,Math.min(hw,hd)*.95,Math.min(hw,hd)*.7,Math.min(hw,hd)*.95);
   if(o.door!=null&&!glassy(d,st)) bx(g,o.door,dX,1.0,fz-.05,1.2,1.9,.06);
   /* 명품관은 큰 간판이 차양 자리를 덮으므로 차양을 달지 않는다 */ if(o.awn!=null&&!/^lux_/.test(d.id)){ for(var ai=0;ai<6;ai++) bx(g,ai%2?0xffffff:o.awn,dX-hw*.75+ai*(hw*1.5/5),2.45,fz-.5,hw*1.5/5,.1,1.0,0,0,.35); }
   if(o.shut!=null&&!glassy(d,st)){ [-1,1].forEach(function(sd){ bx(g,o.shut,x+sd*hw*.62-.62,1.8,fz-.04,.22,1.1,.05); bx(g,o.shut,x+sd*hw*.62+.62,1.8,fz-.04,.22,1.1,.05); }); }
-  if(o.chim){ bx(g,0x8a5a4a,x+hw*.55,hh+1,z+hd*.4,.6,1.4,.6); bx(g,0x5a3a30,x+hw*.55,hh+1.75,z+hd*.4,.8,.15,.8); }
+  if(o.chim){ bx(g,0x8a5a4a,x+hw*.55,hh+1,z+hd*.4,.6,1.4,.6); bx(g,0x5a3a30,x+hw*.55,hh+1.75,z+hd*.4,.8,.15,.8); (window.CHIMS=window.CHIMS||[]).push({o:g,v:new THREE.Vector3(x+hw*.55,hh+1.85,z+hd*.4),s:1.3}); }
   if(o.flag){ cy(g,M(0xcccccc),x-hw+.2,hh+1.2,fz+.2,.04,2.4); bx(g,0xe8453f,x-hw+.7,hh+2.1,fz+.2,.9,.5,.03); }
   if(o.lamp){ [-1,1].forEach(function(sd){ cy(g,M(0x3a3a42),x+sd*(hw+.5),1.1,fz-.3,.05,2.2); sp(g,EM(0xffe08a,.9),x+sd*(hw+.5),2.3,fz-.3,.16,.16,.16); }); }
   if(o.garden){ for(var gi2=-1;gi2<=1;gi2+=2) for(var gk=0;gk<4;gk++){ var gx=x+gi2*(.9+gk*.5); bx(g,0xf4f0e8,gx,.3,fz-1.3,.12,.6,.1); } bx(g,0xf4f0e8,x-1.9,.4,fz-1.3,1.8,.08,.06); bx(g,0xf4f0e8,x+1.9,.4,fz-1.3,1.8,.08,.06); [-1,1].forEach(function(sd){ sp(g,M(0x4aa84e),x+sd*(hw*.6),.4,fz-.7,.45,.4,.45); sp(g,M(0xf06a9a),x+sd*(hw*.6)+.15,.7,fz-.7,.12,.12,.12); }); }

@@ -6,6 +6,22 @@
  * 좌표 메모: 카메라는 캐릭터 뒤(-z)·위에서 +z 를 본다 → 얼굴 정면은 로컬 -z(카메라 쪽)에 둔다.
  * 재질은 전부 G3.mat / G3.curveMat 로 생성(곡면 월드 셰이더 주입).
  */
+/* 리액션 몸짓: 고른 표정에 맞춰 팔·몸을 움직인다. 값 = [왼팔 x,z, 오른팔 x,z, 몸 앞뒤, 좌우, 뜀] (팔 x+ = 앞으로, 왼팔 z- / 오른팔 z+ = 바깥으로) */
+var GEST=[
+  function(t){ var q=Math.sin(t*9); return [.35+q*.25,-.25,.35-q*.25,.25,-.05+Math.sin(t*9)*.05,0,Math.abs(q)*.03]; },            // 😀 들썩들썩
+  function(t){ return [0,.10,.15,2.45+Math.sin(t*12)*.38,0,Math.sin(t*6)*.04,0]; },                                                   // 👋 손 흔들기
+  function(t){ return [1.35,.62,1.35,-.62,-.04,Math.sin(t*5)*.08,0]; },                                                               // ❤️ 두 손 모으기
+  function(t){ var j=Math.max(0,Math.sin(Math.min(1,t/.35)*Math.PI)); return [.5,-1.25,.5,1.25,.16,0,j*.13]; },                       // 😮 화들짝
+  function(t){ return [.12,.12,.12,-.12,-.16-Math.sin(t*2.6)*.07,Math.sin(t*1.7)*.09,0]; },                                          // 😴 꾸벅꾸벅
+  function(t){ var q=Math.abs(Math.sin(t*7.5)); return [0,-2.55-q*.2,0,2.55+q*.2,0,0,q*.14]; },                                      // 🎉 만세 뛰기
+  function(t){ var q=Math.sin(t*24); return [1.0+q*.06,.55,1.0-q*.06,-.55,-.15+q*.035,0,Math.abs(q)*.012]; },                        // 😂 배 잡고 웃기
+  function(t){ return [0,.10,1.62,-.06,-.03+Math.max(0,Math.sin(t*7))*-.07,0,0]; }                                                    // 👍 엄지 내밀기
+];
+function gesture(c,g,s,dt,isDog){ var E=s.emo, D=1.7; E.t+=dt; var e=Math.max(0,Math.min(1,E.t/.18,(D-E.t)/.28)); e=e*e*(3-2*e); var end=E.t>=D;
+  if(isDog){ var q=Math.abs(Math.sin(E.t*8)); if(!s.moving){ g.position.y+=q*.12*e; g.rotation.x+=q*.22*e; c.legL.rotation.x+=q*.7*e; c.legR.rotation.x+=q*.7*e; } if(c.tail) c.tail.rotation.z=Math.sin(E.t*24)*.6*e; }
+  else if(GEST[E.k]){ var v=GEST[E.k](E.t), m=s.moving?0:e; c.armL.rotation.x+=(v[0]-c.armL.rotation.x)*e; c.armR.rotation.x+=(v[2]-c.armR.rotation.x)*e; c.armL.rotation.z=.18+(v[1]-.18)*e; c.armR.rotation.z=-.18+(v[3]+.18)*e; g.rotation.x+=v[4]*m; g.rotation.z=v[5]*m; g.position.y+=v[6]*m; }
+  if(end){ s.emo=null; if(!isDog){ c.armL.rotation.z=.18; c.armR.rotation.z=-.18; g.rotation.z=0; } } }
+
 G3.register('characters', {
   build:function(G3){
     var THREE=G3.THREE;
@@ -26,10 +42,16 @@ G3.register('characters', {
     function M(color, rough){ return G3.mat(color, {roughness:(rough!=null?rough:0.9)}); }
 
     // 끝이 원점(피벗)인 팔다리 그룹 — 어깨/엉덩이에서 회전시키기 위함
+    function capTop(geo, r){
+      var h=new THREE.SphereGeometry(r*1.02, 10, 5, 0, Math.PI*2, 0, Math.PI/2), o=new THREE.BufferGeometry(), n0=geo.attributes.position.count, uv=h.attributes.uv; for(var i=0;i<uv.count;i++) uv.setY(i,.97);
+      ['position','normal','uv'].forEach(function(k){ var a=geo.attributes[k].array, b=h.attributes[k].array, c=new Float32Array(a.length+b.length); c.set(a); c.set(b,a.length); o.setAttribute(k,new THREE.BufferAttribute(c,k==='uv'?2:3)); });
+      o.setIndex(Array.from(geo.index.array).concat(Array.from(h.index.array).map(function(q){ return q+n0; }))); return o;
+    }
     function makeLimb(len, rad, color, footColor){
       var grp=new THREE.Group();
       var geo=new THREE.CylinderGeometry(rad*0.85, rad, len, 10);
       geo.translate(0, -len/2, 0);            // 위쪽 끝을 피벗(0)에 맞춤
+      geo=capTop(geo, rad*0.85);              // 어깨·엉덩이 끝을 둥글게(팔을 들면 잘린 단면이 보였다)
       var m=new THREE.Mesh(geo, M(color));
       m.userData.limb=1; grp.add(m);
       if(footColor!=null){
@@ -248,7 +270,8 @@ G3.register('characters', {
       g.position.x=s.px+(s.xoff||0);
       g.position.z=s.pz+(s.zoff||0);
       var bounce;
-      if(s.moving){ bounce=Math.abs(Math.sin(s.bob))*0.035; }
+      var h0=this._pp&&this._pp[k], WP=h0&&h0.ph||0, WA=h0&&h0.am||0;   // 걸음: 실제 빠르기에 맞춘 위상·세기(천천히 걸으면 천천히 작게 젓는다)
+      if(s.moving){ bounce=Math.abs(Math.sin(WP))*0.035*Math.min(1,WA+.25); }
       else { bounce=Math.sin(performance.now()*0.002 + (k.length))*0.006; }
       g.position.y=bounce+(s.yoff||0)+(window.GH?GH(s.px,s.pz):0);
 
@@ -260,6 +283,7 @@ G3.register('characters', {
       var spd=Math.sqrt(mdx*mdx+mdz*mdz)/Math.max(dt,1e-3), target;
       if(spd>0.25 && spd<40 && !s.carried){ hp.hd=Math.atan2(-mdx,-mdz); hp.idle=0; target=hp.hd; }
       else { hp.idle+=dt; target=(hp.idle>2.5)?0:hp.hd; if(hp.idle>2.5) hp.hd=this._yaw[k]; }
+      hp.v=(hp.v||0)+(Math.min(4,spd<40?spd:0)-(hp.v||0))*Math.min(1,dt*8); hp.am=(hp.am||0)+((s.moving?Math.min(1.08,.34+.23*hp.v):0)-(hp.am||0))*Math.min(1,dt*(s.moving?9:14)); if(hp.am<.01) hp.am=0; if(hp.am>0) hp.ph=((hp.ph||0)+dt*(isDog?5.4+2.3*hp.v:4.3+2*hp.v))%(Math.PI*40); WP=hp.ph||0; WA=hp.am;
       var dA=target-this._yaw[k]; while(dA>Math.PI) dA-=Math.PI*2; while(dA<-Math.PI) dA+=Math.PI*2;
       this._yaw[k]+=dA*Math.min(1, dt*(spd>0.25?10:3.5));
       g.rotation.y=this._yaw[k]; g.rotation.x=s.tumble||0;   // 차에 치여 날아갈 때 공중제비
@@ -278,13 +302,13 @@ G3.register('characters', {
       if(s.swimPrev){ s.swimPrev=false; if(!isDog&&c.armL){ c.armL.rotation.z=0.18; c.armR.rotation.z=-0.18; } }
 
       // 걷기 애니메이션
-      var sw = (s.moving&&!s.carried) ? Math.sin(s.bob) : 0;
-      if(s.carried&&!isDog){ c.legL.rotation.x=0.9; c.legR.rotation.x=0.9; c.armL.rotation.x=-1.1; c.armR.rotation.x=-1.1; continue; }
+      var sw = s.carried ? 0 : Math.sin(WP)*WA;
+      if(s.carried&&!isDog){ c.legL.rotation.x=0.9; c.legR.rotation.x=0.9; c.armL.rotation.x=1.25; c.armR.rotation.x=1.25; continue; }
       if(s.carried&&isDog){ continue; }
       if(isDog){
         // 트롯: 대각선 다리 동위상
-        var a=sw*(s.moving?0.85:0.6), tt2=performance.now()*0.001;
-        if(s.moving){ g.position.y+=Math.abs(Math.sin(s.bob))*0.035; g.rotation.z=Math.sin(s.bob)*0.05; g.rotation.x=Math.sin(s.bob*2)*0.035; }
+        var a=sw*0.85, tt2=performance.now()*0.001;
+        if(s.moving){ g.position.y+=Math.abs(Math.sin(WP))*0.035*WA; g.rotation.z=Math.sin(WP)*0.05*WA; g.rotation.x=Math.sin(WP*2)*0.035*WA; }
         else { g.rotation.z=0; }
         if(c.tail){ c.tail.rotation.z=Math.sin(tt2*(s.moving?14:5))*(s.moving?0.55:0.3); c.tail.rotation.x=-1.05+(s.moving?-0.25:0); }
         c.legL.rotation.x =  a;    // 앞좌
@@ -299,6 +323,8 @@ G3.register('characters', {
         c.armL.rotation.x = -la*0.8;
         c.armR.rotation.x =  la*0.8;
       }
+      if(k==='M3'&&data.P&&data.P.carried){ c.armL.rotation.x=c.armR.rotation.x=-.62; }   // 업은 사람은 두 손을 뒤로 받친다
+      else if(s.emo) gesture(c,g,s,dt,isDog);
     }
     // 업어달라하기: 여자는 남자(파랑) 등에, 강아지는 여자 등에 — 남자의 위치·방향·출렁임을 그대로 따라 한 몸처럼 이동
     if(data.P && data.P.carried && this._chars.M3 && this._chars.P && this._chars.D3){

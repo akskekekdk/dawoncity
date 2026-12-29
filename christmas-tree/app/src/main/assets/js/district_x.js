@@ -112,8 +112,8 @@ function buildExt(G3b,b,X){
   }
   roofOf(M,b,H+0.2);
   // 개별 요소
-  if(has('chimney')){ M.box(0x7a6a5a,hw*0.55,H+1.6,hd*0.2,0.7,2.6,0.7); M.box(0x5a4a3a,hw*0.55,H+2.95,hd*0.2,0.9,0.14,0.9); }
-  if(has('bigchimney')){ M.cyl(0x6a6a72,hw*0.5,H+2.0,0,0.5,3.6,10); M.cyl(0x4a4a52,hw*0.5,H+3.9,0,0.62,0.2,10); W.sph(0xff7a2a,hw*0.5,H+4.1,0,0.22); W.box(0xff8a2a,0,0.9,-hd-0.1,0.5,0.5,0.1); }
+  if(has('chimney')){ M.box(0x7a6a5a,hw*0.55,H+1.6,hd*0.2,0.7,2.6,0.7); M.box(0x5a4a3a,hw*0.55,H+2.95,hd*0.2,0.9,0.14,0.9); (window.CHIMS=window.CHIMS||[]).push({o:g,v:new THREE.Vector3(hw*0.55,H+3.04,hd*0.2),s:1.4}); }
+  if(has('bigchimney')){ M.cyl(0x6a6a72,hw*0.5,H+2.0,0,0.5,3.6,10); M.cyl(0x4a4a52,hw*0.5,H+3.9,0,0.62,0.2,10); W.sph(0xff7a2a,hw*0.5,H+4.1,0,0.22); W.box(0xff8a2a,0,0.9,-hd-0.1,0.5,0.5,0.1); (window.CHIMS=window.CHIMS||[]).push({o:g,v:new THREE.Vector3(hw*0.5,H+4.15,0),s:1.9}); }
   if(has('logs')){ [-1,1].forEach(function(sd){ for(var i=0;i<6;i++) M.cyl(0x6a4224,sd*(hw+0.12),0.6+i*0.45,0,0.16,hd*2+0.1,8,PI/2,0); }); }
   if(has('porch')){ M.box(b.trim,0,0.3,-hd-0.9,hw*1.4,0.18,1.4); [-1,1].forEach(function(s){ M.cyl(0x6a4224,s*hw*0.62,1.5,-hd-1.5,0.14,2.4,8); }); M.box(b.trim,0,2.74,-hd-0.9,hw*1.4+0.2,0.16,1.5); }
   if(has('awning')){ for(var j=0;j<6;j++) M.box(j%2?0xffffff:b.roof,-hw*0.9+j*hw*0.36,2.55,-hd-0.55,hw*0.36,0.1,1.0); M.box(0x6a4a30,-hw*0.9-0.1,1.2,-hd-1.0,0.1,2.5,0.1); M.box(0x6a4a30,hw*0.9+0.1,1.2,-hd-1.0,0.1,2.5,0.1); }

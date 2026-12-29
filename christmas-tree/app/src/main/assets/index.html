@@ -1297,7 +1297,7 @@ function wPointerDown(e){
     if(mapLvl===2){ mapLvl=0; return; }
     if(!(window.FPV&&FPV.on)){ const m=mapRect(mapLvl); if(e.clientX>=m.x-6&&e.clientX<=m.x+m.w+6&&e.clientY>=m.y-6&&e.clientY<=m.y+m.h+6){ mapLvl++; joy.active=false; return; } }
     // 리액션 휠 열림: 슬롯 선택 / 바깥 탭 닫기
-    if(emoteOpen){ const i=emoteSliceAt(e.clientX,e.clientY); if(i>=0) popBubble(EMOTES[i],'hero'); emoteOpen=false; emoteHover=-1; return; }
+    if(emoteOpen){ const i=emoteSliceAt(e.clientX,e.clientY); if(i>=0) heroEmote(EMOTES[i]); emoteOpen=false; emoteHover=-1; return; }
     // ⓐ 칩 탭: 가장 가까운 대상과 상호작용
     if(chipRect){ const r=chipRect; if(e.clientX>=r.x-8 && e.clientX<=r.x+r.w+8 && e.clientY>=r.y-8 && e.clientY<=r.y+r.h+8){ triggerNearest(); return; } }
   }
@@ -2235,7 +2235,10 @@ function actorHead(who){
 }
 function targetHead(tg){ if(tg.who) return actorHead(tg.who); { const h=_h3(tg.px,tg.pz,1.2); if(h) return h; } const pr=proj(tg.px,tg.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.22}; }
 
-function popBubble(emoji,who){ bubbles.push({emoji,who,t0:performance.now(),dur:1500}); }
+function popBubble(emoji,who){ bubbles.push({emoji,who,t0:performance.now(),dur:1500});
+  const k=EMOTES.indexOf(emoji), s=who==='man'?M3:who==='dog'?D3:who==='hero'?P:null; if(s&&(k>=0||who==='dog')) s.emo={k,t:0}; }   // 몸짓은 js/characters.js
+// 내가 고른 표정에 남자친구·강아지가 조금 뒤 맞장구친다
+function heroEmote(e){ popBubble(e,'hero'); const m={'👋':'👋','❤️':'❤️','🎉':'🎉','😂':'😂','👍':'👍','😮':'😮'}[e]; if(m) setTimeout(()=>{ if(MODE==='hub'&&!P.carried) popBubble(m,'man'); },650); if(e==='🎉'||e==='❤️') setTimeout(()=>{ if(MODE==='hub'&&!P.carried) popBubble('🐾','dog'); },950); }
 
 // 매 프레임: 가장 가까운 상호작용 대상(건물/동반자/벤치/나무) 1개
 let _bnT=0, _bnLast='';
@@ -2258,11 +2261,11 @@ function updateNearest(){
   if(window.BALLOON){ if(BALLOON.riding) return; const bp=BALLOON.pad; if(bp){ const d=Math.hypot(P.px-bp.x,P.pz-bp.z); if(d<(bp.r||2.8)){ bestD=-1; nearest={px:bp.x,pz:bp.z,verb:'🎈 열기구 타기',kind:'balloon'}; } } }
   if(window.BOAT){ if(BOAT.riding) return; const dk=BOAT.dock; if(dk){ const d=Math.hypot(P.px-dk.x,P.pz-dk.z); if(d<(dk.r||2.6)){ bestD=-1; nearest={px:dk.x,pz:dk.z,verb:'⛵ 배 타기',kind:'boat'}; } } }
   for(const b of BUILDINGS){ const d=Math.hypot(P.px-b.px,P.pz-b.pz); if(d<2.2 && d<bestD){ bestD=d; nearest={px:b.px,pz:b.pz,verb:'들어가기',kind:'building',bid:b.id}; } }
-  { const d=Math.hypot(P.px-M3.px,P.pz-M3.pz); if(d<1.5 && d<bestD){ bestD=d; nearest={who:'man',verb:'말 걸기',kind:'man'}; } }
+  { const d=Math.hypot(P.px-M3.px,P.pz-M3.pz); if(d<1.5 && d+1.1<bestD){ bestD=d+1.1; /* 늘 곁에 있는 일행보다 앞에 선 마을 사람이 먼저 */ nearest={who:'man',verb:'말 걸기',kind:'man'}; } }
   if(window.EVENTS_API){ const E=EVENTS_API.nearHuman(P.px,P.pz,2.0); if(E && E.d<bestD){ bestD=E.d; nearest={npc:E.e,verb:'말 걸기',kind:'npc'}; } }
-  { const d=Math.hypot(P.px-D3.px,P.pz-D3.pz); if(d<1.3 && d<bestD){ bestD=d; nearest={who:'dog',verb:'말 걸기',kind:'dog'}; } }
+  { const d=Math.hypot(P.px-D3.px,P.pz-D3.pz); if(d<1.3 && d+1.1<bestD){ bestD=d+1.1; nearest={who:'dog',verb:'말 걸기',kind:'dog'}; } }
   if(window.CAR && !CAR.driving){ const d=Math.hypot(P.px-CAR.x,P.pz-CAR.z); if(d<2.2){ bestD=-1; nearest={px:CAR.x,pz:CAR.z,verb:'🚗 타다',kind:'car'}; } }
-  if(window.TRAFFIC){ const tv=TRAFFIC.nearest(P.px,P.pz); if(tv){ bestD=-1; nearest={px:tv.x,pz:tv.z,verb:tv.verb,kind:'steal',veh:tv.v}; } }
+  if(window.TRAFFIC){ const tv=TRAFFIC.nearest(P.px,P.pz); if(tv&&!(nearest&&(nearest.kind==='ride'||nearest.kind==='bus'))){ /* 정류장·체험 자리에서는 지나가던 차 단추가 덮지 않는다 */ bestD=-1; nearest={px:tv.x,pz:tv.z,verb:tv.verb,kind:'steal',veh:tv.v}; } }
   for(const o of SCENERY){ if(o.t!=='bench' && o.t!=='tree') continue; if(bestD<0) break; const rng=o.t==='bench'?1.5:1.25;
     const d=Math.hypot(P.px-o.px,P.pz-o.pz); if(d<rng && d<bestD){ bestD=d; nearest={px:o.px,pz:o.pz,verb:o.t==='bench'?'앉기':'살펴보기',kind:o.t}; } }
 }
@@ -2368,7 +2371,7 @@ function drawFootParticles(dt){
   ctx.restore();
 }
 // ── 리액션(이모트) 라디얼 휠 ──
-function wheelCenter(){ { const h=_h3(P.px,P.pz,0.6); if(h) return {x:h.x,y:h.y}; } const pr=proj(P.px,P.pz); return {x:pr.sx, y:pr.sy - pr.sc*0.26}; }
+function wheelCenter(){ { const h=_h3(P.px,P.pz,0.6), m=Math.min(W,H)*0.19*1.36+6; if(h) return {x:Math.max(m,Math.min(W-m,h.x)),y:Math.max(m,Math.min(H-m,h.y))}; }   /* 화면 밖으로 잘리지 않게 */ const pr=proj(P.px,P.pz); return {x:pr.sx, y:pr.sy - pr.sc*0.26}; }
 function emoteSliceAt(x,y){ const c=wheelCenter(), R=Math.min(W,H)*0.19, n=EMOTES.length;
   for(let i=0;i<n;i++){ const a=-Math.PI/2+i/n*6.2832; const ex=c.x+Math.cos(a)*R, ey=c.y+Math.sin(a)*R; if(Math.hypot(x-ex,y-ey)<R*0.36) return i; }
   return -1; }
@@ -2684,6 +2687,7 @@ var SCRIPTS=[
   ["js/buildings.js",114],
   ["js/rooms.js",10],
   ["js/wings.js",9],
+  ["js/fire.js",5],
   ["js/life.js",86],
   ["js/interiors_a.js",51],
   ["js/interiors_b.js",65],
@@ -2726,6 +2730,7 @@ var SCRIPTS=[
   ["js/acnh.js",66],
   ["js/villagers.js",37],
   ["js/villtalk.js",8],
+  ["js/peopletalk.js",8],
   ["js/cozy_a.js",51],
   ["js/regions.js",6],
   ["js/cozy_b.js",47],
@@ -2839,6 +2844,7 @@ var SCRIPTS=[
   ["js/solidfill.js",4],
   ["js/lampglow.js",2],
   ["js/curvefix.js",3],
+  ["js/zfix.js",6],
   ["js/lod.js",4],
   ["js/nearcull.js",5],["js/slim.js",3],
   ["js/autoq.js",3],

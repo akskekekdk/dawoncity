@@ -15,6 +15,8 @@
   function pid(e){ if(e._pid==null) e._pid=(PID++); return e._pid; }
   function lineOf(arr,e,k){ return arr[(pid(e)*(k||1)+(k||0))%arr.length]; }
   function isHuman(e){ return !!(e && e.legL && e.armR && !e.pet && (e.upd===L.npcUpd||e.upd===L.resUpd)); }
+  /* 가게 앞에 선 사람들은 긴 옷이라 다리 모형이 따로 없다 → 말 걸기와 몸 부딪힘에서는 이들도 사람이다 */
+  function isBody(e){ return !!(e && e.armR && !e.pet && (e.upd===L.npcUpd||e.upd===L.resUpd)); }
   function gy(x,z){ return window.GH?GH(x,z):0; }
 
   // ── 말풍선 스프라이트 ──
@@ -172,8 +174,10 @@
     });
   }
   window.EVENTS_API={
-    nearHuman:function(x,z,r){ if(!L) return null; var best=null,bd=r; var ents=L.ents||[]; for(var i=0;i<ents.length;i++){ var e=ents[i]; if(e.hit||!isHuman(e)||!e.g.visible) continue; var d=Math.hypot(e.x-x,e.z-z); if(d<bd){ bd=d; best={e:e,d:d}; } } return best; },
-    talk:function(e,text,P){ e.mode=0; e.timer=4; e.ty=Math.atan2(-(P.px-e.x),-(P.pz-e.z)); e.wave=1.2;
+    nearHuman:function(x,z,r){ if(!L) return null; var best=null,bd=r; var ents=L.ents||[]; for(var i=0;i<ents.length;i++){ var e=ents[i]; if(e.hit||!isBody(e)||!e.g.visible) continue; var d=Math.hypot(e.x-x,e.z-z); if(d<bd){ bd=d; best={e:e,d:d}; } } var DP=window.DT_PEOPLE, LN=window.LM_NPC; function more(q){ if(q.hidden) return; var d=Math.hypot(q.x-x,q.z-z); if(d<bd){ bd=d; best={e:q,x:q.x,z:q.z,d:d}; } }
+      if(DP&&DP.E) DP.E.forEach(function(q){ if(q.k!=='bike') more(q); }); if(LN) LN.H.forEach(more); return best; },
+    talk:function(e,text,P){ if(window.PTALK) try{ text=PTALK.pick(e)||text; }catch(x){} if(!e.g){ /* 호수공원·명소 사람: 잠깐 멈춰 서서 대답한다 */ if(e.k) e.hold=3.4; else if(!e.sit){ e.wait=Math.max(e.wait||0,3.4); if(!e.fixed||e.act==='idle') e.yaw=Math.atan2(P.px-e.x,P.pz-e.z); } var y0=e.sit||e.k==='sit'||e.k==='kid'?1.25:1.5; say(text,function(){ return e.hidden?null:[e.x,gy(e.x,e.z)+y0,e.z]; },3.6,'#3a3a4a'); return; }
+      e.mode=0; e.timer=4; e.ty=Math.atan2(-(P.px-e.x),-(P.pz-e.z)); e.wave=1.2;
       say(text,function(){ return e.hit? null:[e.g.position.x,e.g.position.y+1.55,e.g.position.z]; },3.6,'#3a3a4a'); }
   };
   window.EVENTS_DEBUG=function(){ return {police:police&&{ph:police.ph,t:police.t,A:!!police.officerA,B:!!police.officerB},victims:victims.length}; };
@@ -192,12 +196,12 @@
       var st=G.state(), P=st.P, ents=(window.LIFE&&LIFE.ents)||[], i, e;
       // 1) 사람 고체 등록(플레이어 근처만)
       var D=COL.dyn; D.length=0; var near=[];
-      for(i=0;i<ents.length;i++){ e=ents[i]; if(!isHuman(e)) continue; var dx=e.x-P.px, dz=e.z-P.pz, dd=dx*dx+dz*dz; if(dd>45*45) continue; near.push(e);
+      for(i=0;i<ents.length;i++){ e=ents[i]; if(!isBody(e)) continue; var dx=e.x-P.px, dz=e.z-P.pz, dd=dx*dx+dz*dz; if(dd>45*45) continue; if(!e.legL){ if(!e.hit&&!e.sit&&dd<100) D.push({x:e.x,z:e.z,r:0.27}); continue; } near.push(e);
         if(!e.hit) D.push({x:e.x,z:e.z,r:0.27}); }
       // 1b) 경찰차·경찰관도 고체(플레이어·차가 통과 못 함)
       if(police){ var pc=police; if(pc.car && pc.ph<5){ var hh=pc.car.rotation.y, sn=Math.sin(hh), cs=Math.cos(hh); [-0.85,0,0.85].forEach(function(o){ D.push({x:pc.cx+sn*o,z:pc.cz+cs*o,r:0.72,hard:true}); }); }
         [pc.officerA,pc.officerB].forEach(function(o){ if(o&&!o.gone&&!o.hit) D.push({x:o.x,z:o.z,r:0.3}); }); }
-      var DP=window.DT_PEOPLE; if(DP&&DP.E){ for(var dk=0;dk<DP.E.length;dk++){ var dq=DP.E[dk]; if(dq.hidden) continue; if(Math.abs(dq.x-P.px)<8&&Math.abs(dq.z-P.pz)<8) D.push({x:dq.x,z:dq.z,r:dq.k==='bike'?0.4:0.27}); } }
+      var DP=window.DT_PEOPLE; if(DP&&DP.E){ for(var dk=0;dk<DP.E.length;dk++){ var dq=DP.E[dk]; if(dq.hidden) continue; if(Math.abs(dq.x-P.px)<8&&Math.abs(dq.z-P.pz)<8) D.push({x:dq.x,z:dq.z,r:dq.k==='bike'?0.4:0.27}); } } var LH=window.LM_NPC; if(LH) for(var lq=0;lq<LH.H.length;lq++){ var hq=LH.H[lq]; if(!hq.hidden&&Math.abs(hq.x-P.px)<8&&Math.abs(hq.z-P.pz)<8) D.push({x:hq.x,z:hq.z,r:hq.sit?.2:.27}); }
       // 2) NPC 보정: 플레이어/차와 겹치면 비켜서기, 고체 속이면 밀어내기, 진전 없으면 새 목표, 높이 적용
       stuckT+=dt; var doStuck=stuckT>0.4; if(doStuck) stuckT=0;
       var drive=window.CAR&&CAR.driving;

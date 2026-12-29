@@ -126,6 +126,9 @@ var HUD=window.RIDE_HUD=(function(){ var el=null, bar=null, tx=null, last=0;
 var RIDE=window.RIDE={riding:false,cur:null,t:0,vx:0,vz:0,stops:stops,_h:0}; RIDE.trainPath=TR_FW;
 function vehPose(d,t){ return d.pose(t); }
 function rideClock(d){ return d.ambient?clock%d.period:RIDE.t; }
+/* 탈것을 먼저 이번 프레임 자리로 옮긴 다음 사람을 앉힌다(순서가 거꾸로면 사람이 늘 한 프레임 뒤에 앉아 손·엉덩이가 어긋난다) */
+function moveTrain(ck){ var tv=VEH.train; if(!tv) return; var s0=(ck*TR_SP)%TR_FW.tot; tv.userData.cars.forEach(function(c,i){ var q=atS(TR_FW,s0-i*(window.BOATMODEL&&BOATMODEL.train?2.5:2.0)); c.position.set(q.x,GHf(q.x,q.z)+0.06,q.z); c.rotation.y=q.h; }); }
+function moveVeh(d,ck){ var v=VEH[d.id], p; if(!v) return; if(d.id==='train') moveTrain(ck); else if(d.id==='cruise'){ p=d.pose(ck%d.period); v.position.set(p.x,p.y,p.z); } else if(!d.ambient){ p=RIDE.lastPose||d.pose(rideClock(d)); v.rotation.order='YXZ'; v.position.set(p.x,p.y,p.z); v.rotation.y=p.h; v.rotation.z=p.roll||0; v.rotation.x=p.pitch||0; } }
 function placeSeats(d,P,M3,D3,pz){ var veh=VEH[d.id]; var carObj=null, seats;
   if(d.seats==='train'){ var cars=veh.userData.cars, car=cars[1]; carObj=car; seats=car.userData.seats; }
   else { carObj=veh; seats=veh.userData.seats; }
@@ -143,7 +146,7 @@ RIDE.finish=function(P,M3,D3){ if(!RIDE.riding) return; var d=RIDE.cur; RIDE.rid
   try{ var q=COL.resolve(P.px,P.pz,0.3); P.px=q[0]; P.pz=q[1]; q=COL.resolve(M3.px,M3.pz,0.25); M3.px=q[0]; M3.pz=q[1]; q=COL.resolve(D3.px,D3.pz,0.2); D3.px=q[0]; D3.pz=q[1]; }catch(er){}
   if(d.hide) VEH[d.id].visible=false; else if(d.idle&&VEH[d.id]){ var iv=VEH[d.id]; iv.position.set(d.idle.x,d.idle.y||0,d.idle.z); iv.rotation.set(0,d.idle.h||0,0); } toast(d.id==='cruise'?'⚓ 하선했어요. 즐거운 바다 여행이었죠?':(d.id==='luge'?'🏁 도착! 한 번 더 탈까요?':'👋 즐거운 시간 보내셨나요?')); };
 RIDE.drive=function(dt,joy,P,M3,D3){ if(!RIDE.riding) return; if(dt>0.1) dt=0.1; var d=RIDE.cur; RIDE.t+=dt; RIDE_HUD.show((d.id==='luge'?'🛷':d.id==='train'?'🚂':d.id==='swan'?'🦢':d.label&&/^\S{1,4}$/.test(d.label)?d.label:'🛳️')+' 남은 시간',d.dur-RIDE.t,RIDE.t/d.dur); RIDE.update(dt,false);
-  placeSeats(d,P,M3,D3); var pose=RIDE.lastPose||{}; if(d.cam){ window.CAM_Y=Math.max(0,(pose.y||0)-GHf(pose.x,pose.z)); } P.vx=RIDE.vx; P.vz=RIDE.vz; P.moving=false; P.dir=RIDE.vx>0.3?-1:(RIDE.vx<-0.3?1:P.dir);
+  moveVeh(d,clock+dt); placeSeats(d,P,M3,D3); var pose=RIDE.lastPose||{}; if(d.cam){ window.CAM_Y=Math.max(0,(pose.y||0)-GHf(pose.x,pose.z)); } P.vx=RIDE.vx; P.vz=RIDE.vz; P.moving=false; P.dir=RIDE.vx>0.3?-1:(RIDE.vx<-0.3?1:P.dir);
   var u=RIDE.t/d.dur; (d.msgs||[]).forEach(function(m,i){ if(!RIDE.done[i]&&u>=m[0]){ RIDE.done[i]=1; if(i>0||m[0]>=0.06) toast(m[1]); } });
   if(RIDE.t>=d.dur){ RIDE.finish(P,M3,D3); try{ setCarUI(); }catch(e){} } };
 RIDE.def=function(id,def,veh){ def.id=id; DEF[id]=def; if(veh){ VEH[id]=veh; veh.rotation.order='YXZ'; if(def.idle){ veh.position.set(def.idle.x,def.idle.y||0,def.idle.z); veh.rotation.y=def.idle.h||0; } if(def.hide) veh.visible=false; } return def; };
@@ -205,9 +208,9 @@ G3.register('activities',{
     // 크루즈
     var cd=DEF.cruise, cp=cd.pose(clock%cd.period); var sh=VEH.cruise; if(sh){ sh.position.set(cp.x,cp.y,cp.z); sh.rotation.y=smoothH(sh.rotation.y,cp.h,Math.min(1,dt*2)); }
     // 동백열차
-    var tdef=DEF.train, tv=VEH.train; if(tv){ var s0=(clock*TR_SP)%TR_FW.tot; tv.userData.cars.forEach(function(c,i){ var q=atS(TR_FW,s0-i*(window.BOATMODEL&&BOATMODEL.train?2.5:2.0)); c.position.set(q.x,GHf(q.x,q.z)+0.06,q.z); c.rotation.y=q.h; }); }
+    moveTrain(clock);
     // 루지/오리배(타고 있을 때)
-    if(RIDE.riding&&RIDE.cur){ var d=RIDE.cur, pp=RIDE.lastPose||d.pose(rideClock(d)), v=VEH[d.id]; if(!d.ambient){ v.rotation.order='YXZ'; v.position.set(pp.x,pp.y,pp.z); v.rotation.y=pp.h; v.rotation.z=pp.roll||0; v.rotation.x=pp.pitch||0; } }
+    if(RIDE.riding&&RIDE.cur){ var d=RIDE.cur; if(!d.ambient) moveVeh(d,clock); }
     // 호수 오리배(보기)
     (window.__swanAmb||[]).forEach(function(a,i){ var s=((clock*PD.speed*0.5+a.off)%PD.amb.tot), q=atS(PD.amb,s); a.m.position.set(q.x+Math.sin(q.h+PI/2)*0,0.1+Math.sin(clock*2+i)*0.02,q.z); a.m.rotation.y=q.h; });
     // 요트·제트스키

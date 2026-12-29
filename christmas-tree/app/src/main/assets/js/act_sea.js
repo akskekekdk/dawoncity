@@ -155,6 +155,11 @@ function endYacht(){ if(YT.done) return; YT.done=true; var n=YT.idx, tot=YT.buoy
 
 /* ═══════════════ 🚕 수상택시 — 선착장을 오가며 물길 따라 유람 ═══════════════ */
 var WT={piers:[],path:null,root:null,model:null,S:{x:0,z:0,h:0,speed:0},t:0,from:0,to:0,s:0,sFrom:0,sTo:0,L:0,seen:{},sc:null,done:false,N:0};
+/* 배를 대는 자리: 나무다리 끝 바로 앞(물이 얕거나 막히면 물길 위) */
+function moorOf(p){ if(p.moor) return p.moor; var q=AC.atS(WT.path,p.s), q2=AC.atS(WT.path,p.s+(p.idx>=WT.piers.length-1?-3:3)), h=Math.atan2(q2.x-q.x,q2.z-q.z), dx=p.wp[0]-p.site.x, dz=p.wp[1]-p.site.z, d=Math.hypot(dx,dz)||1, L=Math.min(d,14), m={x:q.x,z:q.z,h:h};
+  for(var e=1.7;e<4;e+=.4){ var x=p.site.x+dx/d*(L+e), z=p.site.z+dz/d*(L+e), ok=1; for(var k=-2.4;k<=2.4&&ok;k+=.8) for(var u=-.9;u<=.9;u+=.9) if(!COL.inWater(x+Math.sin(h)*k+Math.cos(h)*u,z+Math.cos(h)*k-Math.sin(h)*u)) ok=0; if(ok){ m={x:x,z:z,h:h}; break; } }
+  m.ox=m.x-q.x; m.oz=m.z-q.z; return p.moor=m; }
+function ease1(u){ u=clamp(u,0,1); return 1-u*u*(3-2*u); }
 function mkTaxiBoat(root){ if(window.BOATMODEL) return BOATMODEL.taxi(root); var g=new T.Group(); bx(g,0xffd23a,0,0.28,0,1.0,0.4,2.6); bx(g,0x2a2a32,0,0.1,0,1.04,0.1,2.64); cn(g,0xffd23a,0,0.28,1.5,0.5,0.7,4).rotation.x=PI/2; g.children[g.children.length-1].rotation.y=PI/4; bx(g,0xcfe8ff,0,0.85,-0.2,0.9,0.5,1.2); bx(g,0xffd23a,0,1.15,-0.2,1.0,0.08,1.3); bx(g,0xffffff,0,1.27,-0.2,0.45,0.12,0.2); bx(g,0x2a2a32,0.0,0.5,0.9,0.5,0.1,0.08); g.scale.setScalar(0.9); root.add(g); return g; }
 ACT.define({id:'watertaxi',emoji:'🚕',name:'수상택시',kind:'sea',btn:'⏩ 빨리 도착하기',stamp:['ax_wtaxi','🚕','물 위의 택시','수상택시로 다른 선착장 도착'],
   init:function(G){ var c=pickCourse({minClr:3,minLen:130,maxLen:520,hint:[0,60]}); if(!c) return; var path=c.path, L=AC.pathLen(path); WT.path=path; WT.L=L; WT.root=ACT.root('wtaxi'); WT.model=mkTaxiBoat(WT.root); WT.model.visible=false;
@@ -164,15 +169,17 @@ ACT.define({id:'watertaxi',emoji:'🚕',name:'수상택시',kind:'sea',btn:'⏩ 
     if(WT.piers.length<2){ WT.piers=[]; } },
   start:function(P,M3,D3,arg){ if(WT.piers.length<2) return false; var from=arg|0, to; WT.N=WT.piers.length;
     // 다음 선착장(끝이면 반대 방향). 타는 사람이 고를 수 있게: 가까운 쪽에서 가장 먼 선착장 → 한 번에 한 구간
-    to=from<WT.N-1?from+1:from-1; WT.from=from; WT.to=to; WT.sFrom=WT.piers[from].s; WT.sTo=WT.piers[to].s; WT.s=WT.sFrom; WT.t=0; WT.seen={}; WT.done=false; WT.fast=1; var q=AC.atS(WT.path,WT.s), q2=AC.atS(WT.path,WT.s+(WT.sTo>=WT.sFrom?3:-3)); WT.S.x=q.x; WT.S.z=q.z; WT.S.h=Math.atan2(q2.x-q.x,q2.z-q.z); WT.S.speed=0; WT.model.visible=true; ACT.altUI(false); ACT.audioPrime(); ACT.loop('engine',0.25,0.1); ACT.loop('water',0.2,0.2); ACT.toast('🚕 '+WT.piers[to].name+' 행! 편안히 경치를 구경해요'); },
-  step:function(dt,joy,P,M3,D3){ var S=WT.S; WT.t+=dt; var dir=WT.sTo>=WT.sFrom?1:-1, remain=Math.abs(WT.sTo-WT.s), run=Math.abs(WT.s-WT.sFrom); var v=clamp(Math.min(1.5+run*0.9,remain*0.8+1.2),1.2,8.5)*(WT.fast||1); WT.s+=dir*v*dt; S.speed=v; var q=AC.atS(WT.path,WT.s); var mdx=q.x-S.x, mdz=q.z-S.z; if(Math.hypot(mdx,mdz)>0.01) S.h=wrap(S.h+wrap(Math.atan2(mdx,mdz)-S.h)*Math.min(1,dt*3.5)); S.vx=(q.x-S.x)/Math.max(dt,1e-4); S.vz=(q.z-S.z)/Math.max(dt,1e-4); S.x=q.x; S.z=q.z; ACT.vx=S.vx; ACT.vz=S.vz;
+    to=from<WT.N-1?from+1:from-1; WT.from=from; WT.to=to; WT.sFrom=WT.piers[from].s; WT.sTo=WT.piers[to].s; WT.s=WT.sFrom; WT.t=0; WT.seen={}; WT.done=false; WT.fast=1; var q=AC.atS(WT.path,WT.s), q2=AC.atS(WT.path,WT.s+(WT.sTo>=WT.sFrom?3:-3)); var m0=moorOf(WT.piers[from]); moorOf(WT.piers[to]); WT.S.x=m0.x; WT.S.z=m0.z; WT.S.h=Math.atan2(q2.x-q.x,q2.z-q.z); WT.S.speed=0; WT.model.visible=true; ACT.altUI(false); ACT.audioPrime(); ACT.loop('engine',0.25,0.1); ACT.loop('water',0.2,0.2); ACT.toast('🚕 '+WT.piers[to].name+' 행! 편안히 경치를 구경해요'); },
+  step:function(dt,joy,P,M3,D3){ var S=WT.S; WT.t+=dt; var dir=WT.sTo>=WT.sFrom?1:-1, remain=Math.abs(WT.sTo-WT.s), run=Math.abs(WT.s-WT.sFrom); var v=clamp(Math.min(1.5+run*0.9,remain*0.8+1.2),1.2,8.5)*(WT.fast||1); WT.s+=dir*v*dt; S.speed=v; var q=AC.atS(WT.path,WT.s), ma=WT.piers[WT.from].moor, mb=WT.piers[WT.to].moor, ka=ease1(run/14), kb=ease1(remain/14); q={x:q.x+ma.ox*ka+mb.ox*kb,z:q.z+ma.oz*ka+mb.oz*kb}; var mdx=q.x-S.x, mdz=q.z-S.z; if(Math.hypot(mdx,mdz)>0.01) S.h=wrap(S.h+wrap(Math.atan2(mdx,mdz)-S.h)*Math.min(1,dt*3.5)); S.vx=(q.x-S.x)/Math.max(dt,1e-4); S.vz=(q.z-S.z)/Math.max(dt,1e-4); S.x=q.x; S.z=q.z; ACT.vx=S.vx; ACT.vz=S.vz;
     placeBoat(WT.model,S,WT.t,0); wake(S,v*1.4); seatOn(WT.model,P,M3,D3,WY+0.5,S,[[0.2,0,0.25],[-0.2,0,0.25],[0,0.05,-0.55]]); ACT.camY(WY,P); P.dir=S.vx>0.3?-1:(S.vx<-0.3?1:P.dir); ACT.loop('engine',0.2+v/20,v/10); ACT.loop('water',v/14,v/10);
     if(WT.t-(WT._nt||0)>1.4){ WT._nt=WT.t; var nb=AC.nearBld(S.x,S.z); if(nb&&nb.d<42&&!WT.seen[nb.b.id]){ WT.seen[nb.b.id]=1; ACT.toast('📍 '+nb.b.name+'이(가) 보여요'); } }
     ACT.hud('🚕 '+WT.piers[WT.to].name+' 행','남은 거리 '+Math.round(remain)+'m · 보이는 명소 '+Object.keys(WT.seen).length+'곳',1-remain/Math.max(1,Math.abs(WT.sTo-WT.sFrom)));
     if(remain<0.8) endTaxi(); },
   leave:function(){ WT.fast=3.2; ACT.toast('⏩ 빠르게 도착해요'); }, exit:function(){ var p=WT.piers[WT.to]; return [p.site.x,p.site.z-1.5]; },
   cleanup:function(){ if(WT.model) WT.model.visible=false; },
-  idle:function(){ }
+  /* 안 탈 때: 가장 가까운 선착장에 한 척이 물결을 타며 기다린다 */
+  idle:function(dt){ if(ACT.riding||!WT.model||!WT.piers.length||!WT.path) return; var P=G3.state().P, b=null, bd=130; WT.piers.forEach(function(p){ var d=Math.hypot(P.px-p.site.x,P.pz-p.site.z); if(d<bd){ bd=d; b=p; } }); WT.model.visible=!!b; if(!b) return;
+    placeBoat(WT.model,moorOf(b),performance.now()/1000,0); }
 });
 function endTaxi(){ if(WT.done) return; WT.done=true; var p=WT.piers[WT.to], sv=ACT.save(); sv.wt=sv.wt||{}; var first=!sv.wt['p'+WT.to]; sv.wt['p'+WT.to]=1; var n=Object.keys(WT.seen).length, d=arriveDock(p.site);
   ACT.finish({title:'수상택시 도착',emoji:'🚕',rank:null,lines:['📍 '+p.name+'에 도착했어요','👀 지나온 명소 '+n+'곳'+(first?' · 새 선착장 첫 방문!':'')],ok:true,bells:first?40:12,best:null});

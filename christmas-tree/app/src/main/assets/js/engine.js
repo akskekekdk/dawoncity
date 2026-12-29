@@ -50,7 +50,7 @@
         sh.fragmentShader.replace('#include <encodings_fragment>','#include <encodings_fragment>\n /* 바깥 3인칭: 하얗게 바랜 색을 눌러 준다(밤에는 약하게) */ if(vCsW.z>.5) gl_FragColor.rgb*=mix(vec3(1.),gl_FragColor.rgb,uCS.w);').replace('#include <dithering_fragment>',
         [ '#include <dithering_fragment>',
           'if(uCS.y>0.001 && vCsW.z>0.5){',
-          '  float csn=texture2D(tCS, vCsW.xy*0.026+vec2(uCS.x*0.03,uCS.x*0.011)).r;',
+          '  float csn=texture2D(tCS, vCsW.xy*0.026-vec2(uCS.x*0.017,0.0)).r;',
           '  float css=smoothstep(0.60,0.72,csn)*uCS.y;',
           '  #ifdef USE_FOG','  css*=1.0-smoothstep(fogNear,fogFar,fogDepth);','  #endif',
           '  gl_FragColor.rgb*=mix(vec3(1.0),vec3(0.74,0.80,0.92),css);',

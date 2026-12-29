@@ -373,6 +373,7 @@ function fishUpd(e,dt,t){
 /* ───────── 조립: 군집/배경/인스턴스 ───────── */
 var inst={};       // 인스턴스 시스템 상태
 var _D, _M4, _c4;
+var SMN=11, _Qz, _Zx;
 function mkInst(geo,mat,n,colored){ var m=new T.InstancedMesh(geo,mat,n); m.frustumCulled=false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); life.add(m); return m; }
 function setM(m,i,x,y,z,rx,ry,rz,sx,sy,sz){ _D.position.set(x,y,z); _D.rotation.set(rx,ry,rz); _D.scale.set(sx,sy,sz); _D.updateMatrix(); m.setMatrixAt(i,_D.matrix); }
 function skyY(d,a){ return 7.2+0.009*d*d-a*d; }
@@ -793,7 +794,7 @@ function notesUpd(dt,t,night){
 /* ───────── build ───────── */
 function build(Gx){
   G=Gx; T=G.THREE; Pp=G.state().P;
-  _o=new T.Object3D(); _col=new T.Color(); _v=new T.Vector3(); _nm=new T.Matrix3(); _D=new T.Object3D();
+  _o=new T.Object3D(); _col=new T.Color(); _v=new T.Vector3(); _nm=new T.Matrix3(); _D=new T.Object3D(); _Qz=new T.Quaternion(); _Zx=new T.Vector3(0,0,1);
   S=NI(new T.SphereGeometry(1,10,8)); CY=NI(new T.CylinderGeometry(1,1,1,8)); CO=NI(new T.ConeGeometry(1,1,8)); BX=NI(new T.BoxGeometry(1,1,1));
   TOR=NI(new T.TorusGeometry(1,0.2,6,14)); ARC=NI(new T.TorusGeometry(1,0.17,5,10,Math.PI));
   MV=G.mat(0xffffff); MV.vertexColors=true;
@@ -884,13 +885,9 @@ function build(Gx){
   for(i=0;i<7;i++){ var rp=[0,0]; if(i<4){ var an=rnd()*6.28; rp=[LAKE_X+Math.cos(an)*(LAKE_R+0.5),LAKE_Z+Math.sin(an)*(LAKE_R+0.5)]; } else rvPoint(rr(0.1,0.9),rp); inst.dfd.push({x:rp[0],z:rp[1],a:rnd()*6.28,w:rr(0.5,1.1),r:rr(1.2,2.6),h:rr(0.6,1.2),s:rnd()*10}); }
   inst.dfly.count=0; inst.dfly.visible=false; inst.bee.count=0; inst.bee.visible=false;   // 잠자리·벌(날파리) 제거
   /* 굴뚝 연기 */
-  inst.sm=[]; (function(){ var list=[];
-    (st.DECOR||[]).forEach(function(d){ if(d.style==='house'||d.style==='cafe'||d.style==='able'||d.style==='services') list.push([d.px+0.35,d.pz+0.15]); });
-    (st.BUILDINGS||[]).forEach(function(b){ if(b.style==='cottage'||b.style==='shop') list.push([b.px+0.3,b.pz+0.1]); });
-    var smat=G.mat(0xf3f0ea,{transparent:true,opacity:0.5}); smat.depthWrite=false;
-    inst.smesh=mkInst(S,smat,list.length*5,false);
-    list.forEach(function(p,ci){ for(var k=0;k<5;k++) inst.sm.push({x:p[0],z:p[1],o:k/5,sp:rr(0.18,0.26),d:rr(0.7,1.3)}); });
-  })();
+  /* 실제 굴뚝(buildings·bld_kit·district_x·home 이 window.CHIMS 에 적는다) 가운데 가까운 12곳에서만 피어오른다 */
+  (function(){ var c=document.createElement('canvas'); c.width=c.height=64; var g=c.getContext('2d'); [[32,33,30,.55],[24,27,17,.35],[41,29,17,.35],[33,41,18,.3]].forEach(function(q){ var r=g.createRadialGradient(q[0],q[1],1,q[0],q[1],q[2]); r.addColorStop(0,'rgba(255,255,255,'+q[3]+')'); r.addColorStop(.5,'rgba(255,255,255,'+q[3]*.55+')'); r.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=r; g.fillRect(0,0,64,64); });
+    inst.smat=G.curveMat(new T.MeshBasicMaterial({map:new T.CanvasTexture(c),color:0xffffff,transparent:true,opacity:.55,depthWrite:false,side:T.DoubleSide})); inst.smesh=mkInst(new T.PlaneGeometry(2,2),inst.smat,12*SMN,false); inst.smesh.name='chimney_smoke'; inst.smesh.renderOrder=2; inst.sm=[]; inst.smT=0; for(var k=0;k<12*SMN;k++) inst.sm.push({c:null,o:(k%SMN)/SMN,sp:rr(0.115,0.13),d:rr(0.85,1.2),a:rnd()*6,r:rnd()*6}); })();
   /* 풍선/연 */
   var bal=new T.Group(); bal.add(mesh(mkBalloon())); bal.scale.setScalar(1.7); life.add(bal); inst.bal=bal;
   inst.kites=[]; [[0xe79ab0,0xf0d86a,-16,34],[0x7a9ccf,0xf3e7d6,18,42]].forEach(function(k){ var kg=new T.Group(), kr=new T.Group(); kg.add(kr); kr.add(mesh(mkKite(k[0],k[1]),true)); kg.scale.setScalar(1.6); life.add(kg); inst.kites.push({g:kg,r:kr,x:k[2],d:k[3],s:rnd()*9}); });
@@ -962,7 +959,7 @@ function update(dt,Gx){
   var SN=window.T2&&T2.season?T2.season():'summer', wxk=window.WEATHER&&WEATHER.kind, bfOn=SN!=='winter'&&night<.5&&wxk!=='rain'&&wxk!=='snow'&&wxk!=='storm', GY=window.GH||function(){ return 0; };   /* 나비는 봄~가을 맑은 낮에만 */
   var bf=inst.bf; bf.visible=bfOn;
   var b, far;
-  if(bfOn) for(i=0;i<bf.count;i++){ b=inst.bfd[i]; b.a+=dt*b.w*0.5; var xx=b.c[0]+Math.cos(b.a+b.s)*b.r+Math.sin(t*0.7+b.s)*0.8, zz=b.c[1]+Math.sin(b.a*1.3+b.s)*b.r, yy2=GY(xx,zz)+0.5+b.h+Math.sin(t*1.3+b.s)*0.3;
+  if(bfOn) for(i=0;i<bf.count;i++){ b=inst.bfd[i]; b.a+=dt*b.w*0.5; var xx=b.c[0]+Math.cos(b.a+b.s)*b.r+Math.sin(t*0.7+b.s)*0.8, zz=b.c[1]+Math.sin(b.a*1.3+b.s)*b.r, yy2=GY(xx,zz)+0.5+b.h+Math.sin(t*1.3+b.s)*0.3; if(!b.nb&&window.SOLIDFILL&&SOLIDFILL.done) b.nb=(window.BLD_REG||[]).filter(function(q){ return q.hw&&Math.abs(q.x-b.c[0])<q.hw+b.r+2&&Math.abs(q.z-b.c[1])<q.hd+b.r+2; }); if(b.nb) for(k=0;k<b.nb.length;k++){ var bq=b.nb[k], ex=bq.hw+.3-Math.abs(xx-bq.x), ez=bq.hd+.3-Math.abs(zz-bq.z); if(ex>0&&ez>0){ if(ex<ez) xx+=(xx<bq.x?-ex:ex); else zz+=(zz<bq.z?-ez:ez); } } /* 벽을 뚫지 않고 벽을 타고 돈다 */
     var hd=Math.atan2(-Math.sin(b.a+b.s)*b.r, Math.cos(b.a*1.3+b.s)*1.3*b.r);
     far=(xx-px)*(xx-px)+(zz-pz)*(zz-pz)>2025?0:1;
     setM(bf,i,xx,yy2,zz,0,hd,Math.sin(t*3+b.s)*0.15,(0.45+0.5*Math.abs(Math.sin(t*13+b.s)))*far,0.9*far,0.9*far); }
@@ -979,8 +976,11 @@ function update(dt,Gx){
   df.instanceMatrix.needsUpdate=true;
   /* 굴뚝 연기 */
   var sm=inst.smesh;
-  for(i=0;i<inst.sm.length;i++){ var s=inst.sm[i], u2=(t*s.sp+s.o)%1, sz=Math.sin(u2*3.1416)*(0.12+u2*0.3)*s.d;
-    setM(sm,i,s.x+u2*0.6+Math.sin(u2*6+i)*0.05,2.3+u2*2.4,s.z+u2*0.2,0,0,0,sz,sz,sz); }
+  if((inst.smT-=dt)<=0){ inst.smT=2; var CS=[]; (window.CHIMS||[]).forEach(function(q,qi){ var o=q.o, w=q.w||(q.w=new T.Vector3()); if(o){ for(var a=o;a&&a!==G3.scene;a=a.parent) if(!a.visible) return; if(!a) return; w.copy(q.v); o.localToWorld(w); } else w.copy(q.v);
+      if(SN==='summer'&&qi%3) return; var d=Math.hypot(w.x-px,w.z-pz); if(d<85) CS.push([d,q]); }); CS.sort(function(a,b){ return a[0]-b[0]; }); for(i=0;i<inst.sm.length;i++) inst.sm[i].c=CS[(i/SMN)|0]?CS[(i/SMN)|0][1]:null; sm.visible=CS.length>0; }
+  var lum=1-night*.72; inst.smat.color.setRGB(.93*lum,.92*lum,.92*lum+night*.03); var cq=G3.camera.quaternion;
+  if(sm.visible) for(i=0;i<inst.sm.length;i++){ var s=inst.sm[i], c=s.c; if(!c){ setM(sm,i,0,-90,0,0,0,0,.001,.001,.001); continue; } var u2=(t*s.sp+s.o)%1, sz=Math.min(1,u2*6,(1-u2)*2.6)*(0.20+u2*0.62)*s.d*c.s;
+    _D.position.set(c.w.x+(u2*u2*1.7+u2*.2)*c.s+Math.sin(u2*7+s.a)*0.06,c.w.y+(u2*2.7+.06)*c.s,c.w.z+Math.sin(u2*5+s.a)*.08); _D.quaternion.copy(cq).multiply(_Qz.setFromAxisAngle(_Zx,s.r+u2*.9)); _D.scale.set(sz,sz,sz); _D.updateMatrix(); sm.setMatrixAt(i,_D.matrix); }
   sm.instanceMatrix.needsUpdate=true;
   /* 풍선/연 */
   var bal=inst.bal, bd=60, byy=skyY(bd+6.2,0.43); bal.position.set(px+Math.sin(t*0.035)*26-8,byy+Math.sin(t*0.4)*0.4,pz+bd+Math.cos(t*0.021)*6); bal.rotation.y=t*0.05; bal.rotation.z=Math.sin(t*0.3)*0.03;

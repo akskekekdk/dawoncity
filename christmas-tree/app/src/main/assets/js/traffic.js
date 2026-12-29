@@ -25,7 +25,8 @@
   /* ───────── 경로 ───────── */
   function mkRoute(pts,types,w,nl,med){ var cum=[0], L=0, i; for(i=1;i<pts.length;i++){ L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); cum.push(L); }
     return {pts:pts,cum:cum,L:L,types:types,w:w||3,nl:nl||0,med:med||0}; }
-  function laneOf(rt,type){ if(!rt.nl) return type==='car'?rt.ln||1.0:rt.lb||0.8; var m=rt.med, W=2.9; if(type==='car') return m+((rnd()*rt.nl)|0)*W+W/2; return m+rt.nl*W-0.65; }
+  /* 한 차로짜리 좁은 길에서는 바퀴가 연석을 밟지 않게 안쪽으로 붙는다 */
+  function laneOf(rt,type){ if(!rt.nl) return type==='car'?rt.ln||1.0:rt.lb||0.8; var m=rt.med, W=2.9; if(type==='car') return rt.nl===1&&!rt.oneway?Math.min(m+W/2,Math.max(1,rt.w/2-.98)):m+((rnd()*rt.nl)|0)*W+W/2; return Math.min(m+rt.nl*W-0.65,Math.max(.8,rt.w/2-.55)); }
   function posOn(rt,s,dir,lane,out){
     s=clamp(s,0,rt.L); var i=1; while(i<rt.pts.length-1 && rt.cum[i]<s) i++;
     var a=rt.pts[i-1], b=rt.pts[i], seg=rt.cum[i]-rt.cum[i-1]||1, f=(s-rt.cum[i-1])/seg;
@@ -139,7 +140,7 @@
     v.lane=laneOf(v.route,v.type); fixSpawn(v);
     /* 실제 달릴 차로 자리가 물이면 다시 고르고, 옮긴 좌표는 바로 반영한다(옛 물가 자리에 한 프레임 남지 않게) */
     posV(v,v.s,o); if(COL.inWater(o.x,o.z)&&(again=again||0)<8){ respawn(v,again+1); return; } v.x=o.x; v.z=o.z; v.h=o.h;
-    v._init=0; v.yaw=0; v.fl=null; v.ut=false; v.utRet=null; v.lastLink=null; v.taken=false; v.ridden=false; v.hiddenCar=false; v.parked=false; v.speed=0; v.stopT=0; if(v.mesh.rider) v.mesh.rider.visible=true; v.mesh.g.visible=true; }
+    v._init=0; v.yaw=0; v.fl=null; v.ut=false; v.utRet=null; v.lastLink=null; v.taken=false; v.ridden=false; v.hiddenCar=false; v.parked=false; v.want=null; v.speed=0; v.stopT=0; if(v.mesh.rider) v.mesh.rider.visible=true; v.mesh.g.visible=true; }
 
   /* ───────── 매 프레임(시각) ───────── */
   function stepEj(dt){
@@ -177,10 +178,11 @@
   TR.refit=function(){ var o={x:0,z:0,h:0}, st=TR.fit={cut:0,off:0,narrow:0}; st.back=TR.regain().length; function hit(rt,s,d,ln,r){ posOn(rt,s,d,ln,o); var q=COL.resolve(o.x,o.z,r); return Math.abs(q[0]-o.x)+Math.abs(q[1]-o.z)>.06; }
     TR.routes.forEach(function(rt){ if(rt.nl||rt.isUT) return; var L=[1,.8,.65,.5], best=null, i, s;
       if(!rt.alley){ if(rt.types.indexOf('car')<0) return; for(i=0;i<L.length;i++){ var n=0; for(s=2;s<rt.L-2;s+=.7){ if(hit(rt,s,1,L[i],.62)) n++; if(hit(rt,s,-1,L[i],.62)) n++; } if(!best||n<best[0]) best=[n,L[i]]; if(!n) break; } if(best[1]<1){ rt.ln=best[1]; rt.lb=Math.min(.8,best[1]); st.narrow++; } return; }
+      /* 아무것도 깔리지 않은 옛 골목은 잔디밭일 뿐이라 차가 다니지 않는다 */ if(window.T2&&T2.pave){ var gn=0, gt=0; for(s=0;s<=rt.L;s+=1){ posOn(rt,s,1,0,o); gt++; if(!T2.pave(o.x,o.z)) gn++; } if(gn>gt*.4){ rt.types=[]; rt.dead=true; st.off++; return; } }
       [.8,.6,.4,.25].forEach(function(l){ var a=null; for(s=0;s<=rt.L+.49;s+=.5){ var bad=s>rt.L||hit(rt,s,1,l,.36)||hit(rt,s,-1,l,.36); if(!bad){ if(a==null) a=s; } else if(a!=null){ var len=s-.5-a, sc=len*(.7+l*.375); if(len>=10&&(!best||sc>best[0])) best=[sc,l,a,s-.5]; a=null; } } });
       if(!best){ rt.types=[]; rt.dead=true; st.off++; return; } if(best[2]<=0&&best[3]>=rt.L-.5){ rt.lb=best[1]; return; }
       var A={}, B={}; posOn(rt,best[2],1,0,A); posOn(rt,best[3],1,0,B); rt.pts=[[A.x,A.z],[B.x,B.z]]; rt.L=Math.hypot(B.x-A.x,B.z-A.z); rt.cum=[0,rt.L]; rt.lb=best[1]; rt.moved=true; st.cut++; });
-    DGV++; buildLinks(); RG=null; RWT={}; TR.V.forEach(function(v){ var rt=v.utRet?v.utRet.rt:v.route; if(!rt||v.taken||v.ridden||v.parked) return; if(rt.dead||rt.moved) respawn(v); else if(!rt.nl&&!v.route.isUT) v.lane=laneOf(rt,v.type); v.lastLink=null; v.fl=null; }); };
+    DGV++; buildLinks(); TR.routes.forEach(function(rt){ rt._eq=null; }); RG=null; RWT={}; TR.V.forEach(function(v){ var rt=v.utRet?v.utRet.rt:v.route; if(!rt||v.taken||v.ridden||v.parked) return; if(rt.dead||rt.moved) respawn(v); else if(!rt.nl&&!v.route.isUT) v.lane=laneOf(rt,v.type); v.lastLink=null; v.fl=null; }); };
   function linkLand(v,lk,pref){ // 연결 lk 로 옮겨 탈 때 갈 방향(+1/-1) 후보. 끝에 너무 붙은 쪽은 제외, 급한 반전(뒤로 돌기)은 허용하지 않는다.
     var rt2=lk.rt, o={x:0,z:0,h:0}, t1=Math.sin(v.h), t2=Math.cos(v.h); posOn(rt2,lk.s2,1,0,o); var dot=Math.sin(o.h)*t1+Math.cos(o.h)*t2;
     function okEnd(d){ return !((d>0&&lk.s2>rt2.L-3)||(d<0&&lk.s2<3)); }
@@ -188,8 +190,31 @@
     var c=[]; if(Math.abs(dot)<0.55){ if(okEnd(1)&&okZone(1)) c.push(1); if(okEnd(-1)&&okZone(-1)) c.push(-1); }
     else { var d0=dot>0?1:-1; if(okEnd(d0)&&okZone(d0)) c.push(d0); }
     if(!c.length) return 0; return pref?c[0]:c[(rnd()*c.length)|0]; }
-  function takeLink(v,lk){ var dir2=linkLand(v,lk,false); if(!dir2) return false; var rt2=lk.rt;
-    v.route=rt2; v.s=lk.s2; v.dir=dir2; v.lane=laneOf(rt2,v.type); v.cool=2.0; v.lastLink=null; v.fl=null; return true; }
+  /* 꺾기 전에 그 길로 들어서는 움직임을 미리 돌려 본다: 아스팔트 밖을 밟는 만큼을 센다(0 이면 깨끗하게 돈다) */
+  var TO={x:0,z:0,h:0};
+  function trial(v,rt,s,dir,lane,lim){ var F=window.T2&&T2.pave, G=window.SOLIDFILL&&SOLIDFILL.done; if(!F||!G) return 0;
+    var ty=TYPES[v.type], car=v.type==='car', x=v.x, z=v.z, h=v.h, yw=v.yaw||0, sp=Math.max(1.6,v.speed), dt=.1, n=0, ok=0, hw=car?.6:.15, sh, ch, on0=F(x,z)===1;
+    for(var i=0;i<110;i++){ var Ld=clamp(1.6+sp*.45,i<20?1.5:2.2,car?5:3.4); posOn(rt,clamp(s+dir*Ld,0,rt.L),dir,lane,TO); var dx=TO.x-x, dz=TO.z-z, D=Math.max(1.5,Math.hypot(dx,dz)), ad=angd(Math.atan2(dx,dz),h);
+      var wm=Math.min(sp*ty.k,car?1.35:1.6), wd=clamp(sp*2*Math.sin(clamp(ad,-1.5,1.5))/D,-wm,wm); yw+=clamp(wd-yw,-ty.A*dt,ty.A*dt); h+=yw*dt; sh=Math.sin(h); ch=Math.cos(h);
+      sp+=(v.v0*(1-Math.min(.7,Math.abs(ad)))-sp)*Math.min(1,dt*(3.2)); sp=Math.max(.6,sp); x+=sh*sp*dt; z+=ch*sp*dt;
+      posOn(rt,s,dir,lane,TO); var off=Math.hypot(x-TO.x,z-TO.z); s+=dir*sp*dt*(off>5+Math.abs(lane)*2?.2:1)*Math.max(.35,Math.cos(Math.min(1.2,Math.abs(ad)))); s=clamp(s,0,rt.L);
+      if(Math.abs(ad)<1){ posOn(rt,s,dir,lane,TO); s=clamp(s+dir*clamp((x-TO.x)*Math.sin(TO.h)+(z-TO.z)*Math.cos(TO.h),-6,6)*Math.min(1,dt*3),0,rt.L); }
+      if(F(x+ch*hw,z-sh*hw)!==1) n++; if(F(x-ch*hw,z+sh*hw)!==1) n++; if(n>(lim||24)) return n;
+      if(off<.9&&Math.abs(ad)<.25){ if(++ok>4) break; } else ok=0; if(dir*(( dir>0?rt.L:0)-s)<1.5) break; }
+    return n; }
+  /* 이 끝에서 옆길로 깨끗하게 이어 갈 수 있는가(한 번 재고 적어 둔다). 못 잇는 끝은 막다른 끝처럼 다룬다 */
+  var EO={x:0,z:0,h:0}, FV={yaw:0};
+  function endClean(rt,e,type){ if(!window.SOLIDFILL||!SOLIDFILL.done||rt.isUT) return true; var K=rt._eq||(rt._eq={}), key=e+(type==='car'?'c':'s'); if(K[key]!=null) return K[key]; var L=rt.links||[], dir=e?1:-1, Lend=e?rt.L:0, D=[7,4.5,2], ln=laneOf(rt,type), c=TYPES[type].cruise; K[key]=false;
+    FV.type=type; FV.route=rt; FV.dir=dir; FV.lane=ln; FV.v0=(c[0]+c[1])/2; FV.speed=type==='car'?2.4:1.7;
+    for(var i=0;i<L.length;i++){ var lk=L[i]; if(Math.abs(lk.s-Lend)>6||lk.rt.types.indexOf(type)<0) continue; for(var k=0;k<D.length;k++){ if(rt.L<D[k]) continue; posOn(rt,Lend-dir*D[k],dir,ln,EO); FV.x=EO.x; FV.z=EO.z; FV.h=EO.h; var t1=Math.sin(EO.h), t2=Math.cos(EO.h); posOn(lk.rt,lk.s2,1,0,EO); var dot=Math.sin(EO.h)*t1+Math.cos(EO.h)*t2;
+      for(var d=-1;d<=1;d+=2){ if(Math.abs(dot)>=.55&&d!==(dot>0?1:-1)) continue; if((d>0&&lk.s2>lk.rt.L-3)||(d<0&&lk.s2<3)) continue; if(trial(FV,lk.rt,lk.s2,d,laneOf(lk.rt,type),2)<=2) return K[key]=true; } } }
+    return false; }
+  function takeLink(v,lk,any){ var dir2=linkLand(v,lk,false); if(!dir2) return false; var rt2=lk.rt, ln=laneOf(rt2,v.type), m=any?0:trial(v,rt2,lk.s2,dir2,ln);
+    if(m>2){ var d2=linkLand(v,lk,true), l2=laneOf(rt2,v.type); if((d2&&d2!==dir2||l2!==ln)&&trial(v,rt2,lk.s2,d2||dir2,l2)<=2){ dir2=d2||dir2; ln=l2; } else return false; }
+    v.route=rt2; v.s=lk.s2; v.dir=dir2; v.lane=ln; v.cool=2.0; v.lastLink=null; v.fl=null; return true; }
+  /* 끝에서 이어 갈 길들 가운데 가장 깨끗하게 돌 수 있는 것 */
+  function endLink(v,s0,span,lim){ var L=v.route.links||[], b=null, i, d, k; for(i=0;i<L.length;i++){ var lk=L[i]; if(Math.abs(lk.s-s0)>span||lk.rt.types.indexOf(v.type)<0) continue; for(k=0;k<2;k++){ d=linkLand(v,lk,k===0); if(!d) break; var ln=laneOf(lk.rt,v.type), m=trial(v,lk.rt,lk.s2,d,ln)+rnd()*.9; if(!b||m<b[0]) b=[m,lk,d,ln]; } }
+    if(!b||b[0]>=lim) return false; v.route=b[1].rt; v.s=b[1].s2; v.dir=b[2]; v.lane=b[3]; v.cool=2.0; v.lastLink=null; v.fl=null; return true; }
   function pickLink(v,s0,span){ var L=v.route.links||[], c=[]; for(var i=0;i<L.length;i++){ var lk=L[i]; if(Math.abs(lk.s-s0)<=span&&lk.rt.types.indexOf(v.type)>=0&&linkLand(v,lk,true)) c.push(lk); } return c.length?c[(rnd()*c.length)|0]:null; }
   function angd(a,b){ var d=a-b; while(d>PI) d-=PI*2; while(d<-PI) d+=PI*2; return d; }
 
@@ -197,9 +222,10 @@
   function UTm(){ return window.UTURN; }
   function curveFor(rt,e,v){ var U=UTm(); if(!U||rt.isUT) return null; return U.get(rt,e,v.lane,TYPES[v.type].cls); }
   // (rt,s) 가 dir 쪽 끝의 U턴 구간 안(곡선 시작점 s0 를 이미 지남)이고 그 끝이 막힌 끝이면 true
-  function inZone(rt,s,dir,type){ var U=UTm(); if(!U||rt.isUT) return false; var e=dir>0?1:0; if(U.endOpen(rt,e,type)) return false;
+  function inZone(rt,s,dir,type){ var U=UTm(); if(!U||rt.isUT) return false; var e=dir>0?1:0; if(U.endOpen(rt,e,type)&&endClean(rt,e,type)) return false;
     var cu=U.get(rt,e,type==='car'?(rt.nl?rt.med+1.45:rt.ln||1.0):(rt.nl?rt.med+1.45:rt.lb||0.8),TYPES[type].cls); if(cu.soft) return true; return dir*(cu.s0-s)<=0.4; }   // 안전한 U턴 곡선이 없는(soft) 막다른 끝은 NPC 가 아예 향하지 않는다
-  function startUT(v,rt,e,cu){ var U=UTm(); var past=v.dir*(v.s-cu.s0); if(past>1.2){ cu=U.gen(rt,e,v.lane,TYPES[v.type].cls,v.s); U.stats.dyn++; U.list.push({x:cu.ccx,z:cu.ccz,r:cu.R,end:e,cls:TYPES[v.type].cls,ok:!cu.bad,soft:!!cu.bad,L:cu.L,front:cu.front,kind:'dyn'}); }
+  function startUT(v,rt,e,cu){ var U=UTm(); var past=v.dir*(v.s-cu.s0); if(past>1.2){ cu=U.gen(rt,e,v.lane,TYPES[v.type].cls,v.s); if((cu.bad||cu.off>8)&&!v.taken&&!v.ridden){ var PP=G3.state().P; if(Math.hypot(v.x-PP.px,v.z-PP.pz)>45){ respawn(v); return cu; } } /* 돌 자리가 없는 곳에 들어섰는데 멀리 있으면 다른 길로 옮긴다 */ U.stats.dyn++; U.list.push({x:cu.ccx,z:cu.ccz,r:cu.R,end:e,cls:TYPES[v.type].cls,ok:!cu.bad,soft:!!cu.bad,L:cu.L,front:cu.front,kind:'dyn'}); }
+    if(cu.soft&&!v.taken&&!v.ridden){ var PQ=G3.state().P; if(Math.hypot(v.x-PQ.px,v.z-PQ.pz)>45){ respawn(v); return cu; } }
     U.stats.start++; if(U.ev.length<600) U.ev.push([v.x,v.z,cu.ccx,cu.ccz,cu.dyn?1:0,cu.soft?1:0,+U.stats.start]);
     v.utRet={rt:rt,s:cu.s0,dir:-v.dir,lane:v.lane}; v.route=cu; v.s=Math.max(0,past); v.dir=1; v.lane=0; v.fl=null; v.cool=1; v.ut=true; return cu; }
   function endUT(v){ var r=v.utRet; v.route=r.rt; v.s=r.s; v.dir=r.dir; v.lane=r.lane; v.utRet=null; v.ut=false; v.cool=1.0; v.lastLink=null; }
@@ -211,12 +237,14 @@
     else {
       // 교차로: 지나는 순간 확률적으로 갈림길로 진입(회전은 아래 조향이 연속적으로 처리)
       var look=car?4.2:2.6, lead=car?6.2:4;
-      if(!v.cool&&rt.links&&rt.links.length){ for(i=0;i<rt.links.length;i++){ var lk=rt.links[i]; if(lk!==v.lastLink&&v.dir*(lk.s-v.s)>=-0.5&&v.dir*(lk.s-v.s)<lead&&lk.rt.types.indexOf(v.type)>=0){ v.lastLink=lk; if(rnd()<0.42&&takeLink(v,lk)){ rt=v.route; } break; } } }
+      if(!v.cool&&rt.links&&rt.links.length){ for(i=0;i<rt.links.length;i++){ var lk=rt.links[i]; if(lk!==v.lastLink&&v.dir*(lk.s-v.s)>=-0.5&&v.dir*(lk.s-v.s)<lead&&lk.rt.types.indexOf(v.type)>=0){ v.lastLink=lk; v.want=rnd()<0.42?lk:null; break; } }
+        /* 꺾기로 마음먹었으면 지나가기 전까지 깨끗하게 돌 수 있는 지점을 찾는다 */ if(v.want){ if(v.want.rt===rt||rt.links.indexOf(v.want)<0||v.dir*(v.want.s-v.s)<-2.5) v.want=null; else { v.wt=(v.wt||0)-dt; if(v.wt<=0){ v.wt=.12; var w0=v.want; if(takeLink(v,w0)){ v.want=null; rt=v.route; } } } } }
       // 끝 처리: 열린 끝이면 연결된 도로로 이어 가고, 막힌 끝이면 U턴 지점(곡선 시작 s0)에서 곡선으로 돌아 반대 차선으로 복귀
       var e=v.dir>0?1:0, Lend=e?rt.L:0, dEnd=Math.abs(Lend-v.s);
       if(U&&dEnd<80){
-        if(!v.fl){ var cu=curveFor(rt,e,v); if(cu&&v.dir*(cu.s0-v.s)<=0.4){ var lk2=pickLink(v,Lend,6); if(lk2) v.fl=lk2; else { startUT(v,rt,e,cu); rt=v.route; } } }
-        if(v.fl&&dEnd<2){ var f=v.fl; v.fl=null; if(!takeLink(v,f)){ var cu2=curveFor(rt,e,v); if(cu2){ startUT(v,rt,e,cu2); rt=v.route; } } else rt=v.route; }
+        if(!v.fl){ var cu=curveFor(rt,e,v); if(cu&&v.dir*(cu.s0-v.s)<=0.4){ var lk2=pickLink(v,Lend,6); if(lk2&&!cu.soft&&!endClean(rt,e,v.type)) lk2=null; if(lk2) v.fl=lk2; else { startUT(v,rt,e,cu); rt=v.route; } } }
+        if(v.fl&&dEnd<9&&dEnd>=2&&!v.cool){ v.wt=(v.wt||0)-dt; if(v.wt<=0){ v.wt=.15; if(endLink(v,Lend,6,1.9)) rt=v.route; } }
+        if(v.fl&&dEnd<2){ var f=v.fl; v.fl=null; if(!endLink(v,Lend,6,99)&&!takeLink(v,f,1)){ var cu2=curveFor(rt,e,v); if(cu2){ startUT(v,rt,e,cu2); rt=v.route; } } else rt=v.route; }
       } else if(!U&&dEnd<2){ var lk3=pickLink(v,Lend,6); if(!(lk3&&takeLink(v,lk3))){ v.dir=-v.dir; v.speed=Math.min(v.speed,2.2); v.cool=1; } rt=v.route; }
     }
     // 목표점(앞쪽)을 따라가는 순수추종(pure pursuit) + 차량 조향 한계(최대 곡률 k)·요(yaw) 가속 제한 → 급회전·순간 회전 없음
@@ -225,6 +253,7 @@
     var wd=spd*2*Math.sin(clamp(ad,-1.5,1.5))/dist, wmax=Math.min(spd*ty.k,car?1.35:1.6); wd=clamp(wd,-wmax,wmax);
     v.yaw=v.yaw||0; v.yaw+=clamp(wd-v.yaw,-ty.A*dt,ty.A*dt); v.h+=v.yaw*dt; if(v.h>PI) v.h-=PI*2; else if(v.h<-PI) v.h+=PI*2;
     var slow=1-Math.min(0.7,Math.abs(ad)*1.0); var tgt=v.stopT>0?0:v.v0*slow; if(rt.isUT&&tgt>(car?2.9:1.8)) tgt=car?2.9:1.8;   /* U턴 곡선에서는 천천히 */ v.stopT=Math.max(0,v.stopT-dt);
+    /* 꺾을 곳 앞에서는 미리 속도를 줄인다 */ if(!rt.isUT){ if(v.fl){ var de=Math.abs((v.dir>0?rt.L:0)-v.s); if(de<16) tgt=Math.min(tgt,(car?2.3:1.7)+Math.max(0,de-5)*.4); } else if(v.want) tgt=Math.min(tgt,car?2.6:1.8); }
     v.wait=false; if(window.SIGNALS&&SIGNALS.ready&&v.mesh.g.visible){ var sl=car&&!rt.isUT?SIGNALS.limit(v.x,v.z,v.h):Infinity, fl=SIGNALS.follow(v,TR.V); if(sl<tgt){ tgt=sl; if(sl<.6) v.wait=true; } if(fl<tgt){ tgt=fl; if(fl<.6) v.wait=(v.fw=(v.fw||0)+dt)<14; } else v.fw=0; }   // 빨간불·앞차
     if(window.LOOKOUT){ LKV=v; var hwv=car?.72:.3, l0=(rt.nl?(rt.med>.45?rt.med+.05:-rt.med-rt.nl*2.9):-rt.w/2-.1)+hwv-v.lane /* 가운데가 선뿐인 길은 맞은편이 비면 넘어서 비켜 간다 */, l1=(rt.nl?rt.med+rt.nl*2.9:rt.w/2+.1)-hwv-v.lane, lk=rt.isUT?LOOKOUT.car(v,dt,atV,1,-1):LOOKOUT.car(v,dt,atV,l0,l1); if(lk<tgt){ tgt=lk; if(lk<.6){ v.fw2=(v.fw2||0)+dt; v.wait=v.fw2<26; } } else v.fw2=0; }   // 세워 둔 차·버스·택시
     v.speed+=(tgt-v.speed)*Math.min(1,dt*(tgt>v.speed?1.2:tgt?3.2:4));
@@ -238,7 +267,7 @@
   }
 
   /* ───────── 택시용 도로망 API ───────── */
-  function tlane(rt){ return rt.nl?rt.med+1.45:rt.ln||1.0; }
+  function tlane(rt){ return rt.nl===1?Math.min(rt.med+1.45,Math.max(1,rt.w/2-.98)):rt.nl?rt.med+1.45:rt.ln||1.0; }
   // 가장 가까운(자동차 통행 가능) 도로 위 차선 지점
   TR.nearestRoad=function(x,z,h,maxD){ var R=TR.routes, best=null, bd=maxD||90, o={x:0,z:0,h:0};
     for(var ri=0;ri<R.length;ri++){ var rt=R[ri]; if(rt.types.indexOf('car')<0) continue;
@@ -250,7 +279,7 @@
     return best; };
   /* (x,z) 둘레 maxD 안을 지나는 자동차 길마다 가장 가까운 지점 [{rt,s,d}] · 차로 위 자리 lanePos(rt,s,dir) */
   TR.roadsNear=function(x,z,maxD){ var out=[]; TR.routes.forEach(function(rt){ if(rt.types.indexOf('car')<0) return; var bd=maxD, bs=0, hit=false; for(var i=1;i<rt.pts.length;i++){ var a=rt.pts[i-1], b=rt.pts[i], bx=b[0]-a[0], bz=b[1]-a[1], t=clamp(((x-a[0])*bx+(z-a[1])*bz)/(bx*bx+bz*bz||1e-6),0,1), d=Math.hypot(x-a[0]-bx*t,z-a[1]-bz*t); if(d<bd){ bd=d; hit=true; bs=rt.cum[i-1]+t*(rt.cum[i]-rt.cum[i-1]); } } if(hit) out.push({rt:rt,s:bs,d:bd}); }); return out; };
-  TR.lanePos=function(rt,s,dir){ var o={x:0,z:0,h:0}; posOn(rt,clamp(s,0,rt.L),dir,tlane(rt),o); return o; };
+  TR.endClean=endClean; TR.lanePos=function(rt,s,dir){ var o={x:0,z:0,h:0}; posOn(rt,clamp(s,0,rt.L),dir,tlane(rt),o); return o; };
   var STEPN=4, RG=null;
   function rgBuild(){ var R=TR.routes; RG={ links:[] }; R.forEach(function(rt,ri){ var m={}; (rt.links||[]).forEach(function(lk){ var k=Math.round(lk.s/STEPN); (m[k]||(m[k]=[])).push(lk); }); RG.links[ri]=m; rt._ri=ri; }); }
   // 도로 그래프 A*: 차선 위 점들의 목록([[x,z],…]) 또는 null

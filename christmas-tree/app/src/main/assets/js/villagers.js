@@ -187,7 +187,7 @@ function dynHook(){ X.dynHooks.push(function(P){ var v=nearVil(P); if(!v) return
 function spawnVil(v){
   var P0=v.at?function(){ return v.at; }:T2.freeSpot; var hg=new T.Group(); root.add(hg); v._hg=hg; v.gone=false; if(!v.i&&v.i!==0){ v.i=VIL.indexOf(v); } VM[v.id]=v;
       var hp=P0(v.home[0],v.home[1],3.2,22), gy=GH(hp[0],hp[1]); T2.reserve(hp[0],hp[1],4);
-      X.house(hg,hp[0],hp[1],gy,v.wall,v.roof,3.2,2.6); plate(hg,v.n+'네 집',v.e+' '+v.sp,'#'+('000000'+v.roof.toString(16)).slice(-6),2.4,0.55,hp[0],gy+2.15,hp[1]-1.35,PI);
+      X.house(hg,hp[0],hp[1],gy,v.wall,v.roof,3.2,2.6); plate(hg,v.n+'네 집',v.e+' '+v.sp,'#'+('000000'+v.roof.toString(16)).slice(-6),2.4,0.55,hp[0],gy+2.3,hp[1]-1.6,PI);
       if(COL.box) v._col=COL.box(hp[0],hp[1],1.7,1.4); var dx=hp[0], dz=hp[1]-3.0; padRing(hg,dx,dz,v.roof,GH(dx,dz));
       v._spot=T2.spot({id:'vil_door_'+v.id,x:dx,z:dz,r:1.9,label:function(){ var r=RT[v.id]; return (r&&r.sleep)?'🚪 '+v.n+'네 집 문 두드리기 (자는 중?)':'🚪 '+v.n+'네 집 문 두드리기'; },act:function(){ openVil(v,true); },when:function(){ if(v.gone) return false; var r=RT[v.id]; return !!(r&&(r.sleep||Math.hypot(r.x-dx,r.z-dz)<6)); }});
       var g=mkAnimal(v); v._g=g; root.add(g); g.visible=false; RT[v.id]={g:g,x:hp[0],z:hp[1]-2.2,ry:PI,home:hp,sleep:true,place:'sleep',t:RND()*6};}

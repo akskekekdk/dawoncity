@@ -24,7 +24,7 @@ function signTex(w,h,draw){ var cv=document.createElement('canvas'); cv.width=w;
 G3.register('home',{
   build:function(G3b){
     var P=pickSpot(); HOME.x=P.x; HOME.z=P.z; HOME.src=P.src; window.HOME_POS={x:P.x,z:P.z}; HOME.y=window.GH?GH(P.x,P.z):0;
-    var g=new T.Group(); g.name='home'; g.position.set(P.x,HOME.y,P.z); ext.g=g;
+    var g=new T.Group(); g.name='home'; g.position.set(P.x,HOME.y,P.z); ext.g=g; (window.CHIMS=window.CHIMS||[]).push({o:g,v:new T.Vector3(-5.2,6.12,1.6),s:1.3});
     var B=new HF.Builder(), b=function(){ B.b.apply(B,arguments); }, sg=function(a,c,cx,y,z,ry){ B.add(HF.geo.cy(1,1,1,3),M(c),cx,y,z,{rx:-PI/2,sx:a.w/1.732,sy:a.t,sz:a.h/1.5,ry:0}); };
     var WIN=M(0xbfe3f6,{r:.15,e:0,ec:0xfff0b8}); ext.glass=WIN;
     var CRM=0xf6eddc, WHITE=0xfaf8f2, WOOD=0x9a6b45, STONE=0xc8c2b6;

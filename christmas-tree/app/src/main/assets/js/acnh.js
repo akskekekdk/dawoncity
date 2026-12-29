@@ -84,7 +84,7 @@ function modelFurn(g,t){
   else if(t==='lamp'){ cy(g,M(0x3a3a42),0,1.0,0,0.05,2.0); cy(g,M(0x3a3a42),0,0.04,0,0.22,0.08); sp(g,EM(0xffe08a,0.9),0,2.1,0,0.22); }
   else if(t==='pot'){ cy(g,M(0xc4683a),0,0.2,0,0.28,0.4); cy(g,M(0xa4502a),0,0.42,0,0.32,0.06); sp(g,M(0x4aa04a),0,0.62,0,0.3,0.26,0.3); sp(g,M(0xff6a8a),0.1,0.78,0.05,0.1); sp(g,M(0xffd23a),-0.12,0.74,-0.05,0.09); }
   else if(t==='umbrella'){ cy(g,M(0xe8e0d0),0,0.9,0,0.04,1.8); cn(g,M(0xe8453f),0,1.9,0,1.3,0.55); cn(g,M(0xffffff),0,1.92,0,0.9,0.5); bx(g,0x9c7a4e,0,0.35,0.9,0.5,0.06,1.4); }
-  else if(t==='campfire'){ for(var i=0;i<8;i++){ var a=i/8*PI*2; sp(g,M(0x8a8a92),Math.cos(a)*0.55,0.12,Math.sin(a)*0.55,0.16,0.12,0.16); } bx(g,0x6a4a30,0,0.2,0,0.8,0.1,0.12,0.4); bx(g,0x6a4a30,0,0.2,0,0.8,0.1,0.12,-0.4); var f=cn(g,EM(0xff8a2a,1.0),0,0.55,0,0.28,0.7); f.userData.flame=1; cn(g,EM(0xffd24a,1.0),0,0.5,0,0.16,0.5).userData.flame=1; }
+  else if(t==='campfire'){ for(var i=0;i<8;i++){ var a=i/8*PI*2; sp(g,M(0x8a8a92),Math.cos(a)*0.55,0.12,Math.sin(a)*0.55,0.16,0.12,0.16); } bx(g,0x6a4a30,0,0.2,0,0.8,0.1,0.12,0.4); bx(g,0x6a4a30,0,0.2,0,0.8,0.1,0.12,-0.4); if(window.FIRE) FIRE.add({obj:g,y:.2,s:.8}); else { var f=cn(g,EM(0xff8a2a,1.0),0,0.55,0,0.28,0.7); f.userData.flame=1; cn(g,EM(0xffd24a,1.0),0,0.5,0,0.16,0.5).userData.flame=1; } }
   else if(t==='fence'){ [-0.55,0.55].forEach(function(x){ bx(g,0xcaa070,x,0.4,0,0.12,0.8,0.12); }); bx(g,0xd8b080,0,0.55,0,1.2,0.1,0.07); bx(g,0xd8b080,0,0.28,0,1.2,0.1,0.07); }
   else if(t==='lantern'){ cy(g,M(0x8a8a92),0,0.15,0,0.22,0.3); cy(g,M(0x9a9aa2),0,0.6,0,0.1,0.6); bx(g,0xffe08a,0,1.0,0,0.36,0.34,0.36).material=EM(0xffd070,0.9); cn(g,M(0x8a8a92),0,1.3,0,0.32,0.25); }
   else if(t==='fountain'){ cy(g,M(0xb8b8c0),0,0.18,0,1.3,0.36); cy(g,EM(0x7ac8f0,0.45),0,0.37,0,1.12,0.05); cy(g,M(0xa8a8b0),0,0.7,0,0.18,1.0); cy(g,M(0xb8b8c0),0,1.2,0,0.6,0.14); cy(g,EM(0x9adcff,0.5),0,1.29,0,0.5,0.04); cn(g,EM(0xaee4ff,0.6),0,1.6,0,0.12,0.5); }
@@ -296,7 +296,7 @@ var _dexR=Tabs.dex.render; Tabs.dex.render=function(el,re){ _dexR(el,re); flower
 function openPhone(tab){ if(T2.anyModal()) return; syncFish(); tabsModal('📱 너굴폰',Tabs,tab||'bag'); }
 
 /* ── 무 주가 ── */
-function tnWeek(){ return Math.floor((Date.now()/86400000+4)/7); }
+function tnWeek(){ return T2.week(); }
 function tnBuy(wk){ return 90+Math.floor(T2.hash(wk*17+1)*21); }
 function tnSlots(wk){ var b=tnBuy(wk), pat=Math.floor(T2.hash(wk*17+2)*3), out=[], i, r;
   if(pat===0){ r=0.85+T2.hash(wk*17+3)*0.05; for(i=0;i<12;i++){ out.push(Math.round(b*r)); r-=0.03+T2.hash(wk*31+i)*0.02; } }
@@ -355,7 +355,7 @@ function digGame(nd){
 function openBench(){ if(T2.anyModal()) return; syncFish(); tabsModal('🔨 DIY 작업대',{diy:Tabs.diy,bag:Tabs.bag},'diy'); }
 
 /* ═══════════ 건물 · 동적 스팟 · HUD ═══════════ */
-function house(g,x,z,gy,wall,roof,w,d){ (window.NOTREE=window.NOTREE||[]).push([x-w/2-1.3,x+w/2+1.3,z-d/2-1.6,z+d/2+1.3]); /* 가로수 가지가 벽을 뚫지 않게(roadside.js) */ bx(g,wall,x,gy+1.1,z,w,2.2,d); bx(g,roof,x,gy+2.5,z,w+0.5,0.45,d+0.5); cn(g,M(roof),x,gy+3.1,z,Math.max(w,d)*0.62,1.2,0,0).rotation.y=PI/4; bx(g,0x6a4a30,x,gy+0.8,z-d/2-0.02,0.9,1.6,0.08); bx(g,0xbfe6ff,x-w*0.3,gy+1.4,z-d/2-0.02,0.6,0.6,0.06); bx(g,0xbfe6ff,x+w*0.3,gy+1.4,z-d/2-0.02,0.6,0.6,0.06); }
+var ROOF4=null; function house(g,x,z,gy,wall,roof,w,d){ (window.NOTREE=window.NOTREE||[]).push([x-w/2-1.3,x+w/2+1.3,z-d/2-1.6,z+d/2+1.3]); /* 가로수 가지가 벽을 뚫지 않게(roadside.js) */ bx(g,wall,x,gy+1.1,z,w,2.2,d); bx(g,roof,x,gy+2.5,z,w+0.5,0.45,d+0.5); { var rf=cn(g,M(roof),x,gy+3.32,z,1,1.2,0,0); rf.geometry=ROOF4||(ROOF4=new T.ConeGeometry(1,1,4,1).rotateY(PI/4)); rf.scale.set((w+.5)/1.4142,1,(d+.5)/1.4142); } /* 지붕은 처마와 같은 네모 크기로 처마 위에 얹는다(처마 앞뒤로 뿔이 뚫고 나와 검은 세모가 보였다) */ bx(g,0x6a4a30,x,gy+0.8,z-d/2-0.02,0.9,1.6,0.08); bx(g,0xbfe6ff,x-w*0.3,gy+1.4,z-d/2-0.02,0.6,0.6,0.06); bx(g,0xbfe6ff,x+w*0.3,gy+1.4,z-d/2-0.02,0.6,0.6,0.06); }
 var hudFab=null, hudChip=null;
 function mkHud(){ if(!document.body) return setTimeout(mkHud,200); hudFab=h('button','position:fixed;left:12px;top:238px;z-index:55;width:46px;height:46px;border-radius:50%;border:0;background:#fffdf7;box-shadow:0 3px 10px rgba(0,0,0,.28);font-size:23px;cursor:pointer;display:none','📱'); hudFab.title='너굴폰'; hudFab.onclick=function(e){ e.stopPropagation(); openPhone(); }; ['pointerdown','touchstart','mousedown'].forEach(function(ev){ hudFab.addEventListener(ev,function(e){ e.stopPropagation(); }); });
   hudChip=h('div','max-width:190px;line-height:1.35;position:fixed;left:12px;top:290px;z-index:55;background:rgba(255,253,247,.92);color:#45372a;border-radius:14px;padding:4px 10px;font:800 12px "Noto Sans KR",system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2);display:none;pointer-events:none'); hudFab.id='acFab'; hudChip.id='acChip'; document.body.appendChild(hudFab); document.body.appendChild(hudChip);
@@ -366,7 +366,7 @@ T2.STAMPS.push(['bug','🦋','곤충 채집가','곤충을 처음 잡기'],['mus
 G3.register('acnh',{
   build:function(G){
     root=new T.Group(); root.name='acnh'; G.scene.add(root);
-    function bld(id,fx,fz,r,maxR,wall,roof,title,sub,col,act,label,pad){ var p=T2.freeSpot(fx,fz,r,maxR), gy=GH(p[0],p[1]); T2.reserve(p[0],p[1],r+1.5); house(root,p[0],p[1],gy,wall,roof,4.6,3.2); plate(root,title,sub,col,3.2,0.7,p[0],gy+2.1,p[1]-1.65,PI); if(COL.box) COL.box(p[0],p[1],2.3,1.6); var sx=p[0], sz=p[1]-3.2; padRing(root,sx,sz,pad,GH(sx,sz)); T2.spot({id:id,x:sx,z:sz,r:2.0,label:label,act:act}); return {x:p[0],z:p[1]-2.6}; }
+    function bld(id,fx,fz,r,maxR,wall,roof,title,sub,col,act,label,pad){ var p=T2.freeSpot(fx,fz,r,maxR), gy=GH(p[0],p[1]); T2.reserve(p[0],p[1],r+1.5); house(root,p[0],p[1],gy,wall,roof,4.6,3.2); plate(root,title,sub,col,3.2,0.7,p[0],gy+2.28,p[1]-1.9,PI); /* 처마 앞에 단다(벽에 붙이면 처마가 윗글자를 가린다) */ if(COL.box) COL.box(p[0],p[1],2.3,1.6); var sx=p[0], sz=p[1]-3.2; padRing(root,sx,sz,pad,GH(sx,sz)); T2.spot({id:id,x:sx,z:sz,r:2.0,label:label,act:act}); return {x:p[0],z:p[1]-2.6}; }
     SHOP=bld('acnh_shop',6,10,3.5,34,0xf2e0b8,0x4aa86a,'너굴 상점','🔔 08~22시 · 씨앗/레시피/무 주식',  '#2a8a5a',openShop,function(){ return shopOpen()?'🏪 너굴 상점 들어가기':'🔒 너굴 상점 (08~22시 영업)'; },0x4aa86a);
     MUSE=bld('acnh_museum',-7,10,3.5,34,0xe6d8f0,0x7a5aa0,'부엉 박물관','🦉 곤충·물고기 기증',  '#5a3a8a',openMuseum,function(){ return '🦉 박물관 들어가기'; },0xa070e0);
     (function(){ var p=T2.freeSpot(0,16,2.4,30), gy=GH(p[0],p[1]); T2.reserve(p[0],p[1],3.5); bx(root,0xb88a58,p[0],gy+0.55,p[1],2.2,0.18,1.1); [-0.9,0.9].forEach(function(s){ bx(root,0x7a5a38,p[0]+s,gy+0.28,p[1],0.12,0.56,0.9); }); bx(root,0xcfcfcf,p[0]-0.5,gy+0.7,p[1],0.12,0.5,0.06,0.5); cy(root,M(0xe8453f),p[0]+0.5,gy+0.72,p[1],0.12,0.1); bx(root,0x6a4a30,p[0],gy+1.8,p[1]+0.5,0.08,2.2,0.08); plate(root,'DIY 작업대','🔨 재료로 가구 만들기','#c07a2a',2.6,0.6,p[0],gy+2.2,p[1]+0.45,PI); BENCH={x:p[0],z:p[1]-1.3}; padRing(root,BENCH.x,BENCH.z,0xe8a02a,GH(BENCH.x,BENCH.z)); T2.spot({id:'acnh_bench',x:BENCH.x,z:BENCH.z,r:2.0,label:'🔨 DIY 작업대 쓰기',act:openBench}); })();

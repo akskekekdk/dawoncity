@@ -368,11 +368,11 @@ function updatePeople(dt,t,P,force){
   var D=COL.dyn;
   for(i=0;i<E.length;i++){ e=E[i]; y=0; sw=0; sit=false; var armF=0, armZ=0, legF=0, lean=0;
     if(e.k==='walk'||e.k==='jog'||e.k==='bike'||e.k==='kick'){
-      e.s+=e.v*dt; var pa=PP.path[e.path]; atPath(pa,e.s,o); var l=Math.hypot(o.tx,o.tz)||1, nx=-o.tz/l, nz=o.tx/l; x=o.x+nx*e.lat; z=o.z+nz*e.lat; hd=Math.atan2(o.tx*(e.v<0?-1:1),o.tz*(e.v<0?-1:1));
-      var sp=Math.abs(e.v); e.ph+=dt*sp*(e.k==='jog'?3.6:e.k==='walk'?5.5:0); sw=Math.sin(e.ph)*(e.k==='jog'?.9:.6);
+      var hv=e.hold>0; if(hv) e.hold-=dt; /* 말을 걸면 잠깐 멈춘다 */ if(!hv) e.s+=e.v*dt; var pa=PP.path[e.path]; atPath(pa,e.s,o); var l=Math.hypot(o.tx,o.tz)||1, nx=-o.tz/l, nz=o.tx/l; x=o.x+nx*e.lat; z=o.z+nz*e.lat; hd=Math.atan2(o.tx*(e.v<0?-1:1),o.tz*(e.v<0?-1:1));
+      var sp=hv?0:Math.abs(e.v); e.ph+=dt*sp*(e.k==='jog'?3.6:e.k==='walk'?5.5:0); sw=hv?0:Math.sin(e.ph)*(e.k==='jog'?.9:.6);
       if(e.k==='walk'){ armF=-sw*.8; legF=sw; } else if(e.k==='jog'){ armF=-sw*1.1-.6; legF=sw; lean=.15; y=Math.abs(sw)*.05; }
       else if(e.k==='bike'){ y=PP.bk?.10:.28; e.ph+=dt*sp*2.2; legF=Math.sin(e.ph)*.55-.9; armF=-1.15; lean=.12; } else { legF=0; armF=-1.0; y=.1; }
-    } else if(e.k==='kid'){ e.a+=e.v*dt/e.r; x=e.cx+Math.cos(e.a)*e.r; z=e.cz+Math.sin(e.a)*e.r; hd=Math.atan2(-Math.sin(e.a)*Math.sign(e.v),Math.cos(e.a)*Math.sign(e.v)); e.ph+=dt*8; sw=Math.sin(e.ph)*.9; legF=sw; armF=-sw; y=Math.abs(sw)*.06; }
+    } else if(e.k==='kid'){ if(e.hold>0) e.hold-=dt; else e.a+=e.v*dt/e.r; x=e.cx+Math.cos(e.a)*e.r; z=e.cz+Math.sin(e.a)*e.r; hd=Math.atan2(-Math.sin(e.a)*Math.sign(e.v),Math.cos(e.a)*Math.sign(e.v)); e.ph+=dt*8; sw=Math.sin(e.ph)*.9; legF=sw; armF=-sw; y=Math.abs(sw)*.06; }
     else { x=e.x; z=e.z; hd=e.hd; if(e.k==='sit'){ sit=true; y=-.16; legF=-1.45; armF=-.5+Math.sin(PP.t*.8+e.ph)*.15; } else { armF=-2.6+Math.sin(PP.t*2+e.ph)*.2; } }
     e.x=x; e.z=z; var ty=y+.34;
     PP.e.set(0,hd,0); PP.q.setFromEuler(PP.e); PP.Mr.compose(PP.v.set(x,e.hidden?-300:.1,z),PP.q,PP.s1||(PP.s1=new T.Vector3(1,1,1)));

@@ -181,6 +181,7 @@ XK.crowd=function(parent,actors,B){
         yieldTo(a,ps,dt);
         a.x=Math.max(B.x0,Math.min(B.x1,a.x));a.z=Math.max(B.z0,Math.min(B.z1,a.z));
         if(SI&&SI(a.x,a.z,.13)&&!SI(xs,zs,.13)){ if(!SI(a.x,zs,.13)) a.z=zs; else if(!SI(xs,a.z,.13)) a.x=xs; else { a.x=xs; a.z=zs; } }   /* 가구 속으로 걷지 않는다 */
+        else if(SI&&SI(a.x,a.z,.1)){ /* 처음부터 의자 모서리에 걸쳐 섰으면 가까운 빈 곳으로 비켜선다 */ for(var R=.08,fo=0;R<.7&&!fo;R+=.08) for(var h8=0;h8<12;h8++){ var fx=a.x+Math.cos(h8*.5236)*R, fz=a.z+Math.sin(h8*.5236)*R; if(fx<B.x0||fx>B.x1||fz<B.z0||fz>B.z1||SI(fx,fz,.14)) continue; var fk=Math.min(1,.9*dt/R); a.x+=(fx-a.x)*fk; a.z+=(fz-a.z)*fk; fo=1; break; } }
         if(!moving&&Math.hypot(a.x-xs,a.z-zs)>.25*dt){moving=true;hx=a.x-xs;hz=a.z-zs;a._st=0;}
         if(moving&&a._st>0){if(Math.hypot(a.x-a._o0,a.z-a._z0)<a._st*.4){a.sk=(a.sk||0)+dt;if(a.sk>.5){a.sk=0;a.wait=.3;pick(a);moving=false;}}else a.sk=0;}
       }
@@ -242,7 +243,7 @@ var PR={
   for(var i=0;i<6;i++)bx(u,.12,.6+rn()*.1,.3,[0xe85a8a,0x5a9ae0,0xe8c040,0x7ac07a,0xf0f0f0,0x9a6ac0][i],-.42+i*.17,.9,0);return u;},
  tv:function(p,x,z,ry,c){var u=grp(p,x,0,z,ry);bx(u,1.1,.4,.5,0x6a4a30,0,.2,0);bx(u,.8,.5,.06,0x1a1a20,0,.7,0);eb(u,.72,.42,.01,c||0x6ac0ff,0,.7,-.04,.8);return u;},
  sofa:function(p,x,z,ry,c){var u=grp(p,x,0,z,ry);bx(u,1.3,.35,.6,c||0xc86a6a,0,.2,0);bx(u,1.3,.5,.14,c||0xc86a6a,0,.55,.24);bx(u,.14,.5,.6,c||0xc86a6a,-.65,.3,0);bx(u,.14,.5,.6,c||0xc86a6a,.65,.3,0);bx(u,.3,.28,.1,0xf0e0a0,-.3,.5,.1);return u;},
- fireplace:function(p,x,z,ry,c){var u=grp(p,x,0,z,ry);bx(u,1.3,1.1,.45,0x9a8a7a,0,.55,.1);bx(u,.7,.6,.2,0x2a1a14,0,.4,-.05);es(u,.1,0xff8a2a,0,.3,-.02,1);es(u,.07,0xffd060,.1,.28,-.04,1);bx(u,1.5,.08,.5,0x7a6a5a,0,1.15,.1);return u;},
+ fireplace:function(p,x,z,ry,c){var u=grp(p,x,0,z,ry);bx(u,1.3,1.1,.45,0x9a8a7a,0,.55,.1);bx(u,.7,.6,.2,0x2a1a14,0,.4,-.05);if(window.FIRE){bx(u,.5,.08,.1,0x5a3a24,0,.16,-.12);es(u,.06,0xff6a1a,-.1,.17,-.13,1);es(u,.05,0xff8a2a,.12,.17,-.13,1);FIRE.add({obj:u,y:.17,z:-.12,s:.5});}else{es(u,.1,0xff8a2a,0,.3,-.02,1);es(u,.07,0xffd060,.1,.28,-.04,1);}bx(u,1.5,.08,.5,0x7a6a5a,0,1.15,.1);return u;},
  workbench:function(p,x,z,ry,c){var u=grp(p,x,0,z,ry);bx(u,1.4,.08,.6,0xb08a58,0,.8,0);[-1,1].forEach(function(s){bx(u,.08,.8,.5,0x8a6a44,s*.62,.4,0);});bx(u,.4,.04,.1,0x9a9aa2,-.3,.86,0);bx(u,.07,.07,.3,0x8a5a38,.2,.86,0);bx(u,.12,.08,.12,0xd8a050,.4,.88,-.1);bx(u,1.4,.6,.06,0x8a6a44,0,1.4,.28);bx(u,.07,.5,.02,0xb0b0b8,-.4,1.4,.24);bx(u,.07,.3,.02,0xb0b0b8,0,1.45,.24);return u;},
  hay:function(p,x,z,ry,c){var u=grp(p,x,0,z,ry);bx(u,.8,.5,.6,0xe0c060,-.4,.25,0);bx(u,.8,.5,.6,0xd8b850,.4,.25,0);bx(u,.8,.5,.6,0xe8cc70,0,.75,0);cy(u,.03,.03,1.1,0x8a6a44,.7,.55,.3,0,5);return u;},
  wheel:function(p,x,z,ry,c){var u=grp(p,x,1.5,z,ry);var r=M(TORG(.4,.05,PI*2),MAT(0x8a5a38),u,0,0,.1);for(var i=0;i<4;i++){var s=bx(u,.04,.8,.04,0x8a5a38,0,0,.1);s.rotation.z=i*PI/4;}sp(u,.07,0xe0c060,0,0,.1);return u;},

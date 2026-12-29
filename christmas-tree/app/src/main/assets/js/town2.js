@@ -87,6 +87,8 @@ var STAMPS=T2.STAMPS=[
  ['cook','🍳','포차 요리사','포차 요리 미니게임 완료'],['toss','🎯','콩주머니 명사수','던지기 게임 완료'],['rhythm','🎵','버스킹 가수','리듬 게임 완료'],['camp','⛺','캠핑','캠프파이어에서 쉬기'],
  ['bbq','🍖','바비큐','바비큐 굽기 성공'],['festival','🎪','계절 축제','계절 축제 구경'],['weather','🌈','무지개','무지개 아래에서 사진'],['odongdo','🌺','오동도','오동도 방문'],['summit','⛰️','산 정상','운해정 정상 방문']];
 var TITLES=[[3,'🌱 마을 새내기'],[8,'🧭 마을 탐험가'],[14,'🏅 마을 달인'],[20,'👑 마을 이장님'],[STAMPS.length,'🌟 전설의 여행자']];
+/* 한 주의 번호: 이 전화기 시각으로 일요일 0시에 바뀐다(세계 표준시로 세면 한국에서는 일요일 아침 9시에 바뀌어, 새벽에 산 무가 9시에 썩었다) */
+T2.week=function(t){ var d=t?new Date(t):new Date(); return Math.floor(((d.getTime()-d.getTimezoneOffset()*60000)/86400000+4)/7); };
 T2.stamp=function(id){ var D=load(); if(D.stamps[id]) return false; var s=null; for(var i=0;i<STAMPS.length;i++) if(STAMPS[i][0]===id) s=STAMPS[i]; if(!s) return false; D.stamps[id]=Date.now(); var n=Object.keys(D.stamps).length;
   toast('🎫 도장 획득! '+s[1]+' '+s[2]+'  ('+n+'/'+STAMPS.length+')'); T2.persist(); TITLES.forEach(function(t){ if(n>=t[0]&&!D.titles[t[0]]){ D.titles[t[0]]=1; T2.persist(); setTimeout(function(){ toast('🏆 칭호 획득! '+t[1]); T2.confetti(30); },1800); } }); return true; };
 T2.stampCount=function(){ return Object.keys(load().stamps).length; };
