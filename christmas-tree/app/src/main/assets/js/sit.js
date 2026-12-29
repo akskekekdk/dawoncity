@@ -8,6 +8,7 @@ function gy(x,z){ return window.GH?GH(x,z):0; }
 function pick(a){ var s; for(var k=0;k<6;k++){ s=a[Math.random()*a.length|0]; if(s!==last) break; } return last=s; }
 /* 앉아 있는 동안의 한마디: 시각·날씨·계절·앞에 보이는 것에 맞춘다 */
 function line(b){ var h=T2.hour(), w=window.WEATHER&&WEATHER.kind, sn=T2.season(), L=[], x=b.x+Math.sin(b.h)*7, z=b.z+Math.cos(b.h)*7;
+  if(b.fire) return pick(['🔥 타닥타닥, 장작 타는 소리가 포근해요','🍡 마시멜로가 노릇노릇 익어 가요','✨ 불티가 밤하늘로 올라가요','🧤 불 쪽으로 손을 뻗으니 따뜻해요','🐶 강아지가 불 앞에서 꾸벅꾸벅 졸아요','🎸 어디선가 기타 소리가 들려와요']);
   if(b.stop) L.push('🚌 버스가 오는지 길 저쪽을 내다봤어요','🚏 정류장 지붕 아래라 아늑해요');
   if(COL.inWater(x,z)) L.push('🌊 물결이 반짝이는 걸 한참 바라봤어요','🦆 물 냄새가 나는 바람이 불어와요');
   if(w==='rain'||w==='storm') L.push('🌧️ 우산에 떨어지는 빗소리가 좋아요'); else if(w==='snow') L.push('❄️ 어깨에 눈이 살짝 내려앉았어요','☕ 따뜻한 코코아 생각이 나요');
@@ -37,6 +38,6 @@ function raise(G){ (window.__RP_STOPS||[]).forEach(function(g){ var y=gy(g.posit
 G3.register('sit',{ build:function(G){ T2=window.T2; COL=T2.COL; T2.late(function(){ raise(G); (window.__RP_STOPS||[]).forEach(function(g){ var h=g.rotation.y, q=[g.position.x-Math.sin(h)*.2,g.position.z-Math.cos(h)*.2]; B.push({x:q[0],z:q[1],h:h,y:g.position.y+.54,abs:1,w:.65,stop:1}); }); B.forEach(function(b){ if(!b.c) b.k=Math.round(b.x)+','+Math.round(b.z); }); });
     ['enterRoom'].forEach(function(n){ var f=window[n]; if(typeof f==='function') window[n]=function(){ if(S.on) drop(); return f.apply(this,arguments); }; });   /* 앉은 채로 건물에 들어가면 일어난 모습으로 */
     T2.STAMPS&&T2.STAMPS.push(['bench5','🪑','벤치 탐험가','마을 벤치 5곳에 앉아 보기']);
-    T2.ac.api.dynHooks.unshift(function(P){ if(S.on) return {x:P.px,z:P.pz,l:'🧍 일어나기',a:S.up}; if(!near||busy()||window.PIGGY&&PIGGY.on||P.swim) return null; if(near.stop&&window.BUS&&BUS.nearStop&&BUS.nearStop(P.px,P.pz)) return null; /* 체험 자리 한가운데에 더 가까우면 체험 단추가 먼저 */ var RS=window.RIDE&&RIDE.stops||[], nd=Math.hypot(near.x-P.px,near.z-P.pz); for(var i=0;i<RS.length;i++){ var q=RS[i], qd=Math.hypot(q.x-P.px,q.z-P.pz); if(qd<q.r&&qd<nd&&(!q.when||q.when())) return null; } return {x:P.px,z:P.pz,l:near.stop?'🚏 정류장 의자에 앉기':'🪑 벤치에 앉기',a:function(){ near&&S.start(near); }}; }); },
+    T2.ac.api.dynHooks.unshift(function(P){ if(S.on) return {x:P.px,z:P.pz,l:'🧍 일어나기',a:S.up}; if(!near||busy()||window.PIGGY&&PIGGY.on||P.swim) return null; if(near.stop&&window.BUS&&BUS.nearStop&&BUS.nearStop(P.px,P.pz)) return null; /* 체험 자리 한가운데에 더 가까우면 체험 단추가 먼저 */ var RS=window.RIDE&&RIDE.stops||[], nd=Math.hypot(near.x-P.px,near.z-P.pz); for(var i=0;i<RS.length;i++){ var q=RS[i], qd=Math.hypot(q.x-P.px,q.z-P.pz); if(qd<q.r&&qd<nd&&(!q.when||q.when())) return null; } return {x:P.px,z:P.pz,l:near.stop?'🚏 정류장 의자에 앉기':near.fire?'🔥 불가에 앉기':'🪑 벤치에 앉기',a:function(){ near&&S.start(near); }}; }); },
   update:function(dt,G){ var s=G.state(), P=s.P; if(S.on){ if(s.MODE!=='hub'||busy()||P.seat!==mine[0]||Math.hypot(P.px-S.px,P.pz-S.pz)>.6) drop(); return; } nt-=dt; if(nt<=0){ nt=.25; near=s.MODE==='hub'?find(P):null; } } });
 })();

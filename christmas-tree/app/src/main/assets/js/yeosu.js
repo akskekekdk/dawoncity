@@ -13,7 +13,7 @@ var G3=window.G3, COL=window.COL;
 window.WORLD_RESERVE=window.WORLD_RESERVE||[]; window.WORLD_RESERVE.push([30,262,45]);
 window.ROOM_BUILDERS=window.ROOM_BUILDERS||{}; window.ROOM_PORTALS=window.ROOM_PORTALS||{}; window.ROOM_META=window.ROOM_META||{}; window.STORIES=window.STORIES||{};
 var R=window.ROOM_BUILDERS;
-var FONT='"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic","Noto Color Emoji",system-ui,sans-serif';
+var FONT='"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif,"Noto Color Emoji"';
 var _s=4242; function rnd(){ _s=(_s*1664525+1013904223)>>>0; return _s/4294967296; } function rr(a,b){ return a+(b-a)*rnd(); }
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); } function wrap(a){ while(a>PI)a-=PI*2; while(a<-PI)a+=PI*2; return a; }
 

@@ -1,7 +1,7 @@
 /* experiences5.js — 🍢 어묵 꼬치 · 🔬 현미경 · 💎 수정 두드리기 · 🚄 차창 풍경. 점수·보상 없음. */
 (function(){ if(!window.EXP) return;
 var PI=Math.PI;
-function fontKR(px,w){ return (w||'700')+' '+px+'px "Noto Sans KR","Noto Color Emoji",system-ui,sans-serif'; }
+function fontKR(px,w){ return (w||'700')+' '+px+'px "Noto Sans KR",system-ui,sans-serif,"Noto Color Emoji"'; }
 var AC=null; function tone(f,d,type,v){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); var o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime; o.type=type||'sine'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(v||0.25,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+(d||2)); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+(d||2)+0.05); }catch(e){} }
 function ov(title,bg,done){ var o=EXP.overlay(bg), cv=document.createElement('canvas'); cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;touch-action:none'; o.appendChild(cv);
   var S={g:cv.getContext('2d'),W:0,H:0,alive:true}; function fit(){ var d=Math.min(2,devicePixelRatio||1); S.W=innerWidth; S.H=innerHeight; cv.width=S.W*d; cv.height=S.H*d; S.g.setTransform(d,0,0,d,0,0); } fit(); addEventListener('resize',fit);

@@ -304,7 +304,7 @@ G3.register('characters', {
       // 걷기 애니메이션
       var sw = s.carried ? 0 : Math.sin(WP)*WA;
       if(s.carried&&!isDog){ c.legL.rotation.x=0.9; c.legR.rotation.x=0.9; c.armL.rotation.x=1.25; c.armR.rotation.x=1.25; continue; }
-      if(s.carried&&isDog){ continue; }
+      if(s.carried&&isDog){ c.legL.rotation.x=c.legR.rotation.x=1.25; c.legBL.rotation.x=c.legBR.rotation.x=-1.2; if(c.tail) c.tail.rotation.z=Math.sin(performance.now()*.012)*.35; continue; }
       if(isDog){
         // 트롯: 대각선 다리 동위상
         var a=sw*0.85, tt2=performance.now()*0.001;
@@ -326,13 +326,15 @@ G3.register('characters', {
       if(k==='M3'&&data.P&&data.P.carried){ c.armL.rotation.x=c.armR.rotation.x=-.62; }   // 업은 사람은 두 손을 뒤로 받친다
       else if(s.emo) gesture(c,g,s,dt,isDog);
     }
-    // 업어달라하기: 여자는 남자(파랑) 등에, 강아지는 여자 등에 — 남자의 위치·방향·출렁임을 그대로 따라 한 몸처럼 이동
+    // 업어달라하기: 여자는 남자(파랑) 등에, 강아지는 여자 머리 위에 — 남자의 위치·방향·출렁임을 그대로 따라 한 몸처럼 이동
     if(data.P && data.P.carried && this._chars.M3 && this._chars.P && this._chars.D3){
       var mg=this._chars.M3.group, wg=this._chars.P.group, dg=this._chars.D3.group, yw=mg.rotation.y, sy=Math.sin(yw), cy=Math.cos(yw);
       var zo=data.P.zoff||0.2, yo=data.P.yoff||0.5;
       wg.position.set(mg.position.x+sy*zo, mg.position.y+yo, mg.position.z+cy*zo); wg.rotation.y=yw;
-      var dz2=(data.D3.zoff||0.42)-zo, dy2=(data.D3.yoff||1.0)-yo;
-      dg.position.set(wg.position.x+sy*dz2, wg.position.y+dy2, wg.position.z+cy*dz2); dg.rotation.y=yw;
-    }
+      /* 강아지는 여자 머리 위에 엎드려 탄다. 머리 높이는 업는 순간 한 번 잰다(머리 모양·모자에 따라 다르다) */
+      if(!this._pt){ wg.updateMatrixWorld(true); var pt=0, pb=new THREE.Box3(); (function top(o){ if(!o.visible) return; if(o.isMesh&&o.geometry&&!(o.material&&o.material.opacity===0)){ if(!o.geometry.boundingBox) o.geometry.computeBoundingBox(); pb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if(isFinite(pb.max.y)) pt=Math.max(pt,pb.max.y-wg.position.y); } o.children.forEach(top); })(wg); this._pt=Math.min(1.8,Math.max(.5,pt)); }
+      var dz2=.02, dy2=this._pt*.92-.13+Math.abs(Math.sin((data.M3.bob||0)*.5))*.02;
+      dg.position.set(wg.position.x+sy*dz2, wg.position.y+dy2, wg.position.z+cy*dz2); dg.rotation.set(0,yw,0);
+    } else this._pt=0;
   }
 });

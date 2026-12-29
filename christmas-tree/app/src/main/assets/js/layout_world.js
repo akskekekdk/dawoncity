@@ -24,7 +24,7 @@ G3.register('layout',{ build:function(G){
   BANDS.forEach(function(b){ var m=new T.Mesh(new T.PlaneGeometry(x1-x0,b[1]-b[0],Math.ceil((x1-x0)/14),Math.ceil((b[1]-b[0])/14)),G.mat(0x4a8ac8,{roughness:.2})); m.rotation.x=-Math.PI/2; m.position.set((x0+x1)/2,0.06,(b[0]+b[1])/2); root.add(m); });
   /* 강둑: 물띠 안에서만 굽이치고 폭이 변한다(띠 밖의 건물·길은 그대로). x=300 에서는 서쪽 강(waterround.js)의 폭과 맞춰 이어진다 */
   var WEST=[[459,471],[605,621],[743,761],[801,837],[901,917],[961,971]];
-  function shore(q,x){ var b=BANDS[q], M=(b[1]-b[0])*.36, u=.5+.31*Math.sin(x/43+q*1.9)+.19*Math.sin(x/19+q*3.1), lo=b[0]+1+M*u+.35*Math.sin(x/6.7+q), hi=b[1]-1-M*(1-u)+.35*Math.sin(x/7.9+q*2), t=Math.max(0,Math.min(1,(x-301)/45)); t=t*t*(3-2*t); return [WEST[q][0]+(lo-WEST[q][0])*t,WEST[q][1]+(hi-WEST[q][1])*t]; }
+  function shore(q,x){ var b=BANDS[q], M=(b[1]-b[0])*.36, u=.5+.31*Math.sin(x/43+q*1.9)+.19*Math.sin(x/19+q*3.1), lo=b[0]+1+M*u+.35*Math.sin(x/6.7+q), hi=b[1]-1-M*(1-u)+.35*Math.sin(x/7.9+q*2), t=Math.max(0,Math.min(1,(x-301)/45)); t=t*t*(3-2*t); if(!q&&NET&&NET.river){ /* 하천이 흘러드는 어귀는 둑을 터 준다: 풀띠가 강과 물길 사이를 막고 있었다 */ var rP=NET.river.P, rn=rP.length-1, rd=Math.max(0,Math.min(1,1-(Math.abs(x-rP[rn][0])-NET.river.hw[rn]-.6)/9)); lo+=(b[0]+.06-lo)*rd*rd*(3-2*rd); } return [WEST[q][0]+(lo-WEST[q][0])*t,WEST[q][1]+(hi-WEST[q][1])*t]; }
   A.shore=shore;
   COL.water(function(x,z){ if(x<300) return false; for(var q=0;q<BANDS.length;q++) if(z>BANDS[q][0]&&z<BANDS[q][1]){ var e=shore(q,x); return z>e[0]&&z<e[1]; } return false; });
   (function(){ var LB={p:[],i:[]}, SB={p:[],i:[]}, dxs=3; /* 물(0.06) 위에 얹는 둑: 풀밭 → 물가 흙 띠. 다리 상판(0.11)보다는 낮게 */

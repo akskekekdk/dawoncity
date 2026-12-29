@@ -81,6 +81,7 @@
     water:function(fn){ waters.push(fn); },
     overrideWater:function(fn){ _over=fn; },
     fixWater:function(fn){ _fix=fn; },
+    fixWaterAdd:function(fn){ var o=_fix; _fix=function(x,z){ var v=fn(x,z); return v!==undefined?v:o?o(x,z):undefined; }; },   /* 앞선 규칙보다 먼저 본다. undefined = 앞선 규칙대로 */
     carve:function(fn){ carves.push(fn); },
     rawWater:function(x,z){ for(var i=0;i<waters.length;i++){ if(waters[i](x,z)) return true; } return false; },
     bridge:function(x,z,hw,hd){ addBridge({x:x,z:z,hw:hw,hd:hd}); },

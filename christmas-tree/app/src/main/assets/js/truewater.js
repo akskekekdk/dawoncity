@@ -1,0 +1,32 @@
+/* truewater.js — 💧 보이는 물과 헤엄치는 물을 맞춘다.
+ *  물 판정은 자리 고르기(배치)에도 쓰이므로 처음부터 바꾸면 마을 배치가 흔들린다 → 배치가 다 끝난 뒤(solidfill 끝) 마지막 규칙으로만 얹는다.
+ *   · 동쪽 평원의 강: 물띠 전체를 물로 치는 규칙이 있어 풀이 덮인 강둑에서 헤엄을 쳤다 → 그려진 물가(LAYOUT.annex.shore) 안쪽만 물
+ *   · 길이 덮어 그리지 않은 징검다리 개울 자리: 물 그림이 없으면 땅
+ *   · 강을 통째로 덮어 물길을 끊던 숲 바닥 둘과 강가 잔디판 둘 → 물이 있는 자리만 물 밑으로 가라앉힌다(carve)
+ *  또 지역마다 조금씩 다른 연두색 바닥판이 네모난 금을 그리며 맞닿아 있던 것을 한 가지 풀색으로 맞춘다(lawn).
+ *  window.TRUEWATER
+ */
+(function(){
+'use strict';
+var TW=window.TRUEWATER={done:false}; if(!window.COL||!COL.fixWaterAdd) return;
+var T=window.THREE, GRASS=0x8acb6a, OLD={0x9ec98a:1,0x86c866:1,0x8ad06a:1,0x9ad070:1,0x93d46e:1,0x7ac85a:1,0x78c060:1,0x93cc68:1,0xa6d878:1,0x8ccc66:1,0x7fc15f:1,0x6fb85a:1};
+/* 넓은 잔디 바닥판만: 같은 재질을 나무·지붕이 함께 쓸 수 있어 색을 바꾸지 않고 새 재질로 갈아 끼운다 */
+TW.lawn=function(G){ var n=0, MS={}, b=new T.Box3(); G.scene.children.forEach(function(r){ if(!/^(_ground|_ground_far|seoul|netherlands|hangang|bigmap|northland|suwon|regions|dongtan)$/.test(r.name||'')) return; r.traverse(function(o){ if(!o.isMesh||o.isInstancedMesh||!o.material||!o.material.color||o.material.map||o.material.vertexColors||o.material.transparent||!OLD[o.material.color.getHex()]) return; b.setFromObject(o); if(b.max.x-b.min.x<28||b.max.z-b.min.z<24||b.max.y>1.2) return; var m=o.material, k=[m.polygonOffset?m.polygonOffsetFactor:0,m.polygonOffset?m.polygonOffsetUnits:0,m.side].join(); if(!MS[k]){ MS[k]=G.mat(GRASS,{roughness:1}); MS[k].side=m.side; if(m.polygonOffset){ MS[k].polygonOffset=true; MS[k].polygonOffsetFactor=m.polygonOffsetFactor; MS[k].polygonOffsetUnits=m.polygonOffsetUnits; } } o.material=MS[k]; n++; }); }); TW.lawns=n; };
+/* 물 위를 덮은 바닥판: 물가 근처 세모를 잘게 나눈 뒤 물 위의 점만 가라앉힌다 → 물가선이 물 그림의 굽은 선을 따른다 */
+function carve(o,D){ var g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(), P=g.attributes.position, inv=new T.Matrix4().copy(o.matrixWorld).invert(), v=new T.Vector3(), out=[], sunk=0, W=window.WATERMASK; /* 0 모두 땅, 1 모두 물, 2 물가가 지나간다 */ function mix(t,m){ var n=Math.min(40,Math.max(1,Math.ceil(Math.sqrt(m)/.7))), w=0, d=0; for(var a=0;a<=n;a++) for(var b=0;b<=n-a;b++){ var u=a/n, q=b/n, r=1-u-q; if(W(t[0].x*u+t[1].x*q+t[2].x*r,t[0].z*u+t[1].z*q+t[2].z*r)) w=1; else d=1; if(w&&d) return 2; } return w; }
+  function put(t){ var up=(t[1].z-t[0].z)*(t[2].x-t[0].x)-(t[1].x-t[0].x)*(t[2].z-t[0].z); if(up>=0) out.push(t[0],t[1],t[2]); else out.push(t[0],t[2],t[1]); }
+  function cut(t,d){ var a=t[0].distanceToSquared(t[1]), b=t[1].distanceToSquared(t[2]), c=t[2].distanceToSquared(t[0]), m=Math.max(a,b,c); if(d<=0||m<.14||m>.5&&mix(t,m)!==2){ put(t); return; } var i=m===a?0:m===b?1:2, p=t[i], q=t[(i+1)%3], r=t[(i+2)%3], h=p.clone().lerp(q,.5); cut([p,h,r],d-1); cut([h,q,r],d-1); }
+  for(var i=0;i+2<P.count;i+=3) cut([0,1,2].map(function(k){ return new T.Vector3().fromBufferAttribute(P,i+k).applyMatrix4(o.matrixWorld); }),D||18);
+  var A=new Float32Array(out.length*3); out.forEach(function(p,n){ var y=p.y; if(W(p.x,p.z)){ y=-.35; sunk++; } v.set(p.x,y,p.z).applyMatrix4(inv); A[n*3]=v.x; A[n*3+1]=v.y; A[n*3+2]=v.z; }); if(!sunk) return 0; var ng=new T.BufferGeometry(); ng.setAttribute('position',new T.BufferAttribute(A,3)); v.set(0,1,0).transformDirection(inv); var NN=new Float32Array(A.length); for(i=0;i<out.length;i++){ NN[i*3]=v.x; NN[i*3+1]=v.y; NN[i*3+2]=v.z; } ng.setAttribute('normal',new T.BufferAttribute(NN,3)); ng.computeBoundingSphere(); o.geometry=ng; return out.length/3; }
+TW.carve=function(G){ var t0=performance.now(), b=new T.Box3(), L=[]; TW.cut=[]; ['citynet','northland'].forEach(function(nm){ var r=G.scene.getObjectByName(nm); if(r) r.traverse(function(o){ if(!o.isMesh||o.isInstancedMesh) return; if(nm==='citynet'&&o.name!=='cn_park') return; if(nm==='northland'&&(o.material.transparent||!/^(8acb6a|9ad070|78c060|93cc68|7fc15f)$/.test(o.material.color.getHexString()))) return; o.updateMatrixWorld(); b.setFromObject(o); if(b.max.y<.1||b.max.x-b.min.x>120) return; for(var i=0;i<4;i++){ var R=[[231,461,30],[190,968,28],[230,820,50],[-230,830,50]][i]; if(Math.abs((b.min.x+b.max.x)/2-R[0])<12&&Math.abs((b.min.z+b.max.z)/2-R[1])<12) L.push(o); } }); }); L.forEach(function(o){ TW.cut.push([o.name||o.parent.name,carve(o)]); });
+  if(window.GROUNDMAP&&GROUNDMAP.wetAgain) TW.wet=GROUNDMAP.wetAgain(function(x,z){ return WATERMASK(x,z); }); TW.ms=Math.round(performance.now()-t0); };
+/* 동쪽 평원(잔디 높이 .13)으로 옮겨 온 명소의 납작한 연못·마당이 잔디 밑에 묻혀 있었다(연잎만 풀밭에 떠 있었다) → 잔디 위로 올린다. [뿌리, x, z] */
+var SUNK=[['suwon',955,878],['suwon',611,711],['suwon',610,705],['suwon',1126,405],['lm_dsr',376,510],['lm_dsr',376,520],['lm_dsr',376,507],['landmarks_world',427,688]];
+TW.lift=function(G){ var b=new T.Box3(), n=0; SUNK.forEach(function(q){ var r=G.scene.getObjectByName(q[0]); if(r) r.traverse(function(o){ if(!o.isMesh||o.isInstancedMesh||o.userData.tw) return; b.setFromObject(o); if(b.max.y>.127||b.max.y<-.1||b.max.y-b.min.y>.12||b.max.x-b.min.x<2||Math.abs((b.min.x+b.max.x)/2-q[1])>1.5||Math.abs((b.min.z+b.max.z)/2-q[2])>1.5) return; if(b.max.x-b.min.x>60) return; o.userData.tw=1; o.position.y+=.115+(b.max.y<.045?.01:0); o.updateMatrixWorld(); var m=o.material.clone(); m.onBeforeCompile=o.material.onBeforeCompile; m.customProgramCacheKey=o.material.customProgramCacheKey; m.polygonOffset=true; m.polygonOffsetFactor=m.polygonOffsetUnits=-8-Math.round(b.max.y*40); o.material=m; n++; }); }); TW.lifted=n; };
+TW.run=function(G){ if(TW.done) return; TW.done=true; try{ if(window.WATERMASK) TW.carve(G); TW.lift(G); }catch(e){ console.warn('[truewater]',e); } var A=window.LAYOUT&&LAYOUT.annex, B=A&&A.bands||[], sh=A&&A.shore, NET=window.LAYOUT&&LAYOUT.net, ST=(window.__tmSites||[]).filter(function(s){ return s[0]==='stones'; });
+  /* 다리 상판(찻길·보도) 언저리인가. 다리 자리 사각형이 상판보다 3m 씩 넓어 난간 밖 물 위를 걸었다 */ function dry(x,z){ return !window.T2||!T2.pave||T2.pave(x,z)||T2.pave(x+.55,z)||T2.pave(x-.55,z); }
+  COL.fixWaterAdd(function(x,z){ var i; if(x>=302){ if(!sh) return undefined; for(i=0;i<B.length;i++) if(z>B[i][0]-.01&&z<B[i][1]+.01){ var e=sh(i,x); if(z>e[0]+.2&&z<e[1]-.2) return dry(x,z)?undefined:true; if(z>e[0]&&z<e[1]||NET&&NET.riverWater&&NET.riverWater(x,z)) return undefined; return false; } return undefined; }
+    for(i=0;i<ST.length;i++) if(Math.abs(x-ST[i][1])<10.01&&Math.abs(z-ST[i][2])<1.81) return window.WATERMASK&&WATERMASK(x,z)?undefined:false;
+    if(x<-300&&z>532&&z<598) return window.WATERMASK&&WATERMASK(x,z)?undefined:false; /* 화산 서쪽 끝 풀밭 */
+    return undefined; }); };
+})();

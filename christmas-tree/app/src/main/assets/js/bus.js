@@ -156,7 +156,7 @@ function mkStopMesh(st,name,line){
   var g=new T.Group(), G=G3, M=function(c,o){ return G.mat(c,o); };
   function box(w,h,d,c,x,y,z,o){ var m=new T.Mesh(new T.BoxGeometry(w,h,d),M(c,o)); m.position.set(x,y,z); g.add(m); return m; }
   box(0.08,2.6,0.08,0x55585e,0,1.3,0);
-  var tex=labelTex('🚌 '+name,'#1d3b66','#ffffff',384,96,'700 30px "Noto Sans KR","Noto Color Emoji",system-ui'); var pl=new T.Mesh(new T.PlaneGeometry(1.5,0.38),planeMat(tex)); pl.position.set(0,2.35,0.06); g.add(pl); var pl2=pl.clone(); pl2.position.z=-0.06; pl2.rotation.y=PI; g.add(pl2);
+  var tex=labelTex('🚌 '+name,'#1d3b66','#ffffff',384,96,'700 30px "Noto Sans KR",system-ui,sans-serif,"Noto Color Emoji"'); var pl=new T.Mesh(new T.PlaneGeometry(1.5,0.38),planeMat(tex)); pl.position.set(0,2.35,0.06); g.add(pl); var pl2=pl.clone(); pl2.position.z=-0.06; pl2.rotation.y=PI; g.add(pl2);
   var cols=st.lines.map(function(l){ return l.col; }); cols.forEach(function(c,i){ box(0.3,0.16,0.04,c,-0.55+i*0.35,2.0,0.05); });
   // 작은 대기 지붕
   box(1.5,0.08,0.7,0x4a6a8a,0,2.45,0.05,{transparent:true,opacity:0.0}).visible=false;

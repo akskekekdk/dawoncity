@@ -13,7 +13,7 @@ window.ROOM_META=window.ROOM_META||{};
 window.STORIES=window.STORIES||{};
 var R=window.ROOM_BUILDERS, G=null;
 var GC={}, MC={};
-var FONT='"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic","Noto Color Emoji",system-ui,sans-serif';
+var FONT='"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif,"Noto Color Emoji"';
 var XK=window.XKIT={};
 
 /* ───────── 기본 도우미 ───────── */

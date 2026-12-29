@@ -33,6 +33,7 @@ G3.register('terrain_more',{ build:function(G){
     COL.water(function(x,z){ return Math.abs(x-cx)<L/2-0.5&&Math.abs(z-cz)<3.0; }); COL.bridge(cx,cz,L/2+2,1.2);
     var deck=new T.Group(); g.add(deck); var np=Math.floor((L+4)/0.55); for(i=0;i<np;i++){ var px=-(L+4)/2+0.3+i*0.55; var pl=box(deck,0.46,0.07,2.0,i%2?0xa88458:0x98744a,px,0.34,0); pl.userData.px=px; planks.push({m:pl,g:g,x:cx+px,z:cz,i:i}); }
     [-1,1].forEach(function(sd){ box(g,L+4,0.06,0.06,0xd8c8a0,0,1.05,sd*1.05); for(var k=0;k<=np;k+=3){ var px2=-(L+4)/2+0.3+k*0.55; box(g,0.05,0.7,0.05,0xd8c8a0,px2,0.7,sd*1.05); } box(g,0.3,2.4,0.3,0x6a4a30,-(L+4)/2,1.2,sd*1.2); box(g,0.3,2.4,0.3,0x6a4a30,(L+4)/2,1.2,sd*1.2); });
+    (window.__susp=window.__susp||[]).push({g:g,deck:deck,cx:cx,cz:cz,old:g.children.filter(function(o){ return o!==deck; })}); /* 밑의 개울·밧줄은 brooks.js 가 다시 놓는다 */
     plate(g,'🌉 흔들다리','살살 건너요','#7a5a30',-(L+4)/2-1.5,2.8,-3.5); });
 
   /* ⛰️ 산굴: 산을 뚫은 터널(z방향으로 지나감) */
@@ -69,7 +70,7 @@ G3.register('terrain_more',{ build:function(G){
 
   self._planks=planks; self._fish=fish; self._bamboo=bamboo; window.__terrainMore=counts;
 }, update:function(dt,G){ if(!this._r) return; var hub=G.state().MODE==='hub'; this._r.visible=hub; if(!hub) return; var P=G.state().P, t=performance.now()/1000, i;
-  var pl=this._planks; for(i=0;i<pl.length;i++){ var p=pl[i]; if(Math.abs(p.x-P.px)>12||Math.abs(p.z-P.pz)>12){ continue; } var near=Math.max(0,1-Math.abs(p.x-P.px)/6)*(Math.abs(p.z-P.pz)<2.5?1:0.3); p.m.position.y=0.34+Math.sin(t*3+p.i*0.5)*(0.02+0.05*near); p.m.rotation.z=Math.sin(t*2.4+p.i*0.7)*0.03*(1+near*2); }
+  var pl=this._planks; if(window.BROOKS&&BROOKS.root) pl.length=0; for(i=0;i<pl.length;i++){ var p=pl[i]; if(Math.abs(p.x-P.px)>12||Math.abs(p.z-P.pz)>12){ continue; } var near=Math.max(0,1-Math.abs(p.x-P.px)/6)*(Math.abs(p.z-P.pz)<2.5?1:0.3); p.m.position.y=0.34+Math.sin(t*3+p.i*0.5)*(0.02+0.05*near); p.m.rotation.z=Math.sin(t*2.4+p.i*0.7)*0.03*(1+near*2); }
   var fi=this._fish; for(i=0;i<fi.length;i++){ var f=fi[i]; if(Math.abs(f.g.position.x-P.px)>40||Math.abs(f.g.position.z-P.pz)>40) continue; var a=t*f.sp*f.dir+f.ph; f.m.position.set(Math.cos(a)*f.rr,f.y,Math.sin(a)*f.rr*0.9); f.m.rotation.y=-a+(f.dir>0?PI/2:-PI/2); }
   var bb=this._bamboo; for(i=0;i<bb.length;i++){ var b=bb[i]; if(Math.abs(b.g.position.x-P.px)>45||Math.abs(b.g.position.z-P.pz)>45) continue; b.m.rotation.z=Math.sin(t*1.2+b.ph)*0.05; b.m.rotation.x=Math.cos(t*0.9+b.ph)*0.04; } } });
 

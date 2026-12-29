@@ -162,7 +162,7 @@ function chirp(t,base){ for(var k=0;k<2+Math.floor(Math.random()*3);k++){ var o=
 function cricket(t){ for(var k=0;k<4;k++){ var o=AC.createOscillator(), g=AC.createGain(), t0=t+k*0.085; o.type='sine'; o.frequency.value=4600; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.28,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+0.06); o.connect(g); g.connect(AMB.out); o.start(t0); o.stop(t0+0.08); } }
 function ambTick(z,on,s,hub){
   if(!AC) return; ambInit(); var now=AC.currentTime, w=window.WEATHER&&WEATHER.kind, rainy=(w==='rain'||w==='storm'), storm=w==='storm', h=T2.hour(), night=T2.night();
-  var open=hub&&z!=='office', want=on&&s.amb!==0&&z!==null; AMB.out.gain.setTargetAtTime(want?s.vol*0.7:0.0001,now,0.4);
+  var open=hub&&z!=='office', want=on&&s.amb!==0&&z!==null; AMB.out.gain.setTargetAtTime(want?Math.max(.0001,(s.av==null?.55:s.av)*0.7):0.0001,now,0.4);   /* 음악 크기와 따로: 음악을 꺼도 새·물결은 들린다 */
   var rv=rainy?(hub?(storm?0.22:0.13):0.04):0, E=T2.bgm.env||{}, wv=hub?(E.high?0.1:w==='snow'?0.05:0):0, wav=hub&&E.water?0.07:0;
   AMB.rain.gain.setTargetAtTime(rv,now,0.8); AMB.wind.gain.setTargetAtTime(wv*(0.75+0.25*Math.sin(now*0.5)),now,0.8); AMB.wave.gain.setTargetAtTime(wav,now,0.8);
   var calm=hub&&!rainy&&!E.busy;
