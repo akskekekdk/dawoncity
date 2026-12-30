@@ -1,4 +1,4 @@
-/* ss_rail.js — 🚆 성수동 고가철도: 교각·상판·방음벽·자갈·침목·레일·전차선, 서쪽 끝 작은 역, 두 선로를 왕복하는 6량 열차.
+/* ss_rail.js — 🚆 성수동 고가철도: 교각·상판·방음벽·자갈·침목·레일·전차선, 서쪽 끝 작은 역, 두 선로를 왕복하는 4량 열차.
  *  교각은 칸 메시(B)에, 상판 위쪽(시야를 가릴 수 있는 것)은 48m 토막 자기 묶음으로 만든다: 3인칭 카메라와 플레이어 사이를 가리면 그 토막만 숨긴다.
  */
 (function(){
@@ -63,7 +63,7 @@ function buildSeg(u){ if(!SS.root) return; var B=new SS.Builder(); B.at(0,0,0,0)
   if(u.g){ u.g.parent&&u.g.parent.remove(u.g); u.g.children.forEach(function(m){ m.geometry.dispose(); }); }
   u.g=SS.toGroup(B,'ss_viaduct'); u.g.children.forEach(function(m){ m.updateMatrixWorld(true); }); u.cnt=0; for(var k in B.cnt) u.cnt+=B.cnt[k]; SS.root.add(u.g); }
 /* ── 열차 ── */
-var TRAIN_L=R.cars*R.car+(R.cars-1)*.5, FARX=Math.max(1960,R.x1+TRAIN_L/2+12), STOPX=Math.max(R.stop,XA+TRAIN_L/2+1.5);
+var TRAIN_L=R.cars*R.car+(R.cars-1)*.5, FARX=R.x1+TRAIN_L/2+12, STOPX=Math.max(R.stop,XA+TRAIN_L/2+1.5);
 function trainMesh(){ var B=new SS.Builder(), y0=RT+.5, H=R.ch-.35, W=R.cw/2, i, k, c; B.stage('04_train');
   for(i=0;i<R.cars;i++){ c=-TRAIN_L/2+R.car/2+i*(R.car+.5); var L=R.car, head=i===0?-1:i===R.cars-1?1:0, q=L/4;
     for(k=0;k<4;k++){ var x=c-L/2+q*(k+.5);

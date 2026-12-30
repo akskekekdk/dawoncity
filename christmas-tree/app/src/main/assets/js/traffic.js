@@ -258,7 +258,7 @@
     v.wait=false; if(window.SIGNALS&&SIGNALS.ready&&v.mesh.g.visible){ var sl=car&&!rt.isUT?SIGNALS.limit(v.x,v.z,v.h):Infinity, fl=SIGNALS.follow(v,TR.V); if(sl<tgt){ tgt=sl; if(sl<.6) v.wait=true; } if(fl<tgt){ tgt=fl; if(fl<.6) v.wait=(v.fw=(v.fw||0)+dt)<14; } else v.fw=0; }   // 빨간불·앞차
     if(window.LOOKOUT){ LKV=v; var hwv=car?.72:.3, l0=(rt.nl?(rt.med>.45?rt.med+.05:-rt.med-rt.nl*2.9):-rt.w/2-.1)+hwv-v.lane /* 가운데가 선뿐인 길은 맞은편이 비면 넘어서 비켜 간다 */, l1=(rt.nl?rt.med+rt.nl*2.9:rt.w/2+.1)-hwv-v.lane, lk=rt.isUT?LOOKOUT.car(v,dt,atV,1,-1):LOOKOUT.car(v,dt,atV,l0,l1); if(lk<tgt){ tgt=lk; if(lk<.6){ v.fw2=(v.fw2||0)+dt; v.wait=v.fw2<26; } } else v.fw2=0; }   // 세워 둔 차·버스·택시
     v.speed+=(tgt-v.speed)*Math.min(1,dt*(tgt>v.speed?1.2:tgt?3.2:4));
-    v.x+=Math.sin(v.h)*v.speed*dt; v.z+=Math.cos(v.h)*v.speed*dt;
+    var vx0=v.x, vz0=v.z; v.x+=Math.sin(v.h)*v.speed*dt; v.z+=Math.cos(v.h)*v.speed*dt; if(window.LOOKOUT&&LOOKOUT.intoTaxi&&LOOKOUT.intoTaxi(v,vx0,vz0)){ v.x=vx0; v.z=vz0; v.speed=0; }
     // 진행도: 실제 이동만큼 + 도로에서 너무 벗어나면 늦춤
     posV(v,v.s,o); var off=Math.hypot(v.x-o.x,v.z-o.z); v.s+=v.dir*v.speed*dt*(off>5+Math.abs(v.lane)*2?0.2:1)*Math.max(0.35,Math.cos(Math.min(1.2,Math.abs(ad)))); v.s=clamp(v.s,0,rt.L);
     /* 진행도를 실제 위치에 맞춘다: 어긋나 있으면 목표점이 너무 멀리 잡혀 모퉁이를 자르고 차선으로 늦게 돌아온다(크게 돌고 있을 때는 제자리 맴돌기를 막으려 맞추지 않는다) */

@@ -104,7 +104,7 @@ function face(fx,fz){ return Math.atan2(-fx,-fz); }
 function alleyAt(z,pad){ for(var i=0;i<SS.alleys.length;i++){ var a=SS.alleys[i]; if(Math.abs(z-a[0])<a[1]/2+pad) return a; } return null; }
 function laneAt(x,pad){ for(var i=0;i<SS.lanes.length;i++){ var l=SS.lanes[i], h=l[2]==='main'?K.ROAD:l[1]/2; if(Math.abs(x-l[0])<h+pad) return l; } return null; }
 function doorU(o){ return SS.doorU?SS.doorU(o)||0:0; }
-function layout(){ items=true; occ={}; spans=[]; var g=SS.rng('ssprops'), big=[28,136,248,310,420,528];
+function layout(){ items=true; occ={}; spans=[]; var g=SS.rng('ssprops'), big=SS.big;
   /* 신호등(큰길) */
   big.forEach(function(z){ var a=alleyAt(z,.1), off=a[1]>10?10.6:a[1]/2+3.2; [[-1,-1],[1,1]].forEach(function(q){ var x=CX+q[0]*3.95, zz=z+q[1]*off; if(a[1]>10) x=CX+q[0]*5.7; add({t:'signal',x:x,z:zz,sx:q[0],dir:q[1],col:{circle:.14}}); mark(x,zz,.7); }); });
   /* 큰길 전봇대와 가로등 */
@@ -124,8 +124,8 @@ function layout(){ items=true; occ={}; spans=[]; var g=SS.rng('ssprops'), big=[2
   SS.blocks.forEach(function(b){ var t=null; SS.lots.forEach(function(o){ if(o.b===b.id&&o.street==='yard') t=o; }); if(!t) return; var x0=Math.max(b.x0,b.x0<CX?b.x0:CX+6.8), x1=Math.min(b.x1,b.x1>CX?b.x1:CX-6.8), west=(b.x0+b.x1)/2<CX;
     [[x0+3.5,b.z0+2.1],[x1-3.5,b.z0+2.1],[x0+3.5,b.z1-2.1],[x1-3.5,b.z1-2.1]].forEach(function(p){ var fx0=t.x-(west?t.d:0), fx1=t.x+(west?0:t.d); if(p[0]>fx0-1.8&&p[0]<fx1+1.8&&Math.abs(p[1]-t.z)<t.w/2+1.8) return; tree(p[0],p[1],g.r(.95,1.15)); }); });
   [K.X0+8,K.X1-2].forEach(function(x,i){ for(var z=6;z<ZE-6;z+=17){ if(alleyAt(z,2.2)) continue; tree(x+(i?0:g.r(-4,8)),z+g.r(-2,2),g.r(.9,1.25)); } });
-  for(var x=K.X0+9;x<K.X1-6;x+=15){ if(Math.abs(x-CX)<6) continue; tree(x,648.7,g.r(.85,1.05)); var bx=x+7.5; put('ss_bench',bx,Y,649.2,PI,0,0,{col:{box:[.66,.25]}}); mark(bx,649.2,.8); if(g()<.35){ put('ss_person',bx+g.r(-.3,.3),Y,649.1,PI,g.i(0,3)*5+2,g.pick(TINTS),{near:1}); } }
-  for(var j=0;j<26;j++){ var wx=g.r(K.X0+4,K.X1-4); if(Math.abs(wx-CX)<5) continue; put('ss_person',wx,Y,g.r(644.6,647),face(g()<.5?1:-1,0),g.i(0,3)*5+1,g.pick(TINTS),{near:1}); }
+  for(var x=K.X0+9;x<K.X1-6;x+=15){ if(Math.abs(x-CX)<6) continue; tree(x,SS.river+8.7,g.r(.85,1.05)); var bx=x+7.5; put('ss_bench',bx,Y,SS.river+9.2,PI,0,0,{col:{box:[.66,.25]}}); mark(bx,SS.river+9.2,.8); if(g()<.35){ put('ss_person',bx+g.r(-.3,.3),Y,SS.river+9.1,PI,g.i(0,3)*5+2,g.pick(TINTS),{near:1}); } }
+  for(var j=0;j<14;j++){ var wx=g.r(K.X0+4,K.X1-4); if(Math.abs(wx-CX)<5) continue; put('ss_person',wx,Y,SS.river+g.r(4.6,7),face(g()<.5?1:-1,0),g.i(0,3)*5+1,g.pick(TINTS),{near:1}); }
   /* 골목 전봇대: 세로 골목은 양쪽 번갈아, 가로 골목은 남쪽 가장자리 */
   function doorFree(x,z){ for(var i=0;i<SS.lots.length;i++){ var o=SS.lots[i]; if(Math.abs(o.x-x)>16||Math.abs(o.z-z)>16) continue; var c=Math.cos(o.yaw), s=Math.sin(o.yaw), dx=x-o.x, dz=z-o.z, u=dx*c-dz*s, v=dx*s+dz*c; if(v<.6&&v>-1.4&&Math.abs(u-doorU(o))<1.4) return false; } return true; }
   SS.lanes.forEach(function(l,li){ if(l[2]==='main') return; var prev=null, n=0; for(var z=Z25+9+(li%3)*4;z<ZE-3;z+=23){ var s=(li%2)?1:-1, x=l[0]+s*(l[1]/2-.15), zz=z, ok=false; for(var t=0;t<6;t++){ if(!alleyAt(zz,1.2)&&doorFree(x,zz)&&free(x,zz,.4)){ ok=true; break; } zz+=1.6; }

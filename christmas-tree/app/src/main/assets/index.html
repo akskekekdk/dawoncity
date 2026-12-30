@@ -942,7 +942,7 @@ let sdt=0.033, sdr=0;
 function smoothDt(d){ if(Math.abs(d-sdt)>0.03){ sdt=d; sdr=0; return d; } sdt+=(d-sdt)*0.15; sdr+=d-sdt; const p=Math.max(-0.004,Math.min(0.004,sdr*0.12)); sdr-=p; return sdt+p; }
 /* 탈것을 탈 때는 기기가 버티면 초당 60장까지 그린다. 평균이 24ms 를 넘게 밀리면 30장으로 돌아가 30초 뒤 다시 시도한다 */
 let hfAvg=16, hfOff=0, hfN=0;
-function frameGap(ts){ const fast=!!((window.CAVE3D&&CAVE3D.on)||(window.FPV&&FPV.on)||(window.CAR&&CAR.driving)); if(!fast||ts<hfOff){ hfN=0; return 30; } const g=ts-lastFrame; if(g>4&&g<200){ hfAvg+=(g-hfAvg)*0.04; if(++hfN>75&&hfAvg>24){ hfOff=ts+30000; hfAvg=16; hfN=0; } } return 13; }
+function frameGap(ts){ if(!window.__loadDone) return 13; const fast=!!((window.CAVE3D&&CAVE3D.on)||(window.FPV&&FPV.on)||(window.CAR&&CAR.driving)); if(!fast||ts<hfOff){ hfN=0; return 30; } const g=ts-lastFrame; if(g>4&&g<200){ hfAvg+=(g-hfAvg)*0.04; if(++hfN>75&&hfAvg>24){ hfOff=ts+30000; hfAvg=16; hfN=0; } } return 13; }
 /* 느린 기기(초당 20장 아래)에서도 게임이 느린 화면처럼 굴러가지 않게: 한 프레임이 길면 0.05초 이하로 나눠 여러 번 움직이고 그리기는 한 번만 한다.
    앱이 뒤에 있다 돌아온 긴 틈(0.5초 넘음)은 한 걸음으로만 친다. 움직임 계산 자체가 무거운 기기에서는 나누지 않는다 */
 let subMs=2;
@@ -1184,7 +1184,8 @@ function proj(wx,wz){
 // 방 안에서 캐릭터가 걷는 바닥(앞쪽)
 function roomBounds(){ return {minX:28, maxX:W-28, minY:H*0.62, maxY:H-H*0.055}; }
 
-/* 마지막으로 서 있던 자리에서 이어서 시작한다. initWorld 때는 마을 넓이(TOWN)가 아직 옛 마을 크기라서 넓어진 땅(수원·서울·신시가지…)의 자리는 거른 뒤, 모듈이 다 지어진 다음(finish)과 배치가 끝난 다음(T2.late) 다시 맞춘다 */
+/* 켤 때마다 마을 지도 한가운데에서 시작한다. initWorld 때는 마을 넓이(TOWN)가 아직 옛 마을 크기라서, 모듈이 다 지어진 다음(finish)과 배치가 끝난 다음(T2.late) 다시 맞춘다 */
+const START={x:651,z:532};
 let SPAWN=null;
 function placeSpawn(late){ try{ if(!SPAWN||MODE!=='hub') return; const s=SPAWN; if(s.x<TOWN.minX||s.x>TOWN.maxX||s.z<TOWN.minZ||s.z>TOWN.maxZ) return;
   if(late){ if(Math.hypot(P.px-s.x,P.pz-s.z)>1.5||(window.SIT&&SIT.on)||(window.CAR&&CAR.driving)||['RIDE','ACT','BUS','BALLOON','TRAFFIC','CABLE','BOAT'].some(k=>window[k]&&window[k].riding)||window.TAXI&&TAXI.active) return; }
@@ -1192,13 +1193,12 @@ function placeSpawn(late){ try{ if(!SPAWN||MODE!=='hub') return; const s=SPAWN; 
 window.__placeSpawn=placeSpawn;
 function initWorld(){ hero.x=W*0.5; hero.y=H*0.72; dog.x=W*0.4; dog.y=H*0.77; man.x=W*0.38; man.y=H*0.72;
   P.px=0; P.pz=0; P.vx=0; P.vz=0; D3.px=0.42; D3.pz=-0.5; M3.px=-0.5; M3.pz=-0.12; worldInit=true;
-  try{ const sv=JSON.parse(localStorage.getItem('lastPos')||'null'); if(sv&&isFinite(sv.x)&&isFinite(sv.z)) SPAWN={x:+sv.x,z:+sv.z}; }catch(e){} placeSpawn();
+  SPAWN=window.__startAt||START; placeSpawn();
   setRoomUI(); }
-function savePos(){ try{ if(worldInit && window.__loadDone /* 불러오는 동안의 원점을 저장하지 않게 */ && MODE==='hub' && P.pz>-200 /* 무인도에서는 떠나온 자리를 남긴다 */ && !transitioning && !(window.CAR&&CAR.driving) && !(window.BOAT&&BOAT.riding) && !['RIDE','ACT','BUS','BALLOON','TAXI','TRAFFIC','CABLE','SIT'].some(k=>window[k]&&(window[k].riding||k==='TAXI'&&window[k].active)) /* 타는 중에는 마지막으로 서 있던 땅을 기억한다 */) localStorage.setItem('lastPos',JSON.stringify({x:+P.px.toFixed(2),z:+P.pz.toFixed(2)})); }catch(e){} }
 /* 누르고 있던 손가락: 앱이 뒤로 가면(전화·홈 단추) 모두 뗀 것으로 알린다 — 돌아왔을 때 차가 저절로 가거나 단추가 눌린 채 남지 않게 */
 const DOWN=new Map(); window.addEventListener('pointerdown',e=>DOWN.set(e.pointerId,e.target),true); ['pointerup','pointercancel'].forEach(n=>window.addEventListener(n,e=>DOWN.delete(e.pointerId),true));
 function liftAll(){ const L=[...DOWN]; DOWN.clear(); L.forEach(([id,t])=>{ try{ (t&&t.isConnected?t:window).dispatchEvent(new PointerEvent('pointercancel',{pointerId:id,bubbles:true,cancelable:true})); }catch(e){} }); joy.active=false; joy.dx=joy.dy=0; if(typeof PTRS!=='undefined') PTRS.clear(); pinching=false; }
-setInterval(savePos,1500); document.addEventListener('visibilitychange',()=>{ if(document.hidden){ savePos(); liftAll(); } }); window.addEventListener('pagehide',savePos);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) liftAll(); });
 
 // 층 선택 패널: ROOM_META[방].floors={label,n,id:(층)=>방id} 가 있으면 엘리베이터 패널 표시
 let _floorKey='';
@@ -2865,7 +2865,7 @@ var done=0, shown=0, el=document.getElementById('ldP'), bar=document.getElementB
  * 숫자(0~99가 적힌 긴 띠)와 막대를 transform 애니메이션으로 돌린다. 이 애니메이션은 화면 합성기가 움직이므로 모듈 하나가 몇 초씩 JS 를 붙잡아도 멈추지 않는다.
  * 속도는 '남은 퍼센트 ÷ 남은 예상 시간'. 예상 시간은 이 기기의 직전 로딩 기록(dy_ldprof)이 있으면 그 구간별 시간으로, 처음이면 HEAVY 기본 비율과 지금까지 걸린 시간으로 잡는다. */
 var LDP=(function(){
-  var HEAVY={terrain:220,buildings:200,life:190,landmarks:180,yeosu:160,detail:220,fashion:600,terrain_more:120,citynet:4390,fillmap:10560,layout_roads:1860,terrain_acts:500}, STG=[370,2760,12660,2060,1360], SV=[92,93,95,98,99,100], KEY='dy_ldprof';   // 이 밖의 스크립트는 LITE ms
+  var HEAVY={terrain:220,buildings:200,life:190,landmarks:180,yeosu:160,detail:220,fashion:600,terrain_more:120,citynet:4390,fillmap:10560,layout_roads:1860,terrain_acts:500}, STG=[370,2760,9000,14000,3000,1360], SV=[92,93,94,96,98,99,100], KEY='dy_ldprof';   // 이 밖의 스크립트는 LITE ms
   var LITE=17, n=SCRIPTS.length, cum=[0], T0=0, rec=[0], A=[], frac=0, k, prof=null, sig=n+':'+total;
   SCRIPTS.forEach(function(e,q){ var nm=(typeof e==='string'?e:e[0]).replace(/^js\/|\.js$/g,''); cum.push(cum[q]+(HEAVY[nm]||LITE)); }); STG.forEach(function(v){ cum.push(cum[cum.length-1]+v); });
   try{ prof=JSON.parse(localStorage.getItem(KEY)||'null'); if(prof&&prof.s===sig&&prof.c&&prof.c.length===cum.length&&prof.c[cum.length-1]>500){ cum=prof.c; T0=cum[cum.length-1]; } else prof=null; }catch(e){ prof=null; }

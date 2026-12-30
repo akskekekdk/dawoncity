@@ -1,5 +1,5 @@
 /* ss_layout.js — 🧱 성수동(벽돌·공장 동네) 숫자 파일. 치수·길·필지·타워 자리는 모두 여기에만 있다(다른 ss_*.js 는 복사해 적지 않고 읽기만 한다).
- *  신시가지 동쪽 바깥(x>1397)에 붙은 땅. 단위 m. 큰길은 z 방향(북 +z), 고가철도는 z=310 에서 큰길을 가로지른다.
+ *  신시가지 동쪽 바깥(x>1397)에 붙은 땅. 단위 m. 큰길은 z 방향(북 +z), 고가철도는 z=150 에서 큰길을 가로지른다(처음 넓이의 1/4: 약 204×342m).
  *  사람 키 1.5m·차 길이 2.9m 인 마을이라 높이는 실제의 0.8배, 길 폭은 실제 그대로.
  *  건물 간격 규칙(25m)은 골목으로 둘러싸인 '블록' 하나를 건물 하나로 보고 지킨다(SS.blocks: 붙어 선 가게들이 한 채). 난수는 씨앗 고정.
  */
@@ -9,28 +9,29 @@ var SS=window.SS={};
 SS.hash=function(s){ var h=2166136261, i; s=String(s); for(i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; };
 SS.rng=function(seed){ var a=SS.hash(seed); function r(){ a=(a+0x6D2B79F5)|0; var t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; } r.r=function(a,b){ return a+(b-a)*r(); }; r.i=function(a,b){ return a+Math.floor(r()*(b-a+1)); }; r.pick=function(l){ return l[Math.floor(r()*l.length)]; }; r.w=function(l){ var t=0,i,x; for(i=0;i<l.length;i++) t+=l[i][1]; x=r()*t; for(i=0;i<l.length;i++){ x-=l[i][1]; if(x<=0) return l[i][0]; } return l[0][0]; }; return r; };
 var K=SS.K={
-  X0:1397.5, X1:1806, Z0:-15, Z1:657,          // 걸을 수 있는 땅
+  X0:1397.5, X1:1602, Z0:-15, Z1:327,          // 걸을 수 있는 땅
   RZ1:1064,                                     // 강이 끝나는 북쪽(마을 경계)
-  CX:1610,                                      // 큰길 중심선 x
+  CX:1500,                                      // 큰길 중심선 x
   LANE:3.2, GUT:.4, ROAD:3.6, WALK:3.0, LINE:6.6, CURB:.12,   // 차로 폭 · 배수 띠 · 차도 반폭 · 보도 · 건축선 · 경계석
   Y:.13,                                        // 차도 높이(신시가지 땅과 같다). 보도 = Y+CURB
-  MAIN0:-6, MAIN1:640,                          // 큰길 구간
-  BACK:54.5, BACKW:5, OUT:110, OUTW:6, RING:189, RINGW:6,     // 뒷골목·바깥 골목·둘레길: 큰길에서 떨어진 거리와 폭
+  MAIN0:-6, MAIN1:310,                          // 큰길 구간
+  BACK:50, BACKW:5, RING:92, RINGW:6,     // 뒷골목·둘레길: 큰길에서 떨어진 거리와 폭
   F1:3.4, F2:2.7,                               // 1층 · 위층 높이
   FA1:4.8, FA2:3.6,                             // 공장 처마 높이 · 층마다 더함
-  RAIL:{z:310, w:9, deck:7.2, th:1.1, pier:24, gauge:1.435, tr:2.3 /* 선로 중심 ± */, cars:6, car:15.6, cw:2.5, ch:3.1, x0:1424, x1:1900, stop:1470 /* 승강장 가운데 */, plat:52},
+  RAIL:{z:150, w:9, deck:7.2, th:1.1, pier:24, gauge:1.435, tr:2.3 /* 선로 중심 ± */, cars:4, car:15.6, cw:2.5, ch:3.1, x0:1424, x1:1696, stop:1464 /* 승강장 가운데 */, plat:40},
   FULL:60, MID:112                              // |x-CX| 디테일 구역
 };
 /* 큰길을 가로지르는 골목: [z, 폭] */
-SS.alleys=[[28,6],[82,5],[136,6],[190,5],[248,6],[310,14],[366,5],[420,6],[474,5],[528,6],[582,5]];
-SS.river=640;                                    // 강변길 z(폭 7)
+SS.alleys=[[28,6],[82,5],[150,14],[206,5],[258,6]];
+SS.big=[28,150,258];                             // 신호등·횡단보도가 있는 네거리 z
+SS.river=310;                                    // 강변길 z(폭 7). 서쪽 끝이 신시가지 대로로 나간다
 /* 세로 골목: [x, 폭, 종류] */
-SS.lanes=[[K.CX-K.RING,K.RINGW,'ring'],[K.CX-K.OUT,K.OUTW,'out'],[K.CX-K.BACK,K.BACKW,'back'],[K.CX,K.ROAD*2,'main'],[K.CX+K.BACK,K.BACKW,'back'],[K.CX+K.OUT,K.OUTW,'out'],[K.CX+K.RING,K.RINGW,'ring']];
+SS.lanes=[[K.CX-K.RING,K.RINGW,'ring'],[K.CX-K.BACK,K.BACKW,'back'],[K.CX,K.ROAD*2,'main'],[K.CX+K.BACK,K.BACKW,'back'],[K.CX+K.RING,K.RINGW,'ring']];
 /* 차가 다니는 길(가운데 선). gate: 신시가지 T4 대로로 나가는 길 */
 SS.roads=(function(){ var L=[], xa=K.CX-K.RING, xb=K.CX+K.RING, st=function(a,b,n){ var o=[],i; for(i=0;i<=n;i++) o.push([a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]); return o; };
   SS.lanes.forEach(function(l){ var z0=l[2]==='main'?K.MAIN0:SS.alleys[0][0], z1=SS.river; L.push({k:l[2],w:l[1],nl:1,med:0,pts:st([l[0],z0],[l[0],z1],Math.round((z1-z0)/12))}); });
-  SS.alleys.forEach(function(a){ var gate=a[0]===28?1316.9:a[0]===310?1317.1:0; L.push({k:a[1]>10?'rail':'alley',gate:!!gate,w:a[1]>10?7.2:a[1],nl:1,med:0,pts:st([gate||xa,a[0]],[xb,a[0]],Math.round((xb-(gate||xa))/12))}); });
-  L.push({k:'river',w:7,nl:1,med:0,pts:st([xa,SS.river],[xb,SS.river],32)});
+  SS.alleys.forEach(function(a){ var gate=a[0]===28?1316.9:0; L.push({k:a[1]>10?'rail':'alley',gate:!!gate,w:a[1]>10?7.2:a[1],nl:1,med:0,pts:st([gate||xa,a[0]],[xb,a[0]],Math.round((xb-(gate||xa))/12))}); });
+  L.push({k:'river',gate:true,w:7,nl:1,med:0,pts:st([1317.1,SS.river],[xb,SS.river],24)});
   return L; })();
 /* 블록(골목으로 둘러싸인 땅) */
 SS.blocks=(function(){ var B=[], cols=[], i, j;
@@ -44,7 +45,7 @@ SS.blocks=(function(){ var B=[], cols=[], i, j;
 SS.BRICK=[0x9c4a34,0xa8553a,0x8a3f30,0xb5634a,0x7c3a2e,0xa04c40];     // 벽돌 색 6종
 SS.lots=(function(){ var L=[], R=SS.rng('seongsu-lots'), id=0;
   var TW=SS.towers=[ /* [칸(col), 줄(row), 종류, 양식, 층] 큰길에서 떨어진 블록과 북쪽 끝 */
-    [0,1,'tower',0,17],[5,1,'tower',1,15],[0,3,'apt',0,20],[5,3,'tower',2,19],[0,4,'tower',3,16],[5,5,'apt',1,21],[0,6,'tower',1,20],[5,6,'tower',0,22],[0,8,'tower',2,18],[5,8,'apt',2,20],[0,9,'apt',0,22],[5,10,'tower',3,21],[0,10,'tower',0,24],[1,11,'tower',1,22],[4,11,'tower',2,24],[5,11,'apt',1,22]];
+    [0,1,'tower',0,17],[3,2,'apt',0,20],[0,3,'apt',1,21],[3,4,'tower',2,19],[0,5,'tower',3,18],[3,5,'tower',1,22]];
   function lot(b,x,z,yaw,w,d,street){ var big=w>=22, dx=Math.abs(x-K.CX), o={id:'L'+(id++),b:b.id,x:x,z:z,yaw:yaw,w:w,d:d,street:street,kind:big?'factory':'brick'};
     o.lod=dx<=K.FULL+2?0:dx<=K.MID?1:2;
     if(big){ o.fl=R.w([[1,6],[2,3],[3,1]]); o.h=K.FA1+K.FA2*(o.fl-1); o.roof=R.w([['saw',4],['gable',3],['vault',2],['truss',1.5]]); o.skin=R.w([['brick',5],['rust',2],['white',1.5],['conc',1.5]]); o.cafe=R()<.65; o.col=R.pick(SS.BRICK); o.use=o.cafe?'cafe':'plant'; }
@@ -54,19 +55,19 @@ SS.lots=(function(){ var L=[], R=SS.rng('seongsu-lots'), id=0;
   function row(b,ax,a,z1,p,yaw,d,street,bigP){ var s=a; while(z1-s>7.5){ var left=z1-s, w=R.r(9,17); if(left>=27&&R()<bigP) w=Math.min(left,R.r(26,38)); if(left-w<9) w=left<=17.5||w>=22?left:left/2; var c=s+w/2; if(ax==='z') lot(b,p,c,yaw,w-.25,d-R()*1.6,street); else lot(b,c,p,yaw,w-.25,d-R()*1.6,street); s+=w; } }
   var H=Math.PI/2;
   SS.blocks.forEach(function(b){ var t=TW.filter(function(q){ return q[0]===b.col&&q[1]===b.row; })[0], W=b.x1-b.x0, D=b.z1-b.z0, cx=(b.x0+b.x1)/2, cz=(b.z0+b.z1)/2;
-    if(b.row===5||b.row===6) b.rail=true;
+    if(Math.abs((b.z0+b.z1)/2-K.RAIL.z)<45) b.rail=true;
     if(t){ /* 타워 블록: 가운데 한 동 + 앞마당. 나머지 필지는 비운다 */
       var tw=t[2]==='apt'?Math.min(W-14,40):Math.min(W-12,30), td=t[2]==='apt'?13:Math.min(D-16,24), west=cx<K.CX, f=west?-H:H; b.tower=true;
       L.push({id:'L'+(id++),b:b.id,x:cx+(west?1:-1)*td/2,z:cz,yaw:f,w:Math.min(tw,D-10),d:td,street:'yard',kind:t[2],style:t[3],fl:t[4],h:3.8+2.7*(t[4]-1),lod:2,seed:'ssT'+id}); return; }
     /* yaw: 앞(−z)이 −x 를 보려면 +90°, +x 를 보려면 −90° (THREE 회전: (0,0,−1)·Ry(θ)=(−sinθ,0,−cosθ)) */
-    var mw=b.col===3, me=b.col===2, dep=(W-3)/2, bigP=(b.col===2||b.col===3)?.20:(b.col===1||b.col===4)?.17:.24;
-    var stW=['ring','out','back','main','back','out'][b.col], stE=['out','back','main','back','out','ring'][b.col];
+    var dep=(W-3)/2, bigP=(b.col===1||b.col===2)?.20:.20;
+    var stW=['ring','back','main','back'][b.col], stE=['back','main','back','ring'][b.col];
     if(W>60){ dep=22; }
     row(b,'z',b.z0+.3,b.z1-.3,b.x0+.15,H,dep,stW,bigP); row(b,'z',b.z0+.3,b.z1-.3,b.x1-.15,-H,dep,stE,bigP);
     if(W>60) row(b,'x',b.x0+dep+4,b.x1-dep-4,b.z0+.3,0,Math.min(20,D/2-2),'alley',.1), row(b,'x',b.x0+dep+4,b.x1-dep-4,b.z1-.3,Math.PI,Math.min(20,D/2-2),'alley',.1);
   });
   /* 그래픽 벽 4곳: 큰길에 붙은 공장 가운데 고가철도에서 가까운 순(양쪽 두 채씩). 이 벽은 창 없이 비워 두고 간판 담당이 큰 그림을 그린다 */
-  var G=L.filter(function(o){ return o.kind==='factory'&&o.street==='main'; }).sort(function(a,b){ return Math.abs(a.z-250)-Math.abs(b.z-250); }), n={};
+  var G=L.filter(function(o){ return o.kind==='factory'&&o.street==='main'; }).sort(function(a,b){ return Math.abs(a.z-K.RAIL.z)-Math.abs(b.z-K.RAIL.z); }), n={};
   G.forEach(function(o){ var s=o.x<K.CX?'w':'e'; n[s]=n[s]||0; if(n[s]<2){ n[s]++; o.graphic=1; } });
   return L; })();
 /* 앞면 기준 좌표(u: 앞면을 따라 오른쪽 +, v: 밖으로 −/안으로 +)를 세계 좌표로 */
@@ -79,5 +80,5 @@ SS.pave=function(x,z){ if(!SS.in(x,z)) return 0; var i,l,d; d=Math.abs(x-K.CX); 
 SS.gh=function(x,z){ if(z>K.Z1) return 0; var d=Math.abs(x-K.CX); if(d>K.ROAD&&d<=K.LINE+.05){ for(var i=0;i<SS.alleys.length;i++){ var a=SS.alleys[i], e=Math.abs(z-a[0])-a[1]/2; if(e<=0) return K.Y; if(e<1.2) return K.Y+K.CURB*e/1.2; } if(z>SS.river-4.5) return K.Y; var q=Math.min(1,(d-K.ROAD)/.12); return K.Y+K.CURB*q; } return K.Y; };
 /* 강: 강변 산책로 북쪽 전부. 성수동 밖 동쪽으로는 신시가지 물띠가 이어지지 않는다 */
 SS.wet=function(x,z){ return x>K.X0&&z>K.Z1; };
-SS.cams={ S1:{p:[1610.5,30,200],t:[1610.5,4,310]}, S2:{p:[1612.4,1.75,235],t:[1610.8,6,310]}, S3:{p:[1609,7,160],t:[1610,10,310],fov:20} };
+SS.cams={ S1:{p:[1500.5,30,45],t:[1500.5,4,150]}, S2:{p:[1502.4,1.75,80],t:[1500.8,6,150]}, S3:{p:[1499,7,8],t:[1500,10,150],fov:20} };
 })();

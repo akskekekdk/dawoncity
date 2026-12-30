@@ -10,7 +10,7 @@
  * index.html 의 로더가 PRELOAD.run(ui, done) 을 부른다(ui = {pct(v), label(s)}).
  */
 (function(){
-var MAX_TOTAL=75000;           // 이 단계 전체 상한(ms)
+var MAX_TOTAL=180000;           // 이 단계 전체 상한(ms)
 var FRAMES=30;                 // 구동 지연 초기화(예: 페인트 25프레임)를 끝내기 위해 그릴 프레임 수
 var P=window.PRELOAD={ ms:{}, timeouts:[], info:{} };
 function now(){ return performance.now(); }
@@ -53,17 +53,31 @@ function warmAudio(){
   ['pointerdown','touchstart','keydown'].forEach(function(ev){ window.addEventListener(ev,go,true); });
   P.info.audioState=c.state; }
 
+/* ── 둘레(±NEAR m)를 위에서 한 번 그려 본다: 모양·텍스처가 GPU 에 올라가고 재질이 실제 조명으로 컴파일되어, 첫 걸음에 몰아서 올라가지 않는다 ── */
+var NEAR=95;
+function drawNear(){ var R=G3.renderer, P0=G3.state().P, T=window.THREE, rt=new T.WebGLRenderTarget(64,64), cam=new T.OrthographicCamera(-NEAR,NEAR,NEAR,-NEAR,.1,240), fog=G3.scene.fog, nr=fog&&fog.near, fr=fog&&fog.far, k=G3.curve?G3.curve():0;
+  cam.up.set(0,0,-1); cam.position.set(P0.px,140,P0.pz); cam.lookAt(P0.px,0,P0.pz); cam.updateMatrixWorld(); if(fog){ fog.near=1e4; fog.far=2e4; }
+  try{ if(G3.setCurveOnly) G3.setCurveOnly(0); R.setRenderTarget(rt); R.render(G3.scene,cam); } finally{ R.setRenderTarget(null); if(G3.setCurveOnly) G3.setCurveOnly(k); if(fog){ fog.near=nr; fog.far=fr; } rt.dispose(); } }
+
+/* ── 예전엔 화면이 열린 뒤에 조금씩 하던 일. 끝났는지 이름별로 본다(고장 난 것은 기다리지 않는다) ── */
+function pend(l){ return l.filter(function(q){ var m=window[q[0]]; return m&&!q[1](m); }).map(function(q){ return q[0]; }); }
+var D1=function(m){ return m.done||m.bad||m.err; };
+var FIRST=[['LINEFILL',D1],['GROUNDFIX',D1],['GROUNDMAP',D1],['SOLIDFILL',D1],['CURVEFIX',D1],['SS',function(m){ return !m.link||m.linked||SOLIDFILL.bad; }]],
+    THEN=[['ROADSIDE',function(m){ return m.full; }],['LAMPGLOW',D1],['REALTOWN',function(m){ return m.warm||m.err||now()-GO>5000; }],['SCATTER',function(m){ return !m.on||m.stale||m.cells>0; }],['NEARCULL',function(m){ return !m.on||m.ready; }],['SLIM',function(m){ return m.done||m.off; }],['LOD',function(m){ return !m.on||m.n>0; }]];
+
 /* ── 단계 정의 ── */
-var WARM={R:null,orig:null};
+var GO=0, WARM={R:null,orig:null};
+function noDraw(){ var R=window.G3&&G3.renderer; if(!R||WARM.R) return; WARM.R=R; WARM.orig=R.render; R.render=function(s,c){ if(R.getRenderTarget&&R.getRenderTarget()!==null) return WARM.orig.call(R,s,c); }; }
+function draw(){ if(WARM.R&&WARM.orig){ WARM.R.render=WARM.orig; WARM.R=null; } }
 var STEPS=[
   { id:'world', label:'길 다지는 중…', from:92, to:93, max:5000, run:function(next){
       if(window.ACTCOL&&ACTCOL.ensure) tryDo('actcolEnsure',function(){ ACTCOL.ensure(); });
       tryDo('audio',warmAudio); next(); } },
-  { id:'water', label:'물길 살피는 중…', from:93, to:95, max:15000, run:function(next){
+  { id:'water', label:'물길 살피는 중…', from:93, to:94, max:15000, run:function(next){
       var t0=now(); (function w(){ if(!window.ACT||ACT.ready) return next();
         if(now()-t0>3000&&!window.__renderGo){ window.__renderGo=true; P.info.renderEarly=true; }   // 3초 넘게 안 끝나면 프레임이 필요한 것으로 보고 렌더 시작
         setTimeout(w,40); })(); } },
-  { id:'warm', label:'마을 가꾸는 중…', from:95, to:98, max:60000, run:function(next,prog){
+  { id:'warm', label:'마을 가꾸는 중…', from:94, to:96, max:60000, run:function(next,prog){
       /* 구동 지연 초기화는 update 가 FRAMES 번 돌면 끝난다. 이 동안 실제 GPU 그리기는 생략해(메인 캔버스 한정) 빠르게 돌리고,
          셰이더·텍스처·버퍼 업로드는 다음 단계(compile/initTexture)와 settle 의 실제 그리기 프레임이 맡는다. */
       var R=window.G3&&G3.renderer, orig=R&&R.render, calls=0, t0=now();
@@ -73,9 +87,15 @@ var STEPS=[
       (function w(){ var fr=R&&orig?calls:frameNo()-0; prog(Math.min(1,fr/FRAMES));
         var ok=fr>=FRAMES && (!window.BUS||!!BUS.ready) && (!window.ROADSMOOTH||!!ROADSMOOTH.done) && (!window.TRAFFIC||!TRAFFIC.routes||!TRAFFIC.routes.length||!!(TRAFFIC.V&&TRAFFIC.V.length)) && (!window.STREETFILL||STREETFILL.done||STREETFILL.bad) && (!window.WALKLIFT||WALKLIFT.ready||WALKLIFT.off);   // 버스 노선·교통 시드·걷는 높이 보정 굽기 완료
         if(ok){ P.info.warmFrames=fr; return next(); } setTimeout(w,30); })(); },
-    cleanup:function(){ if(WARM.R&&WARM.orig){ WARM.R.render=WARM.orig; WARM.R=null; } } },
-  { id:'gpu', label:'불 켜는 중…', from:98, to:99, max:8000, run:function(next,prog){
-      tryDo('compile',compileAll); uploadTextures(next,prog); } },
+    cleanup:draw },
+  /* 차선·충돌·땅 색·잔디·가로수·불빛·솎아내기를 여기서 모두 끝낸다. 예전에는 화면이 열린 뒤 몇십 초 동안 나눠 하느라 잔디가 늦게 돋고 끊겼다 */
+  { id:'late', label:'잔디와 나무 심는 중…', from:96, to:98, max:120000, run:function(next,prog){ var all=FIRST.length+THEN.length, t0=now(), tg=0, end=false; noDraw(); P.info.late={};
+      (function w(){ if(end) return; var a=pend(FIRST); if(!a.length&&!window.__lateGo){ window.__lateGo=true; tg=GO=now(); P.info.late.first=Math.round(tg-t0); } var b=pend(THEN), c=a.concat(b); prog(1-c.length/all); P.info.late.left=c;
+        THEN.forEach(function(q){ if(b.indexOf(q[0])<0&&!P.info.late[q[0]]) P.info.late[q[0]]=Math.round(now()-t0); });
+        /* 앞 줄이 끝난 뒤에는 기다림에 끝을 둔다 */ if(tg&&(!b.length||now()-tg>45000)){ end=true; return next(); } setTimeout(w,30); })(); },
+    cleanup:function(){ window.__lateGo=true; draw(); } },
+  { id:'gpu', label:'불 켜는 중…', from:98, to:99, max:20000, run:function(next,prog){
+      tryDo('compile',compileAll); uploadTextures(function(){ tryDo('drawNear',drawNear); next(); },prog); } },
   { id:'settle', label:'마무리하는 중…', from:99, to:100, max:9000, run:function(next,prog){
       if(window.TAXI&&TAXI._dests) tryDo('taxiDests',function(){ TAXI._dests(); });
       if(window.TAXI&&TAXI._acts) tryDo('taxiActs',function(){ TAXI._acts(); });

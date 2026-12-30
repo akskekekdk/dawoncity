@@ -260,7 +260,7 @@ FPV.frame=function(R,scene,cam,dt){ var d=FPV._d; if(!d) { R.render(scene,cam); 
   if(kit&&kit.mirror){ mirT-=1; var mn=performance.now(); if(mn-mirS>400) mirT=0; mirS=mn; /* 막 탔을 때 첫 장면부터 거울을 그린다 */ if(mirT<=0){ mirT=avg>.055?22:avg>.042?12:6; mirror(R,scene,cam,d); } }
   R.render(scene,cam);
   if(kit){ var L=layout(), F=FPV.fovs(L); if(cc.aspect!==L.asp||cc.fov!==F.c){ cc.fov=F.c; cc.aspect=L.asp; cc.updateProjectionMatrix(); }
-    var na=G3.night(), LL=G3.lights; sunV.copy(LL.sun.position).normalize().applyQuaternion(cam.quaternion.clone().invert()); cl.s.position.copy(sunV).multiplyScalar(4); cl.s.position.y=Math.max(cl.s.position.y,1.2); cl.s.color.copy(LL.sun.color); cl.s.intensity=1.05*(1-na)+.10; cl.h.color.copy(LL.hemi.color); cl.h.intensity=.62*(1-na)+.14; cl.a.intensity=.2*(1-na)+.10; FPV.night=na;
+    var na=G3.night(), LL=G3.lights; /* 고개를 돌리면 차 안(창틀·문·좌석)은 차에 붙어 있고 눈만 돈다 */ if(kit.turn&&K[d.k].ctl==='pass') cc.rotation.set(FPV.look.p,FPV.look.y,0,'YXZ'); else cc.rotation.set(0,0,0); cc.updateMatrixWorld(); sunV.copy(LL.sun.position).normalize().applyQuaternion(cam.quaternion.clone().invert()).applyQuaternion(cc.quaternion); cl.s.position.copy(sunV).multiplyScalar(4); cl.s.position.y=Math.max(cl.s.position.y,1.2); cl.s.color.copy(LL.sun.color); cl.s.intensity=1.05*(1-na)+.10; cl.h.color.copy(LL.hemi.color); cl.h.intensity=.62*(1-na)+.14; cl.a.intensity=.2*(1-na)+.10; FPV.night=na;
     try{ kit.update(Math.min(dt||.016,.1),FPV,L); }catch(e){ if(!kit._w){ kit._w=1; console.warn('[fpv] kit update',e); } }
     R.autoClear=false; R.clearDepth(); R.render(cs,cc); R.autoClear=true; }
   pts.forEach(function(m,i){ m.size=ps[i]; }); hid.forEach(function(o){ o.visible=true; }); sky.visible=false; };

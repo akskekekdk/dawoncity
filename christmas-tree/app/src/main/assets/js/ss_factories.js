@@ -13,7 +13,7 @@ var YARD=3.5, PASS=3;
 function yard(o){ return o.kind==='factory'&&o.cafe&&o.fl===1&&!o.graphic&&(o.street==='main'||SS.rng('fyard'+o.id)()<.35)?YARD:0; }
 SS.factoryYard=yard;
 /* 옛 벽돌 굴뚝은 마을에 하나 */
-var CHIM=(function(){ var L=UNITS.filter(function(o){ return o.kind==='factory'&&o.skin==='brick'&&!o.graphic&&!yard(o)&&Math.abs(o.x-K.CX)<120&&o.z>180&&o.z<420; }); return L.length?SS.rng('chimney').pick(L).id:null; })();
+var CHIM=(function(){ var L=UNITS.filter(function(o){ return o.kind==='factory'&&o.skin==='brick'&&!o.graphic&&!yard(o)&&Math.abs(o.x-K.CX)<90; }); return L.length?SS.rng('chimney').pick(L).id:null; })();
 
 /* ───────── 작은 도구 ───────── */
 function sub(B,o,u,v,ry){ var p=SS.w(o,u,v); B.at(p[0],K.Y+K.CURB,p[1],o.yaw+(ry||0)); return B; }

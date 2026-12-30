@@ -11,7 +11,7 @@ var T2=window.T2, T=T2.T, PI=Math.PI, GH=T2.GH, bx=T2.bx, cy=T2.cy, sp=T2.sp, cn
 var STOPS={}, order=[], busRoot=null;
 T2.world={extend:function(maxZ){ try{ var t=G3.state().TOWN; if(maxZ>t.maxZ) t.maxZ=maxZ; }catch(e){} }};
 T2.bus={stops:STOPS,order:order,add:function(id,def){ STOPS[id]=def; if(order.indexOf(id)<0) order.push(id); if(def.maxZ) T2.world.extend(def.maxZ); },
-  go:function(id){ var d=STOPS[id]; if(!d) return; var S=G3.state(), P=S.P, M3=S.M3, D3=S.D3; function jump(){ P.px=d.x; P.pz=d.z; P.vx=P.vz=0; M3.px=d.x-0.55; M3.pz=d.z+0.15; D3.px=d.x+0.55; D3.pz=d.z+0.1; P.moving=M3.moving=D3.moving=false; try{ localStorage.setItem('lastPos',JSON.stringify({x:d.x,z:d.z})); }catch(e){} }
+  go:function(id){ var d=STOPS[id]; if(!d) return; var S=G3.state(), P=S.P, M3=S.M3, D3=S.D3; function jump(){ P.px=d.x; P.pz=d.z; P.vx=P.vz=0; M3.px=d.x-0.55; M3.pz=d.z+0.15; D3.px=d.x+0.55; D3.pz=d.z+0.1; P.moving=M3.moving=D3.moving=false; }
     if(window.transition) window.transition(jump); else jump(); setTimeout(function(){ toast(d.emoji+' '+d.name+'에 도착했어요!'); },600); },
   here:function(){ var P=T2.player(), best=null, bd=1e9; order.forEach(function(id){ var d=STOPS[id], dd=Math.hypot(d.x-P.px,d.z-P.pz); if(dd<bd){ bd=dd; best=id; } }); return bd<60?best:null; }};
 function openBus(){ if(T2.anyModal()) return; var here=T2.bus.here(); T2.modal('🚌 마을버스',function(el,api){ el.appendChild(T2.btn('✕','k',api.close)); el.lastChild.style.display='none'; var info=document.createElement('div'); info.style.cssText='font-size:12px;color:#8a7a64;margin-bottom:8px'; info.textContent='가고 싶은 정류장을 골라요. 무료예요!'; el.appendChild(info);
