@@ -23,7 +23,7 @@ while(GMP.n<tot){const n=GMP.n++,tx=n%nx,tz=(n-tx)/nx,cx=X0+tx*TS+TS/2,cz=Z0+tz*
 }
 
 /* 외톨이 칸 정리 */const A=GMP.A,B=A.slice();for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++){const k=j*W+i;if(!A[k])continue;let n=0;for(const d of [1,-1,W,-W])if(A[k+d]===A[k])n++;if(n<1)B[k]=0}
-const out=[];let c=-1,l=0;for(let k=0;k<=B.length;k++){const v=k<B.length?B[k]:-1;if(v===c)l++;else{if(l)out.push(c+(l>1?l.toString(36):''));c=v;l=1}}const d=out.join('.')+'.';const h=Math.round(BLD_REG.reduce((s,b)=>s+b.x*7+b.z*13,0));
+const out=[];let c=-1,l=0;for(let k=0;k<=B.length;k++){const v=k<B.length?B[k]:-1;if(v===c)l++;else{if(l)out.push(c+(l>1?l.toString(36):''));c=v;l=1}}const d=out.join('.')+'.';const h=Math.round(BLD_REG.reduce((s,b)=>b.ext?s:s+b.x*7+b.z*13,0));
 
 return {d,h,cnt:GMP.cnt}; };
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--no-sandbox','--allow-file-access-from-files']}), p=await b.newPage({viewport:{width:400,height:800}}); p.setDefaultTimeout(0); await p.goto('file://'+path.join(A,'index.html')); await p.waitForFunction(()=>window.__loadDone===true&&window.SOLIDFILL&&SOLIDFILL.done&&window.STREETFILL&&STREETFILL.done,null,{timeout:900000}); await p.waitForTimeout(1500); const r=await p.evaluate(scan); console.log(JSON.stringify(r.cnt),r.d.length,'글자',r.h);

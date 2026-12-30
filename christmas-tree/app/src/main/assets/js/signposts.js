@@ -10,7 +10,7 @@ var ND=['ROADSMOOTH','STREETFILL','LINEFILL','GROUNDFIX','ROADSWEEP','SOLIDFILL'
 function ready(){ return ND.every(function(k){ var o=window[k]; return !o||o.done||o.bad; })&&(!window.SIGNFIX||SIGNFIX.runs>=2); }
 /* 다른 모듈의 자리 계산(빈 터 찾기·벽 찾기)에 끼어들지 않도록 배치가 모두 끝난 뒤에 세운다 */
 G3.register('signposts',{build:function(){},update:function(dt,G){ if(S.done||!ready()) return; S.done=true;
-  var h=Math.round((window.BLD_REG||[]).reduce(function(s,b){ return s+b.x*7+b.z*13; },0)); if(Math.abs(h-D.h)>1){ S.stale=[h,D.h]; console.warn('[signposts] 배치가 바뀜: 간판 받침을 다시 계산해야 함'); return; }
+  var h=Math.round((window.BLD_REG||[]).reduce(function(s,b){ return b.ext?s:s+b.x*7+b.z*13; },0)); if(Math.abs(h-D.h)>1){ S.stale=[h,D.h]; console.warn('[signposts] 배치가 바뀜: 간판 받침을 다시 계산해야 함'); return; }
   var mat=G3.mat(0xffffff,{roughness:.8}), n=D.p.length+D.b.length, q=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,7),mat,n), m=new T.Matrix4(), r=new T.Quaternion(), up=new T.Vector3(0,1,0), v=new T.Vector3(), c=new T.Color(), i=0;
   D.p.forEach(function(a){ var L=a[3]-a[2], w=a[5]?.075:.055; m.compose(v.set(a[0],a[2]+L/2,a[1]),r.set(0,0,0,1),new T.Vector3(w,L,w)); q.setMatrixAt(i,m); q.setColorAt(i++,c.setHex(a[5]?0x7a5c40:0x747b84)); if(a[4]&&window.COL&&COL.circle) COL.circle(a[0],a[1],.09); });
   D.b.forEach(function(a){ r.setFromUnitVectors(up,v.set(a[3],0,a[4]).normalize()); m.compose(new T.Vector3(a[0]+a[3]*a[5]/2,a[1],a[2]+a[4]*a[5]/2),r,new T.Vector3(.045,a[5],.045)); q.setMatrixAt(i,m); q.setColorAt(i++,c.setHex(0x747b84)); });

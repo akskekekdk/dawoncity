@@ -2150,6 +2150,7 @@ function drawMapInto(R,full,lv){
   rr(R.x,R.y,R.w,R.h,full?14:10); ctx.fill(); ctx.stroke(); rr(R.x+1,R.y+1,R.w-2,R.h-2,full?13:9); ctx.clip();
   const band=(z0,z1,fn,color)=>{ ctx.fillStyle=color; const dz=2; for(let z=z0;z<z1;z+=dz){ const ab=fn(z); if(!ab) continue; const p1=mp(ab[1],z+dz), p2=mp(ab[0],z); ctx.fillRect(Math.min(p1[0],p2[0]),p1[1],Math.abs(p2[0]-p1[0])+0.5,Math.abs(p2[1]-p1[1])+0.8); } };
   band(TOWN.minZ,84,()=>[26,70],'#8dbfe0');                                   // 기존 동쪽 바다
+  if(window.SS&&SS.linked){ const k=SS.K, box=(x0,x1,z0,z1,c)=>{ const a=mp(x1,z1), b=mp(x0,z0); ctx.fillStyle=c; ctx.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]); }; box(k.X0,k.X1,k.Z0,k.Z1,'#d9b8a4'); box(k.X0,k.X1,k.Z1,TOWN.maxZ,'#8dbfe0'); }   // 성수동·강
   for(const sh of (window.MAP_SHAPES||[])) band(sh.z0,sh.z1,sh.fn,sh.color);         // 여수 바다 · 동탄 호수
   const WE=window.WORLD_EXT||{};
   for(const m of (WE.mountains||[])){ const c=mp(m.x,m.z); ctx.fillStyle=({1:'#c9683f',2:'#e3c880',3:'#a8c868',4:'#7a4a3a'})[m.t]||'#b9a88c'; ctx.beginPath(); ctx.ellipse(c[0],c[1],m.rx*scx,m.rz*scz,0,0,6.2832); ctx.fill();
@@ -2157,10 +2158,10 @@ function drawMapInto(R,full,lv){
   for(const l of (WE.lakes||[])){ const c=mp(l[0],l[1]); ctx.fillStyle='#8dbfe0'; ctx.beginPath(); ctx.ellipse(c[0],c[1],l[2]*scx,l[2]*scz,0,0,6.2832); ctx.fill(); }
   for(const d of (window.MINI_EXTRA||[])){ const c=mp(d.px,d.pz); ctx.fillStyle=d.color||'rgba(120,170,200,0.6)'; ctx.beginPath(); ctx.ellipse(c[0],c[1],Math.max(1,(d.r||2)*scx),Math.max(1,(d.r||2)*scz),0,0,6.2832); ctx.fill(); }
   { // 🛣️ 도로: 한 번 그려 캐시(대로=노란 테두리·굵게 / 중로 / 골목) + 마을버스 정류장
-    const spanXr=TOWN.maxX-TOWN.minX, spanZr=TOWN.maxZ-TOWN.minZ, nRd=(window.ROADS2||[]).length+(window.ROADS||[]).length;
+    const spanXr=TOWN.maxX-TOWN.minX, spanZr=TOWN.maxZ-TOWN.minZ, SR=window.SS&&SS.linked?SS.roads:[], nRd=(window.ROADS2||[]).length+(window.ROADS||[]).length+SR.length;
     if(nRd && (!window.__roadCv || window.__roadCvN!==nRd)){ const cw=420, ch=Math.round(cw*spanZr/spanXr), cv2=document.createElement('canvas'); cv2.width=cw; cv2.height=ch; const g=cv2.getContext('2d'); g.lineCap='round'; g.lineJoin='round';
       const q=(x,z)=>[(TOWN.maxX-x)/spanXr*cw, ch-(z-TOWN.minZ)/spanZr*ch];
-      const all=[].concat((window.ROADS||[]).map(r=>({w:r.w,pts:r.pts})),(window.ROADS2||[]).map(r=>({w:r.w,pts:r.pts}))).sort((a,b)=>a.w-b.w);
+      const all=[].concat(SR,(window.ROADS||[]).map(r=>({w:r.w,pts:r.pts})),(window.ROADS2||[]).map(r=>({w:r.w,pts:r.pts}))).sort((a,b)=>a.w-b.w);
       const stroke=(r,lw,col)=>{ g.strokeStyle=col; g.lineWidth=lw; g.beginPath(); r.pts.forEach((p,i)=>{ const c=q(p[0],p[1]); if(i) g.lineTo(c[0],c[1]); else g.moveTo(c[0],c[1]); }); g.stroke(); };
       all.forEach(r=>{ const big=r.w>=17, mid=r.w>=10; stroke(r,Math.max(1.5,r.w*cw/spanXr*(big?0.62:0.42)+1.1),big?'#e0a24a':mid?'#c9b79a':'#d6cdbd'); });
       all.forEach(r=>{ const big=r.w>=17, mid=r.w>=10; stroke(r,Math.max(0.8,r.w*cw/spanXr*(big?0.62:0.42)-0.2),big?'#ffe3a1':mid?'#fffaf0':'#ffffff'); });
@@ -2801,6 +2802,7 @@ var SCRIPTS=[
   ["js/drivefx.js",7],
   ["js/roadpolish.js",6],
   ["js/taxi.js",29],
+  ["js/ss_layout.js",9],["js/ss_kit.js",12],["js/ss_streets.js",12],["js/ss_rail.js",8],["js/ss_props.js",14],["js/ss_brick.js",18],["js/ss_factories.js",16],["js/ss_signage.js",16],["js/ss_far.js",3],["js/ss_shops.js",4],["js/ss_main.js",8],
   ["js/carhit.js",3],
   ["js/swim.js",3],
   ["js/busline_data.js",15],["js/bus.js",16],
@@ -2903,6 +2905,7 @@ function finish(){
   (function wait(){
     var ready=(typeof imagesReady!=='undefined'&&imagesReady&&worldInit)||tries++>200;
     if(!ready) return setTimeout(wait,50);
+    try{ window.SS&&SS.early&&SS.early(); }catch(e){ console.warn('[seongsu]',e); }
     try{ __placeSpawn(); T2.late(function(){ __placeSpawn(true); }); }catch(e){}
     /* 오버레이를 걷기 전에 '나중에 끝나던 일'(물 지도·높이맵·구동 지연 초기화·셰이더/텍스처·택시 목록 등)을 모두 끝낸다 → js/preload.js */
     var ran=false; function go(){ if(ran) return; ran=true; window.__loadMs=Date.now()-t0; setLabel('준비 끝!');

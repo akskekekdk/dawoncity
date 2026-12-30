@@ -123,7 +123,7 @@ function sw(list,cur,fn){ var w=h('div','display:flex;gap:4px;flex-wrap:wrap;mar
 function main(){ if(T2.anyModal()) return; if(G3.state().MODE!=='hub'){ toast('🏗️ 건축 관리는 마을 밖에서만 할 수 있어요'); return; } T2.modal('🏗️ 건축 관리',function(el,api){
   var info=h('div','font-size:12px;color:#8a7a64;margin-bottom:6px','가까운 건물을 폐쇄 · 증축 · 변경 · 철거하거나 새로 지을 수 있어요. 🔔 '+AX.comma(A().bells)); el.appendChild(info);
   el.appendChild(T2.btn('🏗️ 건축 스튜디오: 설계하고 빈 땅에 짓기','g',function(){ api.close(); design(); }));
-  var list=DEFS.filter(function(d){ return !d.interior&&!d.gone&&d.x!=null&&d._door&&dist(d)<45; }).sort(function(a,b){ return dist(a)-dist(b); }).slice(0,8);
+  var list=DEFS.filter(function(d){ return !d.interior&&!d.gone&&!d.fixed&&d.x!=null&&d._door&&dist(d)<45; }).sort(function(a,b){ return dist(a)-dist(b); }).slice(0,8);
   el.appendChild(h('div','font-weight:900;margin:10px 0 2px','📍 내 주변 건물 ('+list.length+')'));
   if(!list.length) el.appendChild(h('div','color:#8a7a64;font-size:13px','45m 안에 관리할 수 있는 건물이 없어요.'));
   list.forEach(function(d){ var st=d.sealed?' 🧱봉쇄':d.closed?' 🚫폐쇄':'', r=row(el,(d.e||'🏠')+' '+d.name+st+' · '+Math.round(dist(d))+'m',[T2.btn('관리','g',function(){ api.close(); manage(d); })]); });

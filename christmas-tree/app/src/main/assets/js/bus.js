@@ -90,7 +90,7 @@ function keepRight(path){ var P=path.pts, n=P.length-1, R=keepRight.R, i, j, k; 
   n=P.length-1; var cum=[0], L=0; for(i=1;i<=n;i++){ L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]); cum.push(L); } path.cum=cum; path.L=L; path.kept=any; }
 function legOK(rp){ return rp&&rp.length>1; }
 /* 미리 계산해 둔 노선(tools/make_buslines.js → busline_data.js): 연석·벽·기둥에 닿지 않고 모퉁이를 크게 돈다. 버스를 만드는 때에는 도로망이 아직 다 자라지 않아(뒤에 모퉁이·샛길이 붙는다) 그 자리에서 이으면 틀린 길이 나온다. 자료가 없을 때만 아래 방식으로 잇는다 */
-BUS.sig=function(){ var s=0, n=0; TRAFFIC.routes.forEach(function(r){ if(r.isUT||r.types.indexOf('car')<0) return; for(var i=0;i<r.pts.length;i+=3){ s+=r.pts[i][0]*7+r.pts[i][1]*13; n++; } }); return Math.round(s)+n*1e7; };
+BUS.sig=function(){ var s=0, n=0; TRAFFIC.routes.forEach(function(r){ if(r.isUT||r.ext||r.types.indexOf('car')<0) return; for(var i=0;i<r.pts.length;i+=3){ s+=r.pts[i][0]*7+r.pts[i][1]*13; n++; } }); return Math.round(s)+n*1e7; };
 function baked(def){ var D=window.BUSLINE_DATA; if(!D||window.__noBusline) return null; var e=D.L.filter(function(l){ return l.n===def.name; })[0]; if(!e) return null;
   var s=e.p[1], x=e.p[0][0], z=e.p[0][1], P=[[x/20,z/20]], cum=[0], L=0, i; function c(i){ var k=s.charCodeAt(i); return (k===126?92:k)-79; } for(i=0;i<s.length;i+=2){ x+=c(i); z+=c(i+1); P.push([x/20,z/20]); } P.push([P[0][0],P[0][1]]); for(i=1;i<P.length;i++){ L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]); cum.push(L); }
   return {def:def,name:def.name,col:def.col,pts:P,cum:cum,L:L,stopS:e.s.map(function(q){ return q[0]; }),sign:e.s,seq:null,stops:[],buses:[],uturns:0,kept:0,baked:true}; }
