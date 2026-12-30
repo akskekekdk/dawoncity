@@ -106,7 +106,7 @@ function atlas(){
   VERT.forEach(function(s,j){ var x=j*102, y=1216, p=[['#f4f1e8','#25262a'],['#25262a','#f4f1e8'],['#8d3b2c','#fbeed2'],['#22403a','#eee3bd'],['#2d4a7a','#ffffff']][j%5], n=s.length, step=Math.min(66,276/n), px=Math.min(60,step*.92); box(x+1,y,100,300,p[0]); g.strokeStyle=p[1]; g.lineWidth=3; g.strokeRect(x+9,y+8,84,284);
     for(var q=0;q<n;q++) text(s[q],x+51,y+150+(q-(n-1)/2)*step,px,78,p[1],800); UV.vert[j]=uv(x+1,y,100,300); });
   /* 5) 타워·아파트·역 이름 18칸 341×64 (y 1516‥1708), 낱글자 아닌 통글자 흰색 */
-  TOWERN.concat(APTN,['붉은벽돌역']).forEach(function(s,j){ var x=(j%6)*341, y=1516+Math.floor(j/6)*64; if(s==='붉은벽돌역'){ box(x,y,340,64,'#f4f1ea'); box(x,y+52,340,12,'#9c4a34'); circ(x+34,y+27,18,'#3f7a4a'); text('2',x+34,y+29,24,30,'#ffffff',900); text(s,x+190,y+29,40,260,'#1f2126',900); } else text(s,x+170,y+34,44,330,'#ffffff',800); UV.name[s]=uv(x,y,340,64); });
+  TOWERN.concat(APTN,['성수역']).forEach(function(s,j){ var x=(j%6)*341, y=1516+Math.floor(j/6)*64; if(s==='성수역'){ box(x,y,340,64,'#f4f1ea'); box(x,y+52,340,12,'#9c4a34'); circ(x+34,y+27,18,'#3f7a4a'); text('2',x+34,y+29,24,30,'#ffffff',900); text(s,x+190,y+29,40,260,'#1f2126',900); } else text(s,x+170,y+34,44,330,'#ffffff',800); UV.name[s]=uv(x,y,340,64); });
   /* 6) 교각 포스터 6 · 칠판 4 · 동 번호 (y 1708‥1868) */
   for(i=0;i<6;i++){ poster(i,i*128,1708); UV.poster[i]=uv(i*128,1708,128,160); }
   for(i=0;i<4;i++){ chalk(i,768+i*128,1708); UV.chalk[i]=uv(768+i*128,1708,128,160); }
@@ -253,7 +253,7 @@ function pierUnit(u,B,near){
 /* 역 이름 간판·큰길 위 보 간판: 고가 담당이 카메라를 가리는 상판 토막을 숨길 때 함께 숨도록 자기 묶음으로 만든다 */
 var SG=[];
 function banner(B,x,y,w,z,f){ var h=w*64/340; B.box('k',0x2a2b2e,x,y-.07,z-f*.035,w+.16,h+.14,.05,{bot:1});
-  var a=f<0?x+w/2:x-w/2, b=f<0?x-w/2:x+w/2; B.quad('t',0xffffff,[a,y,z],[b,y,z],[b,y+h,z],[a,y+h,z],UV.name['붉은벽돌역']); }
+  var a=f<0?x+w/2:x-w/2, b=f<0?x-w/2:x+w/2; B.quad('t',0xffffff,[a,y,z],[b,y,z],[b,y+h,z],[a,y+h,z],UV.name['성수역']); }
 function viaductSign(u){ if(!SS.root||(u.g&&u.g.parent===SS.root)) return; var B=new SS.Builder(), top=K.Y+K.RAIL.deck, pf=top+.78; B.at(0,0,0,0); B.stage('07_rail_murals');
   [-1,1].forEach(function(f){ if(u.t==='station'){ var st=SS.station; if(st) banner(B,u.x,pf+.35,6,K.RAIL.z+f*(st.z[1]-K.RAIL.z+.07),f); }
     else banner(B,u.x,top-K.RAIL.th+.17,4.9,K.RAIL.z+f*4.6,f); });

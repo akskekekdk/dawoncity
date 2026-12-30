@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 var SS=window.SS, T=window.THREE; if(!SS||!T||!window.G3||!window.T2||!SS.module) return; var K=SS.K, root=null, ready=false, ear=false;
-SS.pins=[['🧱 성수동 벽돌거리',K.CX,250],['🚉 붉은벽돌역',K.RAIL.stop+34,K.RAIL.z],['🌊 성수 강변길',K.CX,SS.river+9],['🏭 성수 공장골목',K.CX-K.BACK,136],['🏢 성수 타워단지',K.CX+K.OUT,366]];
+SS.pins=[['🧱 성수동 벽돌거리',K.CX,250],['🚉 성수역',K.RAIL.stop+34,K.RAIL.z],['🌊 성수 강변길',K.CX,SS.river+9],['🏭 성수 공장골목',K.CX-K.BACK,136],['🏢 성수 타워단지',K.CX+K.OUT,366]];
 /* ── 담당 모듈이 아직 없을 때 회색 상자로 세운다(구도 확인용) ── */
 function gray(){ if(!SS.mods.streets) SS.module('streets',{units:SS.blocks.map(function(b){ return {x:(b.x0+b.x1)/2,z:(b.z0+b.z1)/2,b:b}; }),build:function(u,B){ var b=u.b; B.at(0,0,0,0).box('r',0x9a9a98,u.x,0,u.z,b.x1-b.x0,K.Y+K.CURB,b.z1-b.z0); }});
   [['brick','brick',0xa8a8a8],['factories',null,0x8c8c8c]].forEach(function(q){ if(SS.mods[q[0]]) return; SS.module(q[0],{units:SS.lots.filter(function(o){ return q[1]?o.kind===q[1]:o.kind!=='brick'; }),build:function(o,B){ B.lot(o).box('m',o.graphic?0xc06a5a:q[2],0,0,o.d/2,o.w,o.h,o.d); },solids:function(o){ SS.solidLot(o); }}); }); }
